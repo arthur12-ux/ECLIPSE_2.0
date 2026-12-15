@@ -2567,19 +2567,432 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
 
   <section class="section" id="MBSE">
       <div class="section-head">
-        <div>         
+        <div>
         <div class="section-title">1. Build Requirements</div>
+        <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Open a requirement to see its full text, its constraint and the module that satisfies it.</div>
+        </div>
+        <a class="rq-msosa" href="https://www.3ds.com/products/catia/catia-v5/cloud" target="_blank" rel="noopener"
+          title="Build requirements and define interfaces in MSOSA (instructions TBD)">Open MSOSA&nbsp;&#8599;</a>
+      </div>
+
+      <div class="rq-toolbar">
+        <div class="rq-stats" id="rqStats" aria-live="polite"></div>
+        <div class="rq-controls">
+          <input type="search" id="rqSearch" class="rq-search" placeholder="Search an ID, a word, a module…" autocomplete="off" aria-label="Search requirements">
+          <div class="rq-filters" role="group" aria-label="Filter requirements">
+            <button type="button" class="rq-filter is-active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="rq-filter" data-filter="linked" aria-pressed="false" title="Satisfied by a module of the architecture">Linked to a module</button>
+            <button type="button" class="rq-filter" data-filter="unlinked" aria-pressed="false" title="No module satisfies it yet">Not linked</button>
+            <button type="button" class="rq-filter" data-filter="noconstraint" aria-pressed="false" title="No verifiable constraint in the SysML">No constraint</button>
+          </div>
+          <div class="rq-expand">
+            <button type="button" class="rq-link-btn" data-expand="open">Expand all</button>
+            <button type="button" class="rq-link-btn" data-expand="close">Collapse all</button>
+          </div>
         </div>
       </div>
 
-<div class="intro-cta">
-  <button class="intro-btn msosa-btn"
-    onclick="window.location.href='https://www.3ds.com/products/catia/catia-v5/cloud'">
-    Click here to redirect to MSOSA so you can build your requirements and define your interfaces
-    Note: Instructions TBD
-  </button>
-</div>
+      <div class="rq-legend" aria-hidden="true">
+        <span><i class="rq-swatch lvl-1"></i>L1 · Mission</span>
+        <span><i class="rq-swatch lvl-2"></i>L2 · Subsystem</span>
+        <span><i class="rq-swatch lvl-3"></i>L3 · Detailed</span>
+        <span class="rq-source" id="rqSource"></span>
+      </div>
+
+      <div class="rq-tree" id="rqTree"><div class="rq-empty">Loading requirements…</div></div>
     </section>
+
+    <!-- ===================== 1. Requirements tree ===================== -->
+    <style>
+      #MBSE .section-head { align-items: flex-start; }
+      #MBSE .rq-intro { max-width: 760px; margin-top: 4px; }
+      #MBSE .rq-msosa {
+        flex: none; padding: 8px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .3px;
+        color: var(--text2); text-decoration: none; border: 1px solid var(--border2); background: rgba(255,255,255,0.03);
+        transition: border-color .15s, color .15s, background .15s;
+      }
+      #MBSE .rq-msosa:hover { color: var(--accent); border-color: rgba(0,212,255,0.45); background: var(--accent-dim); }
+
+      #MBSE .rq-toolbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px;
+        padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(160,204,255,0.12);
+        background: linear-gradient(180deg, rgba(14,24,40,0.92), rgba(9,16,28,0.95));
+      }
+      #MBSE .rq-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--text3); }
+      #MBSE .rq-stats b { font-family: var(--mono); font-size: 13px; color: var(--text2); margin-right: 3px; }
+      #MBSE .rq-stats .is-warn b { color: var(--warn); }
+      #MBSE .rq-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      #MBSE .rq-search {
+        width: 240px; max-width: 100%; padding: 8px 11px; border-radius: 9px; font-size: 12px;
+        color: var(--text2); background: #07101a; border: 1px solid var(--border2); outline: none;
+      }
+      #MBSE .rq-search:focus { border-color: rgba(0,212,255,0.55); box-shadow: 0 0 0 3px rgba(0,212,255,0.12); }
+      #MBSE .rq-filters { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+      #MBSE .rq-filter {
+        padding: 6px 10px; border: 0; border-radius: 7px; font-size: 11px; cursor: pointer;
+        color: var(--text3); background: transparent; transition: background .15s, color .15s;
+      }
+      #MBSE .rq-filter:hover { color: var(--text2); }
+      #MBSE .rq-filter.is-active { color: #04121c; background: var(--accent); font-weight: 700; }
+      #MBSE .rq-expand { display: flex; gap: 4px; }
+      #MBSE .rq-link-btn {
+        padding: 6px 8px; border: 0; background: none; cursor: pointer; font-size: 11px; color: var(--text3);
+        text-decoration: underline; text-decoration-color: rgba(255,255,255,0.2); text-underline-offset: 3px;
+      }
+      #MBSE .rq-link-btn:hover { color: var(--accent); }
+
+      #MBSE .rq-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 14px 2px 10px; font-size: 10px; color: var(--text3); }
+      #MBSE .rq-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; background: var(--lvl); }
+      #MBSE .rq-source { margin-left: auto; font-family: var(--mono); font-size: 10px; color: rgba(255,255,255,0.5); }
+      #MBSE .rq-source.is-warn { color: var(--warn); }
+
+      #MBSE .lvl-1 { --lvl: #ffd166; --lvl-rgb: 255,209,102; }
+      #MBSE .lvl-2 { --lvl: #4cc9f0; --lvl-rgb: 76,201,240; }
+      #MBSE .lvl-3 { --lvl: #a9b8d4; --lvl-rgb: 169,184,212; }
+
+      #MBSE .rq-tree { display: grid; gap: 14px; }
+      #MBSE .rq-empty { padding: 26px; text-align: center; font-size: 12px; color: var(--text3); border: 1px dashed var(--border2); border-radius: 12px; }
+      #MBSE .rq-group {
+        border-radius: 14px; border: 1px solid rgba(160,204,255,0.1);
+        background: linear-gradient(180deg, rgba(14,24,40,0.7), rgba(9,16,28,0.75)); padding: 6px 8px 8px;
+      }
+      #MBSE .rq-group-head { display: flex; align-items: baseline; gap: 10px; padding: 8px 8px 6px; }
+      #MBSE .rq-group-title { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--lvl); }
+      #MBSE .rq-group-count { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+      #MBSE .rq-group-hint { margin-left: auto; font-size: 10px; color: rgba(255,255,255,0.45); }
+
+      #MBSE .rq-node { border-radius: 10px; }
+      #MBSE .rq-node[hidden] { display: none; }
+      #MBSE .rq-row {
+        list-style: none; display: grid; grid-template-columns: 14px auto auto minmax(0,1fr) auto; align-items: center; gap: 10px;
+        padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; transition: background .12s, border-color .12s;
+      }
+      #MBSE .rq-row::-webkit-details-marker { display: none; }
+      #MBSE .rq-row:hover { background: rgba(255,255,255,0.035); }
+      #MBSE .rq-row:focus-visible { outline: none; border-color: rgba(0,212,255,0.5); }
+      #MBSE .rq-node[open] > .rq-row { background: rgba(var(--lvl-rgb),0.06); border-color: rgba(var(--lvl-rgb),0.18); }
+      #MBSE .rq-node.is-hit > .rq-row { box-shadow: inset 3px 0 0 var(--accent); }
+      #MBSE .rq-caret { width: 14px; height: 14px; color: var(--text3); transition: transform .15s; }
+      #MBSE .rq-node[open] > .rq-row .rq-caret { transform: rotate(90deg); color: var(--lvl); }
+      #MBSE .rq-level {
+        font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+        color: var(--lvl); background: rgba(var(--lvl-rgb),0.12); border: 1px solid rgba(var(--lvl-rgb),0.3);
+      }
+      #MBSE .rq-id { font-family: var(--mono); font-size: 11px; color: var(--text3); white-space: nowrap; }
+      #MBSE .rq-name { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #MBSE .lvl-3 .rq-name { font-size: 12px; }
+      #MBSE .rq-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      #MBSE .rq-pill {
+        max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 10px; padding: 3px 8px; border-radius: 999px; color: var(--text3); border: 1px solid var(--border2); background: rgba(255,255,255,0.02);
+      }
+      #MBSE .rq-pill.is-constraint { font-family: var(--mono); color: #cfe9ff; border-color: rgba(0,212,255,0.28); background: rgba(0,212,255,0.06); }
+      #MBSE .rq-pill.is-module { color: #b9f5d8; border-color: rgba(126,224,177,0.3); background: rgba(126,224,177,0.07); }
+      #MBSE .rq-pill.is-warn { color: var(--warn); border-color: rgba(255,179,71,0.35); background: rgba(255,179,71,0.07); }
+      #MBSE .rq-pill.is-count { font-family: var(--mono); }
+
+      #MBSE .rq-body { padding: 4px 0 6px 22px; }
+      #MBSE .rq-text { margin: 6px 10px 10px 12px; font-size: 12px; line-height: 1.6; color: var(--text2); border-left: 2px solid rgba(var(--lvl-rgb),0.5); padding-left: 12px; }
+      #MBSE .rq-facts { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 14px; margin: 0 10px 10px 12px; font-size: 11px; }
+      #MBSE .rq-facts dt { color: var(--text3); }
+      #MBSE .rq-facts dd { margin: 0; color: var(--text2); min-width: 0; overflow-wrap: anywhere; }
+      #MBSE .rq-facts code { font-family: var(--mono); font-size: 11px; color: #cfe9ff; }
+      #MBSE .rq-facts .rq-muted { color: var(--text3); }
+      #MBSE .rq-children { margin-left: 6px; padding-left: 12px; border-left: 1px dashed rgba(var(--lvl-rgb),0.3); display: grid; gap: 2px; }
+
+      @media (max-width: 900px) {
+        #MBSE .rq-row { grid-template-columns: 14px auto minmax(0,1fr); }
+        #MBSE .rq-id { display: none; }
+        #MBSE .rq-pills { grid-column: 2 / -1; justify-content: flex-start; }
+        #MBSE .rq-source { margin-left: 0; }
+      }
+    </style>
+    <script>
+    // Requirements tree (section 1). Reads the "requirements" list that the SysML parser
+    // (S24/sysml/parser.py) writes into clean_database/json/<scenario>/<scenario>.json.
+    (function () {
+      const REFERENCE_SCENARIO = 'ECLIPSE_Project';
+      const state = { reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0 };
+      const OPS = { '>=': '≥', '<=': '≤', '==': '=', '!=': '≠', '>': '>', '<': '<' };
+      const LEVEL_NAMES = { 1: 'Mission', 2: 'Subsystem', 3: 'Detailed' };
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const keyOf = req => req.id || req.name;
+
+      function formatNumber(value) {
+        if (typeof value !== 'number') return String(value);
+        if (value !== 0 && Math.abs(value) < 1e-3) return value.toExponential().replace('e-', 'e−');
+        return Number.isInteger(value) ? value.toLocaleString('en-US') : String(+value.toPrecision(6));
+      }
+      function constraintLabel(c) {
+        if (!c.operator) return c.expression;
+        const rhs = 'value' in c ? formatNumber(c.value) : c.rhs;
+        return `${c.attribute} ${OPS[c.operator] || c.operator} ${rhs}`;
+      }
+      // Mission requirements are level 1; subsystem ones start at level 2 and nest below.
+      function levelOf(req) {
+        const base = /subsystem/i.test(req.package) ? 2 : /mission/i.test(req.package) ? 1 : 1;
+        return Math.min(base + (req.level || 0), 3);
+      }
+      function packageTitle(pkg) {
+        return String(pkg || 'Requirements').replace(/Requirements?$/, ' requirements').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+      }
+      const isLeaf = req => !(req.children || []).length;
+      const hasConstraint = req => (req.constraints || []).length > 0;
+      const isLinked = req => (req.satisfied_by || []).length > 0;
+
+      function matchesFilter(req) {
+        if (state.filter === 'all') return true;
+        if (!isLeaf(req) && state.filter !== 'all') return false;  // filters apply to actual requirements, parents follow
+        if (state.filter === 'linked') return isLinked(req);
+        if (state.filter === 'unlinked') return !isLinked(req);
+        if (state.filter === 'noconstraint') return !hasConstraint(req);
+        return true;
+      }
+      function matchesQuery(req) {
+        const q = state.query;
+        if (!q) return true;
+        const haystack = [
+          req.id, req.name, req.text, ...(req.notes || []), ...(req.modules || []),
+          ...(req.satisfied_by || []).map(s => `${s.part} ${s.test}`),
+          ...(req.constraints || []).map(c => `${c.expression} ${c.attribute || ''}`),
+        ].join(' ').toLowerCase();
+        return q.split(/\s+/).every(word => haystack.includes(word));
+      }
+
+      function pillsHtml(req) {
+        const pills = [];
+        if (!isLeaf(req)) {
+          const n = req.children.length;
+          pills.push(`<span class="rq-pill is-count">${n} requirement${n > 1 ? 's' : ''}</span>`);
+        }
+        const constraints = req.constraints || [];
+        if (constraints.length) {
+          const first = constraintLabel(constraints[0]);
+          const more = constraints.length > 1 ? ` +${constraints.length - 1}` : '';
+          pills.push(`<span class="rq-pill is-constraint" title="${esc(constraints.map(c => c.expression).join('  and  '))}">${esc(first)}${more}</span>`);
+        }
+        const parts = [...new Set((req.satisfied_by || []).map(s => s.part).filter(Boolean))];
+        parts.forEach(part => pills.push(`<span class="rq-pill is-module" title="Satisfied by ${esc(part)}">${esc(part)}</span>`));
+        if (isLeaf(req) && !constraints.length) {
+          pills.push(`<span class="rq-pill is-warn" title="${esc((req.notes || [])[0] || 'No constraint in the SysML')}">No constraint</span>`);
+        } else if (isLeaf(req) && !parts.length) {
+          pills.push('<span class="rq-pill is-warn" title="No satisfy link in the SysML">Not linked</span>');
+        }
+        return pills.join('');
+      }
+
+      function factsHtml(req) {
+        const rows = [];
+        (req.constraints || []).forEach((c, i) => {
+          const label = (req.constraints.length > 1 ? `Constraint ${i + 1}` : 'Constraint');
+          rows.push(`<dt>${label}</dt><dd><code>${esc(c.expression)}</code></dd>`);
+          if ('model_value' in c) {
+            const shown = c.model_value === null || c.model_value === undefined
+              ? '<span class="rq-muted">not defined in the model</span>'
+              : `<code>${esc(formatNumber(c.model_value))}</code>`;
+            rows.push(`<dt>Value in ${esc(state.source?.slug || 'the')} SysML</dt><dd>${shown}</dd>`);
+          }
+        });
+        if (isLeaf(req) || isLinked(req)) {
+          const sat = (req.satisfied_by || []).map(s => `<code>${esc(s.part)}</code> <span class="rq-muted">(${esc(s.test)})</span>`).join(', ');
+          rows.push(`<dt>Satisfied by</dt><dd>${sat || '<span class="rq-muted">no module yet</span>'}</dd>`);
+        }
+        (req.notes || []).forEach(note => rows.push(`<dt>Note</dt><dd>${esc(note)}</dd>`));
+        return rows.length ? `<dl class="rq-facts">${rows.join('')}</dl>` : '';
+      }
+
+      function nodeHtml(req) {
+        const level = levelOf(req);
+        const children = (req.children || []).map(k => state.byKey.get(k)).filter(Boolean);
+        return `<details class="rq-node lvl-${level}" data-key="${esc(keyOf(req))}">
+          <summary class="rq-row">
+            <svg class="rq-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="rq-level" title="${LEVEL_NAMES[level]} requirement">L${level}</span>
+            <span class="rq-id">${esc(req.id || '')}</span>
+            <span class="rq-name" title="${esc(req.name)}">${esc(req.name)}</span>
+            <span class="rq-pills">${pillsHtml(req)}</span>
+          </summary>
+          <div class="rq-body">
+            ${req.text ? `<p class="rq-text">${esc(req.text)}</p>` : ''}
+            ${factsHtml(req)}
+            ${children.length ? `<div class="rq-children">${children.map(nodeHtml).join('')}</div>` : ''}
+          </div>
+        </details>`;
+      }
+
+      function renderStats() {
+        const el = document.getElementById('rqStats');
+        if (!el) return;
+        const reqs = state.reqs;
+        const count = lvl => reqs.filter(r => levelOf(r) === lvl).length;
+        const leaves = reqs.filter(isLeaf);
+        const noConstraint = leaves.filter(r => !hasConstraint(r)).length;
+        const unlinked = leaves.filter(r => !isLinked(r)).length;
+        el.innerHTML = reqs.length ? `
+          <span><b>${reqs.length}</b>requirements</span>
+          <span><b>${count(1)}</b>mission · <b>${count(2)}</b>subsystem · <b>${count(3)}</b>detailed</span>
+          <span><b>${leaves.length - unlinked}</b>linked to a module</span>
+          <span class="${unlinked ? 'is-warn' : ''}"><b>${unlinked}</b>not linked</span>
+          <span class="${noConstraint ? 'is-warn' : ''}"><b>${noConstraint}</b>without constraint</span>` : '';
+      }
+
+      function renderTree() {
+        const tree = document.getElementById('rqTree');
+        if (!tree) return;
+        renderStats();
+        if (!state.reqs.length) {
+          tree.innerHTML = `<div class="rq-empty">${esc(state.source?.message || 'No requirements found in the SysML model.')}</div>`;
+          return;
+        }
+        const packages = [...new Set(state.reqs.map(r => r.package))];
+        tree.innerHTML = packages.map(pkg => {
+          const roots = state.reqs.filter(r => r.package === pkg && !r.parent);
+          const all = state.reqs.filter(r => r.package === pkg);
+          const level = levelOf(roots[0] || all[0]);
+          const hint = level === 1 ? 'High level · what the mission must achieve' : 'Per subsystem · open one to see its detailed requirements';
+          return `<div class="rq-group lvl-${level}" data-package="${esc(pkg)}">
+            <div class="rq-group-head">
+              <span class="rq-group-title">${esc(packageTitle(pkg))}</span>
+              <span class="rq-group-count">${roots.length}${all.length > roots.length ? ` · ${all.length - roots.length} detailed` : ''}</span>
+              <span class="rq-group-hint">${hint}</span>
+            </div>
+            ${roots.map(nodeHtml).join('')}
+          </div>`;
+        }).join('');
+        applyFilters();
+      }
+
+      // Hide what matches neither the search nor the filter; open the parents of what does.
+      function applyFilters() {
+        const tree = document.getElementById('rqTree');
+        if (!tree || !state.reqs.length) return;
+        const narrowing = state.filter !== 'all' || !!state.query;
+        const visit = req => {
+          const node = tree.querySelector(`.rq-node[data-key="${CSS.escape(keyOf(req))}"]`);
+          const childVisible = (req.children || []).map(k => state.byKey.get(k)).filter(Boolean).map(visit).some(Boolean);
+          const self = matchesFilter(req) && matchesQuery(req);
+          const visible = self || childVisible;
+          if (node) {
+            node.hidden = !visible;
+            node.classList.toggle('is-hit', narrowing && self && !!state.query);
+            if (narrowing && childVisible) node.open = true;
+          }
+          return visible;
+        };
+        let shown = 0;
+        state.reqs.filter(r => !r.parent).forEach(r => { if (visit(r)) shown++; });
+        tree.querySelectorAll('.rq-group').forEach(group => {
+          group.hidden = !group.querySelector(':scope > .rq-node:not([hidden])');
+        });
+        let empty = tree.querySelector('.rq-empty');
+        if (!shown) {
+          if (!empty) tree.insertAdjacentHTML('beforeend', '<div class="rq-empty">No requirement matches this search or filter.</div>');
+        } else if (empty) empty.remove();
+      }
+
+      function renderSource() {
+        const el = document.getElementById('rqSource');
+        if (!el) return;
+        const src = state.source;
+        el.classList.toggle('is-warn', !!src?.fallback);
+        el.textContent = !src?.slug ? '' : src.fallback
+          ? `${src.fallback} · showing ${src.slug}`
+          : `Source: clean_database/sysml/${src.slug}.sysml`;
+        el.title = src?.slug ? `Extracted by the SysML parser into clean_database/json/${src.slug}/${src.slug}.json` : '';
+      }
+
+      function setRequirements(reqs, source) {
+        state.reqs = Array.isArray(reqs) ? reqs : [];
+        state.byKey = new Map(state.reqs.map(r => [keyOf(r), r]));
+        state.source = source;
+        renderSource();
+        renderTree();
+      }
+
+      // GitHub (active branch) first, then the copy served next to the page.
+      async function readScenarioJson(slug) {
+        const path = `clean_database/json/${encodeURIComponent(slug)}/${encodeURIComponent(slug)}.json`;
+        let remote = null;
+        try {
+          if (typeof getGithubContent === 'function') {
+            const meta = await getGithubContent(path);
+            if (meta?.content) remote = JSON.parse(githubContentToText(meta));
+          }
+        } catch (error) {
+          console.warn(`[REQUIREMENTS] GitHub read failed for ${path}; trying the local copy.`, error);
+        }
+        if (Array.isArray(remote?.requirements) && remote.requirements.length) return remote;
+        try {
+          const response = await fetch(`${path}?ts=${Date.now()}`, {cache: 'no-store'});
+          if (response.ok) {
+            const local = await response.json();
+            if (Array.isArray(local?.requirements) && local.requirements.length) return local;
+            return remote || local;
+          }
+        } catch (error) { /* no local copy */ }
+        return remote;
+      }
+
+      // The scenario's own JSON when it has requirements, else the reference model's
+      // (all scenarios share the same requirements).
+      async function loadRequirementsTree(slug = (typeof currentScenarioSlug !== 'undefined' ? currentScenarioSlug : null)) {
+        const requestId = ++state.requestId;
+        let fallback = null;
+        let readSomething = false;
+        for (const candidate of [...new Set([slug, REFERENCE_SCENARIO].filter(Boolean))]) {
+          const model = await readScenarioJson(candidate);
+          if (requestId !== state.requestId) return;
+          if (model) readSomething = true;
+          if (Array.isArray(model?.requirements) && model.requirements.length) {
+            setRequirements(model.requirements, {slug: candidate, fallback});
+            return;
+          }
+          if (candidate === slug) {
+            fallback = model ? `No requirements extracted for ${slug} yet (run Run Graph)` : `No model JSON for ${slug} yet (run Run Graph)`;
+          }
+        }
+        setRequirements([], {slug: null, message: readSomething
+          ? `The scenario JSON files on branch "${typeof GH_REF !== 'undefined' ? GH_REF : 'main'}" have no requirements yet. Open the page on the branch that has them (?branch=<name>) or run Run Graph to extract them.`
+          : 'Could not read the scenario JSON files: check the GitHub token, or serve the page from the repository folder (python3 -m http.server).'});
+      }
+
+      // Called with the scenario JSON the page has just loaded, to avoid a second download.
+      window.updateRequirementsFromScenarioModel = function (model, slug) {
+        if (Array.isArray(model?.requirements) && model.requirements.length) {
+          state.requestId++;
+          setRequirements(model.requirements, {slug, fallback: null});
+        } else {
+          loadRequirementsTree(slug);
+        }
+      };
+      window.loadRequirementsTree = loadRequirementsTree;
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const section = document.getElementById('MBSE');
+        if (!section) return;
+        const search = document.getElementById('rqSearch');
+        let timer = null;
+        search?.addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => { state.query = search.value.trim().toLowerCase(); applyFilters(); }, 120);
+        });
+        section.querySelectorAll('.rq-filter').forEach(btn => btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          section.querySelectorAll('.rq-filter').forEach(b => {
+            const on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', String(on));
+          });
+          applyFilters();
+        }));
+        section.querySelectorAll('[data-expand]').forEach(btn => btn.addEventListener('click', () => {
+          const open = btn.dataset.expand === 'open';
+          section.querySelectorAll('.rq-node:not([hidden])').forEach(node => { node.open = open; });
+        }));
+        loadRequirementsTree();
+      });
+    })();
+    </script>
 
     <!-- ===================== 2. Mission Network Activation — visual layer ===================== -->
     <style>
@@ -10247,6 +10660,7 @@ let up42MoonImg = null;
       } catch (error) { /* no local copy */ }
     }
     if (!model || slug !== currentScenarioSlug) return false;
+    if (typeof window.updateRequirementsFromScenarioModel === 'function') window.updateRequirementsFromScenarioModel(model, slug);
     mergeIntoSysmlModuleCatalog(model, slug);
     sysmlModuleCatalog.complete = true;
     const pruned = pruneSystemsToCatalog();

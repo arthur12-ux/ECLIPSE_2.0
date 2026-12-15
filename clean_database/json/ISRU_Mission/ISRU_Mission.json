@@ -2015,5 +2015,1072 @@
       "LaunchLandingZone": "PowerIn = utilitiesPowerRate + LOXStored * chillingPowerPerKgLox\nPowerOut = 0",
       "ISRUPlant_1": "ProcessingTime = RegolithIn / processingRate\nBeneficiatedIlmenite = RegolithIn * ilmeniteRecoveryFraction * regHeadGrade\nBeneficiatedRegolith = BeneficiatedIlmenite / (beneficiationRegolithMultiplier * regHeadGrade)\nGangueMass = RegolithIn - BeneficiatedRegolith\nWaterMass = BeneficiatedIlmenite * waterRecoveryFraction * waterMolarMass / ilmeniteMolarMass\nOxygenMass = WaterMass * oxygenMolarMass / (2 * waterMolarMass)\nExcavationEnergy = excavationEnergyCoeff * RegolithIn\nTransportEnergy = transportEnergyCoeff * RegolithIn * transportDist\nBeneficiationEnergy = RegolithIn * lunarGravity * liftHeight / joulesPerKWh + GangueMass * gangueTransportEnergyCoeff * gangueTransportDist\nReactorEnergy = reactorEnergyCoeff * BeneficiatedRegolith\nElectrolysisEnergy = electrolysisEnergyCoeff * WaterMass\nLiquefactionEnergy = liquefactionEnergyCoeff * OxygenMass\nEnergyConsumed = ExcavationEnergy + TransportEnergy + BeneficiationEnergy + ReactorEnergy + ElectrolysisEnergy + LiquefactionEnergy\nPowerOut = 0\nLOXOut= RegolithIn* conversionEfficiency"
     }
-  }
+  },
+  "requirements": [
+    {
+      "id": "M_LSP1_001",
+      "name": "Mission Duration",
+      "package": "MissionRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [],
+      "text": "Lunar Spaceport-1 architecture shall support a lunar surface mission of 10 days duration.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.missionDuration >= 10",
+          "variable": "lsp1.missionDuration",
+          "path": "LSP1.missionDuration",
+          "target": "LSP1",
+          "attribute": "missionDuration",
+          "operator": ">=",
+          "value": 10,
+          "model_value": 9
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "LSP1"
+      ],
+      "satisfied_by": [
+        {
+          "part": "LSP1",
+          "test": "missionDurationTest"
+        }
+      ]
+    },
+    {
+      "id": "M_LSP1_002",
+      "name": "ISRU Production Rate",
+      "package": "MissionRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [],
+      "text": "Lunar Spaceport-1 architecture shall support in-situ resource utilization capable of generating 1000 kg of LOX per hour.",
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "isruPlant.processingRate >= 1000",
+          "variable": "isruPlant.processingRate",
+          "path": "LSP1.ISRUPlant.processingRate",
+          "target": "LSP1.ISRUPlant",
+          "attribute": "processingRate",
+          "operator": ">=",
+          "value": 1000,
+          "model_value": 1600
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "ISRUPlant"
+      ],
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "isruProductionRateTest"
+        }
+      ]
+    },
+    {
+      "id": "M_LSP1_003",
+      "name": "LOX Delivery Rate",
+      "package": "MissionRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [],
+      "text": "Lunar Spaceport-1 architecture shall provide 1000 kg of LOX to the propellant depot per hour.",
+      "subject": null,
+      "attributes": [
+        {
+          "name": "loxDeliveredActual",
+          "type": "MassValue",
+          "value": null
+        },
+        {
+          "name": "loxDeliveredRequired",
+          "type": "MassValue",
+          "value": null
+        }
+      ],
+      "constraints": [
+        {
+          "expression": "loxDeliveredActual >= loxDeliveredRequired",
+          "variable": "loxDeliveredActual",
+          "path": "loxDeliveredActual",
+          "target": null,
+          "attribute": "loxDeliveredActual",
+          "operator": ">=",
+          "rhs": "loxDeliveredRequired",
+          "model_value": null
+        }
+      ],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "M_LSP1_004",
+      "name": "Landing Site Location",
+      "package": "MissionRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [],
+      "text": "Lunar Spaceport-1 architecture shall support a landing at <89.796\u00b0S, 54.9375\u00b0E>.",
+      "subject": null,
+      "attributes": [
+        {
+          "name": "landingLatitudeActual",
+          "type": "Real",
+          "value": null
+        },
+        {
+          "name": "landingLongitudeActual",
+          "type": "Real",
+          "value": null
+        },
+        {
+          "name": "landingLatitudeRequired",
+          "type": "Real",
+          "value": null
+        },
+        {
+          "name": "landingLongitudeRequired",
+          "type": "Real",
+          "value": null
+        }
+      ],
+      "constraints": [
+        {
+          "expression": "landingLatitudeActual == landingLatitudeRequired",
+          "variable": "landingLatitudeActual",
+          "path": "landingLatitudeActual",
+          "target": null,
+          "attribute": "landingLatitudeActual",
+          "operator": "==",
+          "rhs": "landingLatitudeRequired",
+          "model_value": null
+        },
+        {
+          "expression": "landingLongitudeActual == landingLongitudeRequired",
+          "variable": "landingLongitudeActual",
+          "path": "landingLongitudeActual",
+          "target": null,
+          "attribute": "landingLongitudeActual",
+          "operator": "==",
+          "rhs": "landingLongitudeRequired",
+          "model_value": null
+        }
+      ],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_1",
+      "name": "ISRU Plant",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_1_1",
+        "LSP1_1_2",
+        "LSP1_1_3",
+        "LSP1_1_4",
+        "LSP1_1_5"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have an ISRU processing plant to convert lunar regolith and extracted volatiles into usable propellants and consumables.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_1_1",
+      "name": "Minimum Processing Rate",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_1",
+      "children": [],
+      "text": "The ISRU processing plant shall maintain a regolith processing rate greater than or equal to 1600 kg/hr.",
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "isruPlant.processingRate >= 1600",
+          "variable": "isruPlant.processingRate",
+          "path": "LSP1.ISRUPlant.processingRate",
+          "target": "LSP1.ISRUPlant",
+          "attribute": "processingRate",
+          "operator": ">=",
+          "value": 1600,
+          "model_value": 1600
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "ISRUPlant"
+      ],
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "isruProcessingRateTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_2",
+      "name": "Minimum Regolith Intake",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_1",
+      "children": [],
+      "text": "The ISRU processing plant shall receive at least 4000 kg of regolith during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No direct attribute \u2192 needs simulation variable"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_1_3",
+      "name": "Minimum LOX Production",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_1",
+      "children": [],
+      "text": "The ISRU processing plant shall produce at least 10 kg of liquid oxygen during a mission simulation.",
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "isruPlant.LOXStored >= 10",
+          "variable": "isruPlant.LOXStored",
+          "path": "LSP1.ISRUPlant.LOXStored",
+          "target": "LSP1.ISRUPlant",
+          "attribute": "LOXStored",
+          "operator": ">=",
+          "value": 10,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "ISRUPlant"
+      ],
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "loxProductionTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_4",
+      "name": "Maximum Plant Energy Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_1",
+      "children": [],
+      "text": "The ISRU processing plant shall not consume more than 300 kWh of energy during a single regolith processing cycle.",
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "isruPlant.totalEnergyConsumed <= 300",
+          "variable": "isruPlant.totalEnergyConsumed",
+          "path": "LSP1.ISRUPlant.totalEnergyConsumed",
+          "target": "LSP1.ISRUPlant",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "value": 300,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "ISRUPlant"
+      ],
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "energyConsumptionTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_5",
+      "name": "Minimum Plant Processing Uptime",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_1",
+      "children": [],
+      "text": "The ISRU processing plant shall maintain at least 2 hours of processing uptime during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No uptime attribute \u2192 simulation-derived"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_2",
+      "name": "Regolith Rover",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_2_1",
+        "LSP1_2_2",
+        "LSP1_2_3",
+        "LSP1_2_4",
+        "LSP1_2_5"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a regolith rover to transport excavated regolith from the ISRU excavation site to the ISRU processing plant.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_2_1",
+      "name": "Minimum Cargo Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_2",
+      "children": [],
+      "text": "The regolith rover shall support a cargo capacity greater than or equal to 5000 kg.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.RegolithRover.maxCapacity >= 5000",
+          "variable": "lsp1.RegolithRover.maxCapacity",
+          "path": "LSP1.RegolithRover.maxCapacity",
+          "target": "LSP1.RegolithRover",
+          "attribute": "maxCapacity",
+          "operator": ">=",
+          "value": 5000,
+          "model_value": 5000
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "RegolithRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "RegolithRover",
+          "test": "regolithRoverCapacityTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_2",
+      "name": "Minimum Regolith Delivery Load",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_2",
+      "children": [],
+      "text": "The regolith rover shall transport at least 4000 kg of regolith per delivery mission.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No direct attribute"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_2_3",
+      "name": "Maximum Rover Energy Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_2",
+      "children": [],
+      "text": "The regolith rover shall not consume more than 5 kWh of energy per transport mission.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.RegolithRover.totalEnergyConsumed <= 5",
+          "variable": "lsp1.RegolithRover.totalEnergyConsumed",
+          "path": "LSP1.RegolithRover.totalEnergyConsumed",
+          "target": "LSP1.RegolithRover",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "value": 5,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "RegolithRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "RegolithRover",
+          "test": "regolithRoverEnergyTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_4",
+      "name": "Minimum Rover Battery Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_2",
+      "children": [],
+      "text": "The regolith rover shall maintain a battery capacity greater than or equal to 100 kWh.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.RegolithRover.batteryCapacity >= 100",
+          "variable": "lsp1.RegolithRover.batteryCapacity",
+          "path": "LSP1.RegolithRover.batteryCapacity",
+          "target": "LSP1.RegolithRover",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "value": 100,
+          "model_value": 100
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "RegolithRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "RegolithRover",
+          "test": "regolithRoverBatteryTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_5",
+      "name": "Minimum Rover Range Capability",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_2",
+      "children": [],
+      "text": "The regolith rover shall travel at least 2 km during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.RegolithRover.totalDistanceTraveled >= 2",
+          "variable": "lsp1.RegolithRover.totalDistanceTraveled",
+          "path": "LSP1.RegolithRover.totalDistanceTraveled",
+          "target": "LSP1.RegolithRover",
+          "attribute": "totalDistanceTraveled",
+          "operator": ">=",
+          "value": 2,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "RegolithRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "RegolithRover",
+          "test": "regolithRoverRangeTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3",
+      "name": "LOX Rover",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_3_1",
+        "LSP1_3_2",
+        "LSP1_3_3"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a LOX rover to transport produced liquid oxygen from the ISRU processing plant to the propellant depot or landing and launch site.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_3_1",
+      "name": "Minimum LOX Rover Cargo Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_3",
+      "children": [],
+      "text": "The LOX rover shall support a cargo capacity greater than or equal to 5000 kg.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.LOXRover.maxCapacity >= 5000",
+          "variable": "lsp1.LOXRover.maxCapacity",
+          "path": "LSP1.LOXRover.maxCapacity",
+          "target": "LSP1.LOXRover",
+          "attribute": "maxCapacity",
+          "operator": ">=",
+          "value": 5000,
+          "model_value": 5000
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "LOXRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "LOXRover",
+          "test": "loxRoverCapacityTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3_2",
+      "name": "Minimum Rover Battery Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_3",
+      "children": [],
+      "text": "The LOX rover shall maintain a battery capacity greater than or equal to 100 kWh.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.LOXRover.batteryCapacity >= 100",
+          "variable": "lsp1.LOXRover.batteryCapacity",
+          "path": "LSP1.LOXRover.batteryCapacity",
+          "target": "LSP1.LOXRover",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "value": 100,
+          "model_value": 100
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "LOXRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "LOXRover",
+          "test": "loxRoverBatteryTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3_3",
+      "name": "Maximum Rover Energy Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_3",
+      "children": [],
+      "text": "The LOX rover shall not consume more than 5 kWh of energy per transport mission.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.LOXRover.totalEnergyConsumed <= 5",
+          "variable": "lsp1.LOXRover.totalEnergyConsumed",
+          "path": "LSP1.LOXRover.totalEnergyConsumed",
+          "target": "LSP1.LOXRover",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "value": 5,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "LOXRover"
+      ],
+      "satisfied_by": [
+        {
+          "part": "LOXRover",
+          "test": "loxRoverEnergyTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_4",
+      "name": "Propellant Depot",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_4_1",
+        "LSP1_4_2"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a propellant depot to store produced propellants for use by visiting spacecraft.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_4_1",
+      "name": "Minimum LOX Storage Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_4",
+      "children": [],
+      "text": "The propellant depot shall maintain liquid oxygen storage capacity greater than or equal to 50000 kg.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No explicit capacity attribute in part \u2192 missing"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_4_2",
+      "name": "Minimum LOX Inventory Capability",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_4",
+      "children": [],
+      "text": "The propellant depot shall store at least 10 kg of delivered liquid oxygen during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No LOXStored attribute in PropellantDepot"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_5",
+      "name": "ISRU Excavation",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_5_1",
+        "LSP1_5_2"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have an ISRU excavation site to extract regolith or volatile-bearing material for processing.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_5_1",
+      "name": "Minimum Excavation Delivery Mass",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_5",
+      "children": [],
+      "text": "The excavation system shall deliver at least 4000 kg of regolith to the ISRU plant during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No attribute"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_5_2",
+      "name": "Maximum Excavation Energy Coefficient",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_5",
+      "children": [],
+      "text": "The excavation system shall maintain an excavation energy coefficient less than or equal to 6.5e-06 kWh per kg.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.ISRUExcavation.excavationEnergyCoeff <= 6.5E-6",
+          "variable": "lsp1.ISRUExcavation.excavationEnergyCoeff",
+          "path": "LSP1.ISRUExcavation.excavationEnergyCoeff",
+          "target": "LSP1.ISRUExcavation",
+          "attribute": "excavationEnergyCoeff",
+          "operator": "<=",
+          "value": 6.5e-06,
+          "model_value": 6.5e-06
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "ISRUExcavation"
+      ],
+      "satisfied_by": [
+        {
+          "part": "ISRUExcavation",
+          "test": "excavationEnergyCoeffTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6",
+      "name": "Power Generation",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_6_1",
+        "LSP1_6_2",
+        "LSP1_6_3"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a solar power generation system to provide electrical power to surface infrastructure and operations.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_6_1",
+      "name": "Minimum Solar Power Output",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_6",
+      "children": [],
+      "text": "The solar power generation system shall produce electrical power greater than or equal to 100 kW during operations.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.SolarPowerSystem.powerOutput >= 100",
+          "variable": "lsp1.SolarPowerSystem.powerOutput",
+          "path": "LSP1.SolarPowerSystem.powerOutput",
+          "target": "LSP1.SolarPowerSystem",
+          "attribute": "powerOutput",
+          "operator": ">=",
+          "value": 100,
+          "model_value": 100
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "SolarPowerSystem"
+      ],
+      "satisfied_by": [
+        {
+          "part": "SolarPowerSystem",
+          "test": "solarPowerOutputTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6_2",
+      "name": "Minimum Battery Storage Capacity",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_6",
+      "children": [],
+      "text": "The solar power system shall maintain battery storage capacity greater than or equal to 500 kWh.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.SolarPowerSystem.batteryCapacity >= 500",
+          "variable": "lsp1.SolarPowerSystem.batteryCapacity",
+          "path": "LSP1.SolarPowerSystem.batteryCapacity",
+          "target": "LSP1.SolarPowerSystem",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "value": 500,
+          "model_value": 500
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "SolarPowerSystem"
+      ],
+      "satisfied_by": [
+        {
+          "part": "SolarPowerSystem",
+          "test": "solarBatteryCapacityTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6_3",
+      "name": "Minimum Energy Generation",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_6",
+      "children": [],
+      "text": "The solar power system shall generate at least 500 kWh of electrical energy during a mission simulation.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.SolarPowerSystem.totalEnergyGenerated >= 500",
+          "variable": "lsp1.SolarPowerSystem.totalEnergyGenerated",
+          "path": "LSP1.SolarPowerSystem.totalEnergyGenerated",
+          "target": "LSP1.SolarPowerSystem",
+          "attribute": "totalEnergyGenerated",
+          "operator": ">=",
+          "value": 500,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "SolarPowerSystem"
+      ],
+      "satisfied_by": [
+        {
+          "part": "SolarPowerSystem",
+          "test": "solarEnergyGenerationTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_7",
+      "name": "Launch and Landing Site",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_7_1"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a landing and launch site to support spacecraft landing, refueling, and launch operations.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_7_1",
+      "name": "Maximum Utility Power Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_7",
+      "children": [],
+      "text": "The landing and launch site shall maintain utility power consumption less than or equal to 3 kW during operations.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.LaunchLandingZone.utilitiesPowerRate <= 3",
+          "variable": "lsp1.LaunchLandingZone.utilitiesPowerRate",
+          "path": "LSP1.LaunchLandingZone.utilitiesPowerRate",
+          "target": "LSP1.LaunchLandingZone",
+          "attribute": "utilitiesPowerRate",
+          "operator": "<=",
+          "value": 3,
+          "model_value": 3
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "LaunchLandingZone"
+      ],
+      "satisfied_by": [
+        {
+          "part": "LaunchLandingZone",
+          "test": "launchZonePowerTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_8",
+      "name": "Habitation Module",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_8_1",
+        "LSP1_8_2"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a habitation module to support crew living and operational activities during lunar surface missions.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_8_1",
+      "name": "Maximum Habitat Continuous Power",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_8",
+      "children": [],
+      "text": "The habitation module shall maintain continuous electrical power consumption less than or equal to 5 kW.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.HabitationModule.constantPowerRate <= 5",
+          "variable": "lsp1.HabitationModule.constantPowerRate",
+          "path": "LSP1.HabitationModule.constantPowerRate",
+          "target": "LSP1.HabitationModule",
+          "attribute": "constantPowerRate",
+          "operator": "<=",
+          "value": 5,
+          "model_value": 5
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "HabitationModule"
+      ],
+      "satisfied_by": [
+        {
+          "part": "HabitationModule",
+          "test": "habitatPowerTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_8_2",
+      "name": "Maximum Habitat Energy Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_8",
+      "children": [],
+      "text": "The habitation module shall not consume more than 50 kWh of energy during a 10 hour mission period.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [
+        {
+          "expression": "lsp1.HabitationModule.totalEnergyConsumed <= 50",
+          "variable": "lsp1.HabitationModule.totalEnergyConsumed",
+          "path": "LSP1.HabitationModule.totalEnergyConsumed",
+          "target": "LSP1.HabitationModule",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "value": 50,
+          "model_value": 0
+        }
+      ],
+      "notes": [],
+      "modules": [
+        "HabitationModule"
+      ],
+      "satisfied_by": [
+        {
+          "part": "HabitationModule",
+          "test": "habitatEnergyTest"
+        }
+      ]
+    },
+    {
+      "id": "LSP1_9",
+      "name": "Communications Module",
+      "package": "SubsystemRequirements",
+      "level": 0,
+      "parent": null,
+      "children": [
+        "LSP1_9_1",
+        "LSP1_9_2"
+      ],
+      "text": "Lunar Spaceport-1 architecture shall have a communications system to support lunar surface communications and telemetry.",
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
+      "attributes": [],
+      "constraints": [],
+      "notes": [],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_9_1",
+      "name": "Maximum Communications Power Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_9",
+      "children": [],
+      "text": "The communications module shall maintain continuous electrical power consumption less than or equal to 2 kW.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No communications module in model"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    },
+    {
+      "id": "LSP1_9_2",
+      "name": "Maximum Communications Energy Consumption",
+      "package": "SubsystemRequirements",
+      "level": 1,
+      "parent": "LSP1_9",
+      "children": [],
+      "text": "The communications module shall not consume more than 20 kWh of energy during a 10 hour mission period.",
+      "subject": null,
+      "attributes": [],
+      "constraints": [],
+      "notes": [
+        "No communications module in model"
+      ],
+      "modules": [],
+      "satisfied_by": []
+    }
+  ]
 }
