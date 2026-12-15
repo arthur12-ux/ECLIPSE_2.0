@@ -44,10 +44,28 @@ def sysml_to_json_transformer(
         },
         "parts": parts,
         "connections": connections,
+        "requirements": _requirements_with_model_values(model),
     }
 
 #-------------------------------------------------------------------------------------------------
 # Helpers
+def _requirements_with_model_values(model: Model) -> List[Dict[str, Any]]:
+    """The parsed requirements, with each constrained attribute's value as written in this
+    scenario's SysML (`model_value`, None when the attribute is not in the model)."""
+    for req in model.requirements:
+        for c in req["constraints"]:
+            if "path" not in c:
+                continue
+            segments = c["path"].split(".")
+            node = model.parts.get(segments[0])
+            for name in segments[1:-1]:
+                node = node.children.get(name) if node is not None else None
+            value = None
+            if node is not None:
+                value = node.attributes_val.get(segments[-1], node.attributes_raw.get(segments[-1]))
+            c["model_value"] = value
+    return model.requirements
+
 def _emit_part_recursive(
     part: PartNode,
     parts: List[Dict[str, Any]],

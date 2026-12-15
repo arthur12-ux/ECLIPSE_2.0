@@ -18,4 +18,10 @@ class Model:
     package_name: Optional[str] = None
     parts: Dict[str, PartNode] = field(default_factory=dict)
 
-    interfaces: List[Dict[str, str]] = field(default_factory=list)   
+    interfaces: List[Dict[str, str]] = field(default_factory=list)
+
+    # Requirements read from the *Requirements packages (see parser._parse_requirement_line),
+    # in file order; each one is a dict (id, name, package, level, parent, children, text, ...).
+    requirements: List[Dict[str, Any]] = field(default_factory=list)
+    # `satisfy requirement <test> :> <ref>;` lines found inside parts: {"part", "test", "ref"}.
+    satisfy_links: List[Dict[str, Any]] = field(default_factory=list)
