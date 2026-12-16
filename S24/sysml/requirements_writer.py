@@ -16,9 +16,10 @@ The requirement comes as JSON (from the page, through the add_requirement workfl
       "source": "NASA",              # who asked for it (required)
       "rationale": "...",            # optional
       "system": "LSP1",              # the top part of the architecture
-      "module": "HabitationModule",  # optional: module responsible (satisfy + verification case)
+      "module": "HabitationModule",  # module responsible (satisfy + verification case); required
+                                     # with a constraint, whose attribute must be one of its attributes
       "constraint": {                # optional
-        "attribute": "peakPowerRate", "operator": "<=", "value": 8, "unit": "kW"
+        "attribute": "constantPowerRate", "operator": "<=", "value": 8, "unit": "kW"
       }
     }
 
@@ -170,6 +171,8 @@ def validate(req: Dict[str, Any]) -> Dict[str, Any]:
     out["module"] = module or None
 
     cons = req.get("constraint") or None
+    if cons and str(cons.get("attribute") or "").strip() and not out["module"]:
+        raise RequirementError("A measurable criterion needs the module responsible: its attribute is constrained.")
     if cons and str(cons.get("attribute") or "").strip():
         attribute = str(cons.get("attribute")).strip()
         if not re.fullmatch(r"[A-Za-z_]\w*", attribute):
@@ -417,7 +420,15 @@ def add_requirement(raw: Dict[str, Any], root: Path = Path(".")) -> Dict[str, An
     ids = set()
     notes: Dict[str, List[str]] = {}
     for path in files:
-        new_text, req_id, file_notes = add_to_sysml(path.read_text(encoding="utf-8"), req)
+        original = path.read_text(encoding="utf-8")
+        if req["constraint"]:
+            # The criterion constrains an attribute the module already has in the model.
+            parts = {p["name"]: p for p in sysml_to_json_transformer(
+                verbose=0, sysml_text=original, namespace="S24_PIPELINE")["parts"]}
+            attribute = req["constraint"]["attribute"]
+            if attribute not in ((parts.get(req["module"]) or {}).get("attributes") or {}):
+                raise RequirementError(f"{attribute} is not an attribute of {req['module']} in {path.name}.")
+        new_text, req_id, file_notes = add_to_sysml(original, req)
         updated[path] = new_text
         ids.add(req_id)
         if file_notes:

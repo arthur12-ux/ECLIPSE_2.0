@@ -2580,57 +2580,84 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
 
       <div class="rq-add" id="rqAdd" hidden>
         <div class="rq-add-head">
-          <div>
-            <div class="rq-add-title">Add a requirement</div>
-            <div class="mini-note">Checked against the requirements already stored, then written into the SysML of every scenario and committed on branch <code id="rqAddBranch">main</code>.</div>
+          <span class="rq-add-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11.5 2.5V6H15M10 9v6M7 12h6"/></svg></span>
+          <div class="rq-add-headtext">
+            <div class="rq-add-title">New requirement</div>
+            <div class="rq-add-lead">Checked against the requirements already stored, then written into the SysML of every scenario.</div>
           </div>
-          <button type="button" class="rq-link-btn" id="rqAddClose">Close</button>
+          <span class="rq-add-branch" title="The workflow commits on this branch"><i aria-hidden="true"></i>branch <code id="rqAddBranch">main</code></span>
+          <button type="button" class="rq-add-x" id="rqAddClose" aria-label="Close the form">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
         </div>
         <form class="rq-add-grid" id="rqAddForm" novalidate autocomplete="off">
           <div class="rq-add-fields">
-            <label class="rq-field"><span>Source <em>required</em></span>
-              <input id="rqfSource" list="rqSourceList" maxlength="60" placeholder="NASA, Purdue University…">
-              <datalist id="rqSourceList"></datalist>
-              <small>Who asked for it: agency, university, partner…</small></label>
-            <label class="rq-field"><span>Place in the hierarchy <em>required</em></span>
-              <select id="rqfParent"></select>
-              <small id="rqfParentNote">Sets its level and its parent.</small></label>
-            <label class="rq-field rq-field-wide"><span>Name <em>required</em></span>
-              <input id="rqfName" maxlength="120" placeholder="Maximum Habitat Peak Power"></label>
-            <label class="rq-field rq-field-wide"><span>Statement <em>required</em></span>
-              <textarea id="rqfText" rows="3" maxlength="1200" placeholder="The habitation module shall …"></textarea>
-              <small>One sentence with “shall”, one requirement per sentence.</small></label>
-            <label class="rq-field"><span>Module responsible</span>
-              <select id="rqfModule"></select>
-              <small>Adds the satisfy link and a verification case, like the existing requirements.</small></label>
-            <fieldset class="rq-field rq-field-wide rq-cons">
-              <legend>Measurable criterion</legend>
-              <div class="rq-cons-row">
-                <input id="rqfAttr" list="rqAttrList" placeholder="attribute, e.g. peakPowerRate" aria-label="Attribute">
-                <datalist id="rqAttrList"></datalist>
-                <select id="rqfOp" aria-label="Operator">
-                  <option value="<=">≤</option><option value=">=">≥</option><option value="==">=</option>
-                  <option value="<">&lt;</option><option value=">">&gt;</option><option value="!=">≠</option>
-                </select>
-                <input id="rqfValue" type="number" step="any" placeholder="value" aria-label="Value">
-                <input id="rqfUnit" list="rqUnitList" maxlength="20" placeholder="unit" aria-label="Unit">
-                <datalist id="rqUnitList"><option value="kW"><option value="kWh"><option value="kg"><option value="kg/h"><option value="m"><option value="km"><option value="h"><option value="day"><option value="%"></datalist>
+            <section class="rq-step">
+              <div class="rq-step-head"><span class="rq-step-n">1</span>Origin and place</div>
+              <div class="rq-step-grid">
+                <label class="rq-field"><span>Source <em>required</em></span>
+                  <input id="rqfSource" maxlength="60" placeholder="NASA, Purdue University…">
+                  <datalist id="rqSourceList"></datalist>
+                  <small>Who asked for it: agency, university, partner…</small></label>
+                <label class="rq-field"><span>Place in the hierarchy <em>required</em></span>
+                  <select id="rqfParent" aria-label="Place in the hierarchy"></select>
+                  <small id="rqfParentNote">Sets its level and its parent.</small></label>
               </div>
-              <small id="rqfAttrNote">Optional, but without it the requirement cannot be checked.</small>
-            </fieldset>
-            <label class="rq-field rq-field-wide"><span>Rationale</span>
-              <input id="rqfRationale" maxlength="400" placeholder="Why this value"></label>
+            </section>
+            <section class="rq-step">
+              <div class="rq-step-head"><span class="rq-step-n">2</span>Requirement</div>
+              <div class="rq-step-grid">
+                <label class="rq-field rq-field-wide"><span>Name <em>required</em></span>
+                  <input id="rqfName" maxlength="120" placeholder="Maximum Habitat Peak Power"></label>
+                <label class="rq-field rq-field-wide"><span>Statement <em>required</em></span>
+                  <textarea id="rqfText" rows="2" maxlength="1200" placeholder="The habitation module shall …"></textarea>
+                  <small>One sentence with “shall”, one requirement per sentence.</small></label>
+              </div>
+            </section>
+            <section class="rq-step">
+              <div class="rq-step-head"><span class="rq-step-n">3</span>Allocation and criterion<span class="rq-step-opt">optional</span></div>
+              <div class="rq-step-grid">
+                <label class="rq-field rq-field-wide"><span>Module responsible</span>
+                  <select id="rqfModule" aria-label="Module responsible"></select>
+                  <small>Adds the satisfy link and a verification case, like the existing requirements.</small></label>
+                <fieldset class="rq-field rq-field-wide rq-cons">
+                  <legend>Measurable criterion</legend>
+                  <div class="rq-cons-row">
+                    <select id="rqfAttr" aria-label="Attribute of the module" disabled><option value="">Choose a module first</option></select>
+                    <select id="rqfOp" aria-label="Operator">
+                      <option value="<=" data-hint="at most">≤</option><option value=">=" data-hint="at least">≥</option><option value="==" data-hint="equal to">=</option>
+                      <option value="<" data-hint="less than">&lt;</option><option value=">" data-hint="greater than">&gt;</option><option value="!=" data-hint="not equal to">≠</option>
+                    </select>
+                    <input id="rqfValue" type="number" step="any" placeholder="value" aria-label="Value">
+                    <input id="rqfUnit" maxlength="20" placeholder="unit" aria-label="Unit">
+                    <datalist id="rqUnitList"><option value="kW"><option value="kWh"><option value="kg"><option value="kg/h"><option value="m"><option value="km"><option value="h"><option value="day"><option value="%"></datalist>
+                  </div>
+                  <small id="rqfAttrNote">Choose the module responsible to list its attributes.</small>
+                </fieldset>
+                <label class="rq-field rq-field-wide"><span>Rationale</span>
+                  <input id="rqfRationale" maxlength="400" placeholder="Why this value"></label>
+              </div>
+            </section>
           </div>
-          <div class="rq-add-side">
-            <div class="rq-add-sub">Before adding</div>
-            <ul class="rq-add-checks" id="rqAddChecks"></ul>
-            <div class="rq-add-sub">Will be written as <b id="rqAddId"></b><span id="rqAddScore"></span></div>
-            <pre class="rq-add-preview" id="rqAddPreview"></pre>
+          <aside class="rq-add-side">
+            <div class="rq-side-card">
+              <div class="rq-side-title">Duplicate check</div>
+              <ul class="rq-add-checks" id="rqAddChecks"></ul>
+            </div>
+            <div class="rq-code">
+              <div class="rq-code-head">
+                <span class="rq-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="rq-code-file">SysML preview</span>
+                <b class="rq-code-id" id="rqAddId"></b>
+                <span class="rq-code-score" id="rqAddScore"></span>
+              </div>
+              <pre class="rq-add-preview" id="rqAddPreview"></pre>
+            </div>
             <div class="rq-add-actions">
-              <button type="submit" class="rq-add-submit" id="rqAddSubmit">Add to the SysML</button>
+              <button type="submit" class="rq-add-submit" id="rqAddSubmit">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add to the SysML</button>
               <span class="rq-add-status" id="rqAddStatus" role="status" aria-live="polite"></span>
             </div>
-          </div>
+          </aside>
         </form>
       </div>
 
@@ -2841,6 +2868,39 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         box-shadow: 0 12px 34px rgba(0,0,0,0.45);
       }
       .rq-tip[hidden] { display: none; }
+      .rq-dd-panel {
+        position: fixed; z-index: 1200; min-width: 160px; max-width: min(460px, calc(100vw - 16px)); overflow: hidden;
+        font-family: 'Inter', sans-serif; color: #e9f2ff; background: #0d1422; border: 1px solid #2a3347; border-radius: 12px;
+        box-shadow: 0 18px 44px rgba(0,0,0,0.6); animation: rqDdIn .13s ease-out;
+      }
+      .rq-dd-panel.is-up { animation-name: rqDdUp; }
+      .rq-dd-panel[hidden] { display: none; }
+      @keyframes rqDdIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+      @keyframes rqDdUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+      .rq-dd-search {
+        display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0; border-bottom: 1px solid #1e2535;
+        background: transparent; color: #e9f2ff; font: inherit; font-size: 12px; outline: none;
+      }
+      .rq-dd-search::placeholder { color: #66748c; }
+      .rq-dd-list { max-height: 290px; overflow-y: auto; padding: 5px; outline: none; }
+      .rq-dd-group { padding: 9px 9px 5px; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #7d8aa3; }
+      .rq-dd-opt { display: flex; align-items: center; gap: 9px; padding: 8px 9px; border-radius: 8px; cursor: pointer; font-size: 12px; color: #d7e3f5; }
+      .rq-dd-opt.is-active { background: rgba(0,212,255,0.1); color: #fff; }
+      .rq-dd-opt[aria-selected="true"] .rq-dd-label { color: #00d4ff; font-weight: 600; }
+      .rq-dd-opt.is-disabled { opacity: .4; cursor: default; }
+      .rq-dd-opt.is-placeholder .rq-dd-label { color: #8a97ad; font-style: italic; }
+      .rq-dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rq-dd-hint { flex: none; margin-left: auto; font: 500 10px 'JetBrains Mono', monospace; color: #7d8aa3; }
+      .rq-dd-check { flex: none; width: 12px; text-align: center; font-size: 11px; color: #00d4ff; visibility: hidden; }
+      .rq-dd-opt[aria-selected="true"] .rq-dd-check { visibility: visible; }
+      .rq-dd-chip {
+        flex: none; padding: 2px 6px; border-radius: 5px; font: 700 9.5px/1.3 'JetBrains Mono', monospace;
+        color: var(--chip, #a9b8d4); background: color-mix(in srgb, var(--chip, #a9b8d4) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--chip, #a9b8d4) 40%, transparent);
+      }
+      .rq-dd-chip.lvl-1 { --chip: #ffd166; } .rq-dd-chip.lvl-2 { --chip: #4cc9f0; } .rq-dd-chip.lvl-3 { --chip: #a9b8d4; }
+      .rq-dd-chip.is-module { --chip: #7ee0b1; } .rq-dd-chip.is-source { --chip: #c9a7ff; }
+      .rq-dd-empty { padding: 14px 10px; text-align: center; font-size: 11px; color: #7d8aa3; }
       .rq-tip b { color: #fff; }
       .rq-tip code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #cfe9ff; }
       .rq-tip .rq-tip-id { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #a9b8d4; }
@@ -3003,74 +3063,180 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       /* ---------- Add a requirement ---------- */
       #MBSE .rq-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
       #MBSE .rq-add-open {
-        padding: 8px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .3px; cursor: pointer;
-        color: #04121c; background: var(--accent); border: 1px solid var(--accent);
+        display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px; cursor: pointer;
+        font-size: 11px; font-weight: 800; letter-spacing: .3px; color: #04121c; border: 1px solid transparent;
+        background: linear-gradient(180deg, #3fe0ff, #00c2eb); box-shadow: 0 6px 18px rgba(0,212,255,0.22);
+        transition: filter .15s, box-shadow .15s, background .15s, color .15s;
       }
-      #MBSE .rq-add-open:hover { filter: brightness(1.1); }
-      #MBSE .rq-add-open[aria-expanded="true"] { color: var(--accent); background: var(--accent-dim); }
+      #MBSE .rq-add-open:hover { filter: brightness(1.08); box-shadow: 0 8px 22px rgba(0,212,255,0.32); }
+      #MBSE .rq-add-open[aria-expanded="true"] { color: var(--accent); background: var(--accent-dim); border-color: rgba(0,212,255,0.45); box-shadow: none; }
+
       #MBSE .rq-add {
-        margin: 4px 0 16px; padding: 16px 18px 18px; border-radius: 14px; border: 1px solid rgba(0,212,255,0.3);
-        background: linear-gradient(180deg, rgba(10,28,44,0.95), rgba(8,18,30,0.97));
+        position: relative; margin: 6px 0 18px; padding: 18px 20px 20px; border-radius: 18px;
+        border: 1px solid rgba(0,212,255,0.28);
+        background:
+          radial-gradient(120% 140% at 0% 0%, rgba(0,212,255,0.08), transparent 55%),
+          linear-gradient(180deg, rgba(11,24,40,0.97), rgba(7,15,26,0.98));
+        box-shadow: 0 18px 50px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
       }
       #MBSE .rq-add[hidden] { display: none; }
-      #MBSE .rq-add-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      #MBSE .rq-add-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
-      #MBSE .rq-add-head code { font-family: var(--mono); color: var(--accent); }
-      #MBSE .rq-add-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 18px; }
-      #MBSE .rq-add-fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px 14px; align-content: start; }
-      #MBSE .rq-field { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: 11px; color: var(--text3); }
+      #MBSE .rq-add-head { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid rgba(160,204,255,0.1); }
+      #MBSE .rq-add-icon {
+        flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
+        color: var(--accent); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+      }
+      #MBSE .rq-add-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+      #MBSE .rq-add-headtext { flex: 1; min-width: 0; }
+      #MBSE .rq-add-title { font-size: 15px; font-weight: 800; letter-spacing: .2px; color: var(--text); }
+      #MBSE .rq-add-lead { margin-top: 3px; font-size: 11px; line-height: 1.5; color: var(--text3); }
+      #MBSE .rq-add-branch {
+        flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
+        font-size: 10px; letter-spacing: .4px; color: var(--text3); background: rgba(255,255,255,0.03); border: 1px solid var(--border2);
+      }
+      #MBSE .rq-add-branch i { width: 7px; height: 7px; border-radius: 50%; background: #7ee0b1; box-shadow: 0 0 0 3px rgba(126,224,177,0.15); }
+      #MBSE .rq-add-branch code { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+      #MBSE .rq-add-x {
+        flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; cursor: pointer;
+        color: var(--text3); background: transparent; border: 1px solid transparent; transition: color .15s, background .15s, border-color .15s;
+      }
+      #MBSE .rq-add-x:hover { color: var(--text); background: rgba(255,255,255,0.05); border-color: var(--border2); }
+      #MBSE .rq-add-x svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+      #MBSE .rq-add-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 20px; align-items: start; }
+      #MBSE .rq-add-fields { display: grid; gap: 14px; }
+      #MBSE .rq-step {
+        padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(160,204,255,0.1);
+        background: rgba(255,255,255,0.018);
+      }
+      #MBSE .rq-step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12px; font-weight: 800; letter-spacing: .3px; color: var(--text); }
+      #MBSE .rq-step-n {
+        display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+        font: 800 11px/1 var(--mono); color: #04121c; background: var(--accent);
+      }
+      #MBSE .rq-step-opt { margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: .4px; color: var(--text3); }
+      #MBSE .rq-step-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px 14px; }
+      #MBSE .rq-field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: 11px; color: var(--text3); align-content: start; }
       #MBSE .rq-field-wide { grid-column: 1 / -1; }
-      #MBSE .rq-field > span, #MBSE .rq-field > legend { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text2); padding: 0; }
-      #MBSE .rq-field em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); margin-left: 4px; }
-      #MBSE .rq-field small { font-size: 10px; line-height: 1.4; color: var(--text3); }
+      #MBSE .rq-field > span, #MBSE .rq-field > legend {
+        padding: 0; font-size: 10px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: rgba(233,242,255,0.72);
+      }
+      #MBSE .rq-field em {
+        font-style: normal; font-weight: 700; font-size: 9px; letter-spacing: .4px; text-transform: none; margin-left: 6px;
+        padding: 1px 6px; border-radius: 999px; color: var(--accent); background: rgba(0,212,255,0.1);
+      }
+      #MBSE .rq-field small { font-size: 10px; line-height: 1.45; color: var(--text3); }
       #MBSE .rq-field small.is-warn { color: var(--warn); }
-      #MBSE .rq-field input, #MBSE .rq-field select, #MBSE .rq-field textarea, #MBSE .rq-select {
-        width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 9px; font: inherit; font-size: 12px;
-        color: var(--text2); background: #07101a; border: 1px solid var(--border2); outline: none;
+      #MBSE .rq-field input, #MBSE .rq-field textarea {
+        width: 100%; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 10px;
+        font: inherit; font-size: 12.5px; color: var(--text);
+        background: linear-gradient(180deg, rgba(5,12,22,0.95), rgba(7,15,26,0.95)); border: 1px solid rgba(153,194,243,0.18); outline: none;
+        transition: border-color .15s, box-shadow .15s;
       }
-      #MBSE .rq-field textarea { resize: vertical; line-height: 1.5; }
-      #MBSE .rq-field input:focus, #MBSE .rq-field select:focus, #MBSE .rq-field textarea:focus, #MBSE .rq-select:focus {
-        border-color: rgba(0,212,255,0.55); box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      #MBSE .rq-field textarea { height: auto; min-height: 64px; padding: 10px 12px; resize: vertical; line-height: 1.55; }
+      #MBSE .rq-field input::placeholder, #MBSE .rq-field textarea::placeholder { color: rgba(160,180,210,0.4); }
+      #MBSE .rq-field input:hover, #MBSE .rq-field textarea:hover { border-color: rgba(160,214,255,0.32); }
+      #MBSE .rq-field input:focus, #MBSE .rq-field textarea:focus { border-color: rgba(0,212,255,0.6); box-shadow: 0 0 0 3px rgba(0,212,255,0.12); }
+      #MBSE .rq-field input:disabled { opacity: .45; cursor: not-allowed; }
+      #MBSE .rq-field input[type=number] { font-family: var(--mono); -moz-appearance: textfield; }
+      #MBSE .rq-field input[type=number]::-webkit-inner-spin-button, #MBSE .rq-field input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      #MBSE .rq-cons-row { display: grid; grid-template-columns: minmax(0,1.7fr) 92px minmax(0,0.9fr) minmax(0,0.8fr); gap: 8px; }
+
+      #MBSE .rq-add-side { display: grid; gap: 12px; align-content: start; min-width: 0; position: sticky; top: 110px; }
+      #MBSE .rq-side-card { padding: 12px 12px 10px; border-radius: 14px; border: 1px solid rgba(160,204,255,0.1); background: rgba(255,255,255,0.018); }
+      #MBSE .rq-side-title { margin: 0 2px 10px; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(233,242,255,0.6); }
+      #MBSE .rq-add-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 11px; }
+      #MBSE .rq-add-checks li {
+        display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; align-items: start; padding: 9px 10px; border-radius: 10px;
+        color: var(--text2); line-height: 1.5; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05);
       }
-      #MBSE .rq-select { width: auto; max-width: 220px; padding: 7px 10px; font-size: 11px; }
-      #MBSE .rq-cons-row { display: grid; grid-template-columns: minmax(0,1.6fr) 64px minmax(0,1fr) minmax(0,0.8fr); gap: 8px; }
-      #MBSE .rq-add-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
-      #MBSE .rq-add-sub { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.45); display: flex; align-items: center; gap: 8px; }
-      #MBSE .rq-add-sub b { font-family: var(--mono); letter-spacing: 0; text-transform: none; color: var(--accent); }
-      #MBSE .rq-add-checks { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; font-size: 11px; }
-      #MBSE .rq-add-checks li { display: grid; grid-template-columns: 16px minmax(0,1fr); gap: 8px; padding: 7px 9px; border-radius: 9px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); color: var(--text2); line-height: 1.45; }
-      #MBSE .rq-add-checks li.is-block { border-color: rgba(255,122,138,0.45); background: rgba(255,122,138,0.07); }
-      #MBSE .rq-add-checks li.is-warn { border-color: rgba(255,179,71,0.35); background: rgba(255,179,71,0.06); }
-      #MBSE .rq-add-checks li.is-ok { border-color: rgba(126,224,177,0.3); }
-      #MBSE .rq-add-checks .rq-check-mark { line-height: 17px; }
-      #MBSE .rq-add-checks li.is-block .rq-check-mark { color: #ff7a8a; }
-      #MBSE .rq-add-checks li.is-warn .rq-check-mark { color: var(--warn); }
-      #MBSE .rq-add-checks li.is-ok .rq-check-mark { color: #7ee0b1; }
-      #MBSE .rq-add-checks li.is-info .rq-check-mark { color: var(--text3); }
+      #MBSE .rq-add-checks .rq-check-mark {
+        display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+        font: 800 10px/1 var(--mono); color: var(--text3); background: rgba(255,255,255,0.06);
+      }
+      #MBSE .rq-add-checks li.is-block { border-color: rgba(255,122,138,0.4); background: rgba(255,122,138,0.06); }
+      #MBSE .rq-add-checks li.is-block .rq-check-mark { color: #2a0a10; background: #ff7a8a; }
+      #MBSE .rq-add-checks li.is-warn { border-color: rgba(255,211,110,0.32); background: rgba(255,211,110,0.05); }
+      #MBSE .rq-add-checks li.is-warn .rq-check-mark { color: #241a03; background: var(--warn); }
+      #MBSE .rq-add-checks li.is-ok { border-color: rgba(126,224,177,0.3); background: rgba(126,224,177,0.05); }
+      #MBSE .rq-add-checks li.is-ok .rq-check-mark { color: #04170e; background: #7ee0b1; }
       #MBSE .rq-add-checks .rq-chip-btn { margin: 4px 6px 0 0; }
       #MBSE .rq-add-checks code { font-family: var(--mono); font-size: 10px; color: #cfe9ff; }
+
+      #MBSE .rq-code { border-radius: 14px; overflow: hidden; border: 1px solid rgba(160,204,255,0.14); background: #050b14; }
+      #MBSE .rq-code-head {
+        display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid rgba(160,204,255,0.1);
+        background: linear-gradient(180deg, rgba(20,32,52,0.9), rgba(12,22,38,0.9)); font-size: 10px; color: var(--text3);
+      }
+      #MBSE .rq-code-dots { display: inline-flex; gap: 5px; }
+      #MBSE .rq-code-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.14); }
+      #MBSE .rq-code-file { font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+      #MBSE .rq-code-id { margin-left: auto; font: 700 11px var(--mono); color: var(--accent); }
+      #MBSE .rq-code-id:empty { display: none; }
+      #MBSE .rq-code-score:empty { display: none; }
       #MBSE .rq-add-preview {
-        margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 9px; white-space: pre; tab-size: 4;
-        font: 10.5px/1.55 var(--mono); color: #cfe9ff; background: #050c15; border: 1px solid var(--border2);
+        margin: 0; max-height: 300px; overflow: auto; padding: 12px 14px; white-space: pre; tab-size: 4;
+        font: 10.5px/1.6 var(--mono); color: #cfe9ff; background: transparent;
       }
-      #MBSE .rq-add-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px; }
+      #MBSE .rq-add-preview .tok-kw { color: #ff9ecf; }
+      #MBSE .rq-add-preview .tok-id { color: #ffd166; }
+      #MBSE .rq-add-preview .tok-str { color: #b5f0a8; }
+      #MBSE .rq-add-preview .tok-com { color: rgba(160,180,210,0.55); font-style: italic; }
+      #MBSE .rq-add-preview .tok-doc { color: #e6edf7; }
+      #MBSE .rq-add-preview .tok-meta { color: #c9a7ff; }
+      #MBSE .rq-add-preview .tok-num { color: #7fdcff; }
+
+      #MBSE .rq-add-actions { display: grid; gap: 10px; }
       #MBSE .rq-add-submit {
-        padding: 9px 16px; border-radius: 10px; border: 0; cursor: pointer; font-size: 12px; font-weight: 800;
-        color: #04121c; background: var(--accent);
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px;
+        border-radius: 12px; border: 0; cursor: pointer; font-size: 13px; font-weight: 800; letter-spacing: .3px;
+        color: #04121c; background: linear-gradient(180deg, #3fe0ff, #00c2eb); box-shadow: 0 8px 22px rgba(0,212,255,0.25);
+        transition: filter .15s, box-shadow .15s;
       }
-      #MBSE .rq-add-submit:disabled { cursor: not-allowed; color: var(--text3); background: rgba(255,255,255,0.08); }
-      #MBSE .rq-add-status { font-size: 11px; line-height: 1.45; color: var(--text2); min-width: 0; }
+      #MBSE .rq-add-submit svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+      #MBSE .rq-add-submit:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 10px 26px rgba(0,212,255,0.35); }
+      #MBSE .rq-add-submit:disabled { cursor: not-allowed; color: var(--text3); background: rgba(255,255,255,0.06); box-shadow: none; }
+      #MBSE .rq-add-status { font-size: 11px; line-height: 1.5; color: var(--text2); min-width: 0; text-align: center; }
+      #MBSE .rq-add-status:empty { display: none; }
       #MBSE .rq-add-status.is-ok { color: #7ee0b1; }
       #MBSE .rq-add-status.is-error { color: #ff7a8a; }
       #MBSE .rq-add-status a { color: var(--accent); }
+      #MBSE .rq-add-status code { font-family: var(--mono); }
       #MBSE .rq-pill.is-source { color: #e2c8ff; border-color: rgba(196,156,255,0.35); background: rgba(196,156,255,0.08); }
-      #MBSE .rq-node.is-new > .rq-row, #MBSE .rqd-box.is-new { box-shadow: 0 0 0 2px #7ee0b1; }
+
+      /* Custom dropdowns (the native <select> stays underneath and keeps the value) */
+      #MBSE .rq-dd { position: relative; min-width: 0; }
+      #MBSE .rq-dd-native { position: absolute !important; inset: 0; width: 100% !important; opacity: 0 !important; pointer-events: none !important; }
+      #MBSE .rq-dd-trigger {
+        width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer;
+        font: inherit; font-size: 12.5px; text-align: left; color: var(--text); border-radius: 10px;
+        background: linear-gradient(180deg, rgba(5,12,22,0.95), rgba(7,15,26,0.95)); border: 1px solid rgba(153,194,243,0.18);
+        transition: border-color .15s, box-shadow .15s;
+      }
+      #MBSE .rq-dd-trigger:hover:not(:disabled) { border-color: rgba(160,214,255,0.32); }
+      #MBSE .rq-dd.is-open .rq-dd-trigger, #MBSE .rq-dd-trigger:focus-visible { outline: none; border-color: rgba(0,212,255,0.6); box-shadow: 0 0 0 3px rgba(0,212,255,0.12); }
+      #MBSE .rq-dd-trigger:disabled { opacity: .45; cursor: not-allowed; }
+      #MBSE .rq-dd-value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+      #MBSE .rq-dd-value .rq-dd-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #MBSE .rq-dd-value.is-placeholder .rq-dd-label { color: rgba(160,180,210,0.5); }
+      #MBSE .rq-dd-value .rq-dd-hint { margin-left: auto; padding-left: 6px; }
+      #MBSE .rq-dd.is-compact .rq-dd-value .rq-dd-hint { display: none; }
+      #MBSE .rq-dd.is-compact .rq-dd-value .rq-dd-label { font: 700 14px var(--mono); }
+      #MBSE .rq-dd-chevron {
+        flex: none; width: 7px; height: 7px; margin: 0 2px 3px 0; border-right: 1.5px solid #9fb0c8; border-bottom: 1.5px solid #9fb0c8;
+        transform: rotate(45deg); transition: transform .15s, margin .15s;
+      }
+      #MBSE .rq-dd.is-open .rq-dd-chevron { transform: rotate(-135deg); margin: 3px 2px 0 0; }
+      #MBSE .rq-select-wrap .rq-dd-trigger { height: 34px; font-size: 11px; border-radius: 9px; }
+      #MBSE .rq-select-wrap { width: 210px; }
+
       @media (max-width: 1100px) {
         #MBSE .rq-add-grid { grid-template-columns: minmax(0,1fr); }
+        #MBSE .rq-add-side { position: static; }
       }
       @media (max-width: 700px) {
-        #MBSE .rq-add-fields { grid-template-columns: minmax(0,1fr); }
-        #MBSE .rq-cons-row { grid-template-columns: minmax(0,1fr) 64px; }
+        #MBSE .rq-step-grid { grid-template-columns: minmax(0,1fr); }
+        #MBSE .rq-cons-row { grid-template-columns: minmax(0,1fr) 92px; }
+        #MBSE .rq-add-branch { display: none; }
       }
 
       /* ---------- Completeness score ---------- */
@@ -3937,10 +4103,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         let none = 0;
         state.reqs.forEach(r => { const s = sourceOf(r); if (s) counts.set(s, (counts.get(s) || 0) + 1); else none++; });
         if (state.sourceFilter && state.sourceFilter !== '@none' && !counts.has(state.sourceFilter)) state.sourceFilter = '';
-        sel.innerHTML = '<option value="">All sources</option>'
-          + [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('')
-          + (none ? `<option value="@none">No source recorded (${none})</option>` : '');
+        sel.innerHTML = `<option value="" data-hint="${state.reqs.length}">All sources</option>`
+          + [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `<option value="${esc(s)}" data-hint="${n}">${esc(s)}</option>`).join('')
+          + (none ? `<option value="@none" data-hint="${none}">No source recorded</option>` : '');
         sel.value = state.sourceFilter;
+        syncDropdowns();
       }
 
       // GitHub (active branch) first, then the copy served next to the page.
@@ -4088,7 +4255,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         };
       }
       function draftRef(d, id) {
-        if (d.parent === '@mission') return `'${d.name.replace(/'/g, '’')}'`;
+        if (d.parent === '@mission') return `'${(d.name || 'Name').replace(/'/g, '’')}'`;
         if (d.parent === '@subsystem') return id;
         return `${d.parent}::${id}`;
       }
@@ -4159,12 +4326,12 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const note = $('rqfAttrNote');
         if (!note) return;
         const c = d.constraint;
-        const module = d.module || d.system;
-        const known = c ? (state.partAttrs.get(module) || []).find(([name]) => name === c.attribute) : null;
-        note.classList.toggle('is-warn', !!c && !known);
-        note.textContent = !c ? 'Optional, but without it the requirement cannot be checked.'
-          : known ? `In the SysML: ${module}.${c.attribute} = ${known[1]}`
-          : `${c.attribute} is not an attribute of ${module} in the SysML yet: the criterion cannot be compared with the model until it is added.`;
+        const known = c ? (state.partAttrs.get(d.module) || []).find(([name]) => name === c.attribute) : null;
+        note.classList.toggle('is-warn', !d.module || !c);
+        note.textContent = !d.module ? 'Choose the module responsible to list its attributes.'
+          : !c ? 'No criterion: the requirement cannot be checked. Pick an attribute to add one.'
+          : `In the ${state.source?.slug || ''} SysML: ${d.module}.${c.attribute} = ${known ? known[1] : '?'}`;
+        ['rqfOp', 'rqfValue', 'rqfUnit'].forEach(id => { const el = $(id); if (el) el.disabled = !c; });
       }
 
       function updateDraft() {
@@ -4175,18 +4342,30 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         $('rqAddChecks').innerHTML = checks.map(c => `<li class="is-${c.level}"><span class="rq-check-mark" aria-hidden="true">${marks[c.level]}</span><span>${c.html}</span></li>`).join('');
         $('rqAddId').textContent = id;
         const score = d.parent ? evaluateCompleteness(draftRequirement(d, id)) : null;
-        $('rqAddScore').innerHTML = score ? `· completeness <b>${score.met}/${score.total}</b>` : '';
-        $('rqAddPreview').textContent = d.parent ? sysmlPreview(d, id) : 'Choose where the requirement goes.';
+        $('rqAddScore').innerHTML = score ? `<span class="rq-score" title="Completeness: ${score.met} of ${score.total} criteria met"><span class="rq-score-bar" aria-hidden="true">${Array.from({length: score.total}, (_, i) => `<i${i < score.met ? ' class="is-on"' : ''}></i>`).join('')}</span><span><b>${score.met}</b>/${score.total}</span></span>` : '';
+        $('rqAddId').textContent = d.parent ? id : '';
+        $('rqAddPreview').innerHTML = d.parent ? highlightSysml(sysmlPreview(d, id)) : '<span class="tok-com">// Choose where the requirement goes.</span>';
         updateAttrNote(d);
         const blocked = checks.some(c => c.level === 'block' || c.blocks) || !state.reqs.length;
         $('rqAddSubmit').disabled = blocked || addState.busy;
+        syncDropdowns();
         return { d, id, blocked };
       }
 
+      // The criterion can only use an attribute of the module responsible, as written in the SysML.
       function updateAttrList() {
-        const module = $('rqfModule')?.value || state.system;
-        const list = $('rqAttrList');
-        if (list) list.innerHTML = (state.partAttrs.get(module) || []).map(([name, value]) => `<option value="${esc(name)}">${esc(name)} = ${esc(value)}</option>`).join('');
+        const sel = $('rqfAttr');
+        if (!sel) return;
+        const module = $('rqfModule')?.value || '';
+        const attrs = module ? state.partAttrs.get(module) || [] : [];
+        const keep = sel.value;
+        sel.innerHTML = !module ? '<option value="" data-placeholder="1">Choose a module first</option>'
+          : !attrs.length ? `<option value="" data-placeholder="1">${esc(module)} has no attribute in the SysML</option>`
+          : '<option value="" data-placeholder="1" data-hint="cannot be checked">No criterion</option>'
+            + `<optgroup label="Attributes of ${esc(module)}">${attrs.map(([name, value]) =>
+              `<option value="${esc(name)}" data-hint="now ${esc(value)}">${esc(name)}</option>`).join('')}</optgroup>`;
+        sel.disabled = !module || !attrs.length;
+        sel.value = attrs.some(([name]) => name === keep) ? keep : '';
       }
       // A detailed requirement usually goes to the module its siblings are satisfied by.
       function suggestModule() {
@@ -4206,13 +4385,16 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         if (!parentSel || !modSel) return;
         const keepParent = parentSel.value, keepModule = modSel.value;
         const subs = subsystemRoots();
-        parentSel.innerHTML = '<option value="">Choose…</option><option value="@mission">Mission requirement (L1)</option>'
-          + (subs.length ? `<optgroup label="Detailed requirement (L3) of a subsystem">${subs.map(r => `<option value="${esc(keyOf(r))}">${esc(r.id || '')} · ${esc(r.name)}</option>`).join('')}</optgroup>` : '')
-          + '<option value="@subsystem">New subsystem requirement (L2)</option>';
+        parentSel.innerHTML = '<option value="" data-placeholder="1">Choose where it goes…</option>'
+          + '<optgroup label="Mission level"><option value="@mission" data-chip="L1" data-level="1" data-label="Mission requirement" data-hint="new L1">Mission requirement (L1)</option></optgroup>'
+          + (subs.length ? `<optgroup label="Detailed requirement (L3) of a subsystem">${subs.map(r => `<option value="${esc(keyOf(r))}" data-chip="${esc(r.id || '')}" data-level="2" data-label="${esc(r.name)}" data-hint="${childrenOf(r).length} detailed">${esc(r.id || '')} · ${esc(r.name)}</option>`).join('')}</optgroup>` : '')
+          + '<optgroup label="Subsystem level"><option value="@subsystem" data-chip="L2" data-level="2" data-label="New subsystem requirement" data-hint="new L2">New subsystem requirement (L2)</option></optgroup>';
         parentSel.value = [...parentSel.options].some(o => o.value === keepParent) ? keepParent : '';
-        modSel.innerHTML = '<option value="">None yet</option>'
-          + (state.system ? `<option value="${esc(state.system)}">${esc(state.system)} (whole system)</option>` : '')
-          + state.modules.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        const linkedTo = m => leaves().filter(r => partsOf(r).includes(m)).length;
+        const reqCount = m => { const n = linkedTo(m); return n ? `${n} req.` : 'no req.'; };
+        modSel.innerHTML = '<option value="" data-placeholder="1" data-hint="no satisfy link">None yet</option>'
+          + (state.system ? `<option value="${esc(state.system)}" data-chip="system" data-level="1" data-label="${esc(state.system)}" data-hint="whole system · ${reqCount(state.system)}">${esc(state.system)} (whole system)</option>` : '')
+          + state.modules.map(m => `<option value="${esc(m)}" data-hint="${reqCount(m)}">${esc(m)}</option>`).join('');
         modSel.value = [...modSel.options].some(o => o.value === keepModule) ? keepModule : '';
         const sources = new Set(DEFAULT_SOURCES);
         state.reqs.forEach(r => { const s = sourceOf(r); if (s) sources.add(s); });
@@ -4323,6 +4505,251 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         }
       }
 
+      // ---------- dropdowns ----------
+      // A styled list over each native <select>: the select stays in the DOM (hidden) and keeps the
+      // value, so the form code and its change events are unchanged. Options may carry data-chip,
+      // data-level, data-label, data-hint and data-placeholder to render richer rows.
+      const dropdowns = [];
+      let openDropdown = null;
+      function placePanel(panel, anchor) {
+        const r = anchor.getBoundingClientRect();
+        const width = Math.max(r.width, 160);
+        panel.style.minWidth = `${width}px`;
+        panel.hidden = false;
+        const w = panel.offsetWidth, h = panel.offsetHeight;
+        panel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+        const below = window.innerHeight - r.bottom - 8;
+        const up = h > below && r.top - 8 > below;
+        panel.style.top = `${up ? Math.max(8, r.top - h - 6) : r.bottom + 6}px`;
+        panel.classList.toggle('is-up', up);
+      }
+      function closeDropdown(focusTrigger = false) {
+        if (!openDropdown) return;
+        const dd = openDropdown;
+        openDropdown = null;
+        dd.close(focusTrigger);
+      }
+      function optionRow(o, index, cls = '') {
+        const chip = o.dataset.chip ? `<span class="rq-dd-chip lvl-${esc(o.dataset.level || 3)}${o.dataset.chipClass ? ` ${esc(o.dataset.chipClass)}` : ''}">${esc(o.dataset.chip)}</span>` : '';
+        const hint = o.dataset.hint ? `<span class="rq-dd-hint">${esc(o.dataset.hint)}</span>` : '';
+        return `<div class="rq-dd-opt${cls}${o.disabled ? ' is-disabled' : ''}${o.dataset.placeholder ? ' is-placeholder' : ''}" role="option" data-index="${index}" aria-selected="${o.selected}">
+          <span class="rq-dd-check" aria-hidden="true">✓</span>${chip}<span class="rq-dd-label">${esc(o.dataset.label || o.textContent)}</span>${hint}</div>`;
+      }
+      function enhanceSelect(select, { search = false, compact = false, wrapClass = '' } = {}) {
+        if (!select || select.dataset.enhanced) return;
+        select.dataset.enhanced = '1';
+        const wrap = document.createElement('div');
+        wrap.className = `rq-dd${compact ? ' is-compact' : ''}${wrapClass ? ` ${wrapClass}` : ''}`;
+        select.parentNode.insertBefore(wrap, select);
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'rq-dd-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+        trigger.innerHTML = '<span class="rq-dd-value"></span><span class="rq-dd-chevron" aria-hidden="true"></span>';
+        wrap.append(trigger, select);
+        select.classList.add('rq-dd-native');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
+        const panel = document.createElement('div');
+        panel.className = 'rq-dd-panel';
+        panel.hidden = true;
+        panel.innerHTML = `${search ? '<input type="search" class="rq-dd-search" placeholder="Filter…" aria-label="Filter the options">' : ''}<div class="rq-dd-list" role="listbox"></div>`;
+        document.body.appendChild(panel);
+        const filter = panel.querySelector('.rq-dd-search');
+        const list = panel.querySelector('.rq-dd-list');
+        let items = [], active = -1;
+
+        function render() {
+          const q = (filter?.value || '').trim().toLowerCase();
+          items = [];
+          let html = '';
+          const row = o => {
+            if (q && !`${o.textContent} ${o.dataset.hint || ''}`.toLowerCase().includes(q)) return '';
+            items.push(o);
+            return optionRow(o, items.length - 1);
+          };
+          [...select.children].forEach(node => {
+            if (node.tagName === 'OPTGROUP') {
+              const inner = [...node.children].map(row).join('');
+              if (inner) html += `<div class="rq-dd-group">${esc(node.label)}</div>${inner}`;
+            } else html += row(node);
+          });
+          list.innerHTML = html || '<div class="rq-dd-empty">No match</div>';
+          setActive(Math.max(0, items.findIndex(o => o.selected)));
+        }
+        function setActive(index, scroll = true) {
+          active = index;
+          list.querySelectorAll('.rq-dd-opt').forEach(el => el.classList.toggle('is-active', +el.dataset.index === index));
+          if (scroll) list.querySelector(`.rq-dd-opt[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' });
+        }
+        function move(step) {
+          if (!items.length) return;
+          let i = active;
+          for (let n = 0; n < items.length; n++) {
+            i = (i + step + items.length) % items.length;
+            if (!items[i].disabled) break;
+          }
+          setActive(i);
+        }
+        function sync() {
+          const o = select.selectedOptions[0];
+          const value = trigger.querySelector('.rq-dd-value');
+          value.classList.toggle('is-placeholder', !o || !!o.dataset.placeholder);
+          value.innerHTML = o ? optionRow(o, -1).replace(/^<div[^>]*>|<\/div>$/g, '').replace(/<span class="rq-dd-check"[^>]*>✓<\/span>/, '') : '';
+          trigger.disabled = select.disabled;
+          if (openDropdown?.panel === panel) render();
+        }
+        function open() {
+          if (select.disabled) return;
+          closeDropdown();
+          openDropdown = { panel, close, place: () => placePanel(panel, trigger) };
+          wrap.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+          if (filter) filter.value = '';
+          render();
+          placePanel(panel, trigger);
+          (filter || trigger).focus();
+        }
+        function close(focusTrigger) {
+          panel.hidden = true;
+          wrap.classList.remove('is-open');
+          trigger.setAttribute('aria-expanded', 'false');
+          if (openDropdown?.panel === panel) openDropdown = null;
+          if (focusTrigger) trigger.focus();
+        }
+        function choose(index) {
+          const o = items[index];
+          if (!o || o.disabled) return;
+          if (select.value !== o.value) {
+            select.value = o.value;
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          sync();
+          closeDropdown(true);
+        }
+        function onKey(event) {
+          const isOpen = !panel.hidden;
+          if (!isOpen) {
+            if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key) && event.target === trigger) { event.preventDefault(); open(); }
+            return;
+          }
+          if (event.key === 'ArrowDown') { event.preventDefault(); move(1); }
+          else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1); }
+          else if (event.key === 'Home') { event.preventDefault(); setActive(0); }
+          else if (event.key === 'End') { event.preventDefault(); setActive(items.length - 1); }
+          else if (event.key === 'Enter') { event.preventDefault(); choose(active); }
+          else if (event.key === 'Escape') { event.preventDefault(); closeDropdown(true); }
+          else if (event.key === 'Tab') closeDropdown();
+        }
+        trigger.addEventListener('click', () => (panel.hidden ? open() : closeDropdown(true)));
+        trigger.addEventListener('keydown', onKey);
+        filter?.addEventListener('keydown', onKey);
+        filter?.addEventListener('input', render);
+        list.addEventListener('mousedown', event => event.preventDefault());
+        list.addEventListener('click', event => {
+          const el = event.target.closest('.rq-dd-opt');
+          if (el) choose(+el.dataset.index);
+        });
+        list.addEventListener('mousemove', event => {
+          const el = event.target.closest('.rq-dd-opt');
+          if (el && +el.dataset.index !== active) setActive(+el.dataset.index, false);
+        });
+        dropdowns.push({ sync });
+        sync();
+      }
+      function syncDropdowns() { dropdowns.forEach(dd => dd.sync()); }
+
+      // A text field with styled suggestions (free text stays allowed), fed by a <datalist>.
+      function enhanceCombo(input, datalist) {
+        if (!input || !datalist || input.dataset.enhanced) return;
+        input.dataset.enhanced = '1';
+        input.removeAttribute('list');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
+        const panel = document.createElement('div');
+        panel.className = 'rq-dd-panel';
+        panel.hidden = true;
+        panel.innerHTML = '<div class="rq-dd-list" role="listbox"></div>';
+        document.body.appendChild(panel);
+        const list = panel.firstElementChild;
+        let values = [], active = -1;
+        function render() {
+          const q = input.value.trim().toLowerCase();
+          const all = [...datalist.options].map(o => o.value).filter(Boolean);
+          values = all.filter(v => !q || v.toLowerCase().includes(q));
+          if (values.length === 1 && values[0].toLowerCase() === q) values = all;
+          active = values.findIndex(v => v.toLowerCase() === q);
+          list.innerHTML = values.map((v, i) => `<div class="rq-dd-opt${i === active ? ' is-active' : ''}" role="option" data-index="${i}" aria-selected="${v.toLowerCase() === q}">
+            <span class="rq-dd-check" aria-hidden="true">✓</span><span class="rq-dd-label">${esc(v)}</span></div>`).join('');
+          return values.length;
+        }
+        function open() {
+          if (!render()) { close(); return; }
+          if (openDropdown?.panel !== panel) closeDropdown();
+          openDropdown = { panel, close, place: () => placePanel(panel, input) };
+          input.setAttribute('aria-expanded', 'true');
+          placePanel(panel, input);
+        }
+        function close() {
+          panel.hidden = true;
+          input.setAttribute('aria-expanded', 'false');
+          if (openDropdown?.panel === panel) openDropdown = null;
+        }
+        function choose(i) {
+          if (values[i] === undefined) return;
+          input.value = values[i];
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          close();
+        }
+        function setActive(i) {
+          active = i;
+          list.querySelectorAll('.rq-dd-opt').forEach(el => el.classList.toggle('is-active', +el.dataset.index === i));
+          list.querySelector(`.rq-dd-opt[data-index="${i}"]`)?.scrollIntoView({ block: 'nearest' });
+        }
+        input.addEventListener('focus', open);
+        input.addEventListener('click', () => { if (panel.hidden) open(); });
+        input.addEventListener('input', event => { if (event.isTrusted) open(); });
+        input.addEventListener('blur', () => setTimeout(close, 120));
+        input.addEventListener('keydown', event => {
+          if (panel.hidden) { if (event.key === 'ArrowDown') { event.preventDefault(); open(); } return; }
+          if (event.key === 'ArrowDown') { event.preventDefault(); setActive(Math.min(values.length - 1, active + 1)); }
+          else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(Math.max(0, active - 1)); }
+          else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); choose(active); }
+          else if (event.key === 'Escape') { event.preventDefault(); close(); }
+        });
+        list.addEventListener('mousedown', event => event.preventDefault());
+        list.addEventListener('click', event => { const el = event.target.closest('.rq-dd-opt'); if (el) choose(+el.dataset.index); });
+      }
+
+      // Close an open list on an outside click; keep it next to its field when the page scrolls.
+      document.addEventListener('pointerdown', event => {
+        if (!openDropdown) return;
+        if (openDropdown.panel.contains(event.target) || event.target.closest?.('.rq-dd-trigger, [role="combobox"]')) return;
+        closeDropdown();
+      }, true);
+      window.addEventListener('scroll', event => {
+        if (openDropdown && !openDropdown.panel.contains(event.target)) openDropdown.place();
+      }, true);
+      window.addEventListener('resize', () => openDropdown?.place());
+
+      // Colours the SysML preview: keywords, IDs, strings, metadata, numbers, comments.
+      function highlightSysml(text) {
+        const re = /(\/\/[^\n]*)|(\/\*[\s\S]*?\*\/)|("[^"\n]*")|(<[^>\n]+>)|(@[\w:]+)|\b(requirement|doc|subject|require|assume|constraint|satisfy|verification|verify|objective|private|import|return|part|attribute)\b|(\b\d+(?:\.\d+)?(?:e[-+]?\d+)?\b)/g;
+        const kinds = ['com', 'doc', 'str', 'id', 'meta', 'kw', 'num'];
+        let out = '', last = 0, m;
+        while ((m = re.exec(text))) {
+          out += esc(text.slice(last, m.index));
+          const kind = kinds[m.slice(1).findIndex(Boolean)];
+          out += `<span class="tok-${kind}">${esc(m[0])}</span>`;
+          last = re.lastIndex;
+        }
+        return out + esc(text.slice(last));
+      }
+
       function onFiltersChanged() {
         applyListFilters();
         if (state.view !== 'list') renderSchema();
@@ -4420,6 +4847,15 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           if (btn) select(btn.dataset.select);
         });
 
+        // Styled dropdowns and suggestion fields.
+        enhanceSelect($('rqfParent'), { search: true });
+        enhanceSelect($('rqfModule'), { search: true });
+        enhanceSelect($('rqfAttr'), { search: true });
+        enhanceSelect($('rqfOp'), { compact: true });
+        enhanceSelect($('rqSourceSel'), { wrapClass: 'rq-select-wrap' });
+        enhanceCombo($('rqfSource'), $('rqSourceList'));
+        enhanceCombo($('rqfUnit'), $('rqUnitList'));
+
         // Source filter and the "Add a requirement" form.
         $('rqSourceSel')?.addEventListener('change', event => { state.sourceFilter = event.target.value; onFiltersChanged(); });
         const addPanel = $('rqAdd');
@@ -4427,7 +4863,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const toggleAdd = open => {
           addPanel.hidden = !open;
           addButton.setAttribute('aria-expanded', String(open));
-          if (open) { refreshAddForm(); $('rqfSource').focus(); }
+          if (open) { refreshAddForm(); $('rqfSource').focus(); } else closeDropdown();
         };
         addButton?.addEventListener('click', () => toggleAdd(addPanel.hidden));
         $('rqAddClose')?.addEventListener('click', () => toggleAdd(false));
