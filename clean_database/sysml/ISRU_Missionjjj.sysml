@@ -259,6 +259,7 @@ package ECLIPSE_LSP1 {
             satisfy requirement loxRoverCapacityTest :> LSP1_3::LSP1_3_1;
             satisfy requirement loxRoverBatteryTest :> LSP1_3::LSP1_3_2;
             satisfy requirement loxRoverEnergyTest :> LSP1_3::LSP1_3_3;
+            satisfy requirement loxRover_LSP1_3_4_Test :> LSP1_3::LSP1_3_4;
 
             // BEGIN AUTO CAD METADATA: LOXRover
             attribute cadAreaScaleFactor = 1.49943568337;
@@ -743,6 +744,17 @@ package ECLIPSE_LSP1 {
 
         return verdict : VerdictKind = PassIf(energyObj());
     }
+    verification LOXRover_LSP1_3_4_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.LOXRover = LSP1.LOXRover;
+        objective lsp1_3_4Obj {
+            verify LSP1_3::LSP1_3_4 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_3_4Obj());
+    }
     view ECLIPSE_LSP1_Interfaces : DS_Views::SymbolicViews::iv;
     view ECLIPSE_LSP1_General : DS_Views::SymbolicViews::gv;
     interface connect LSP1::SolarPowerSystem.Power_PowerPortOutToISRUExcavation to LSP1::ISRUExcavation.Excavation_PowerPortIn;
@@ -891,6 +903,14 @@ package SubsystemRequirements {
             require constraint {
                 lsp1.LOXRover.totalEnergyConsumed <= 5
             }
+        }
+        requirement <LSP1_3_4> 'Velocity' {
+            doc /* The velocity of the rover shall be at least of 8 km/h. */
+            subject loxRover :> LSP1.LOXRover;
+            require constraint {
+                loxRover.hoursPerKm >= 8 [km/h]
+            }
+            @ModelingMetadata::StatusInfo { originator = "Arthur"; status = ModelingMetadata::StatusKind::open; }
         }
     }
 
