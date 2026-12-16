@@ -25,3 +25,5 @@ class Model:
     requirements: List[Dict[str, Any]] = field(default_factory=list)
     # `satisfy requirement <test> :> <ref>;` lines found inside parts: {"part", "test", "ref"}.
     satisfy_links: List[Dict[str, Any]] = field(default_factory=list)
+    # `verify <ref> {` lines found inside `verification <case> { ... }`: {"case", "ref"}.
+    verify_links: List[Dict[str, Any]] = field(default_factory=list)

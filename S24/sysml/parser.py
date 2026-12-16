@@ -16,6 +16,7 @@ def parse_sysml(sysml_text: str) -> Model:
     brace_stack: List[str] = []
     current_port: Optional[Dict[str, Any]] = None
     req_ctx: Optional[Dict[str, Any]] = None
+    current_verification: Optional[str] = None
 
     for raw_line in sysml_text.splitlines():
         # Inside a *Requirements package: only the requirement reader sees these lines, so
@@ -39,7 +40,7 @@ def parse_sysml(sysml_text: str) -> Model:
             if "Requirement" in pkg_name or "Requirements" in pkg_name:
                 brace_stack.append("req_pkg")
                 req_ctx = {"package": pkg_name, "depth": 1, "stack": [],
-                           "doc": None, "constraint": None}
+                           "doc": None, "constraint": None, "meta": None}
                 continue
 
             if model.package_name is None:
@@ -117,6 +118,17 @@ def parse_sysml(sysml_text: str) -> Model:
             })
             continue
 
+        # `verification HabitatPowerTest {` ... `verify LSP1_8::LSP1_8_1 {`: which case verifies
+        # which requirement. Nothing else reads these lines.
+        m = re.match(r"verification\s+(?:def\s+)?(\w+)", line)
+        if m:
+            current_verification = m.group(1)
+            continue
+        m = re.match(r"verify\s+(?:requirement\s+)?(.+?)\s*(?:\{.*|;)$", line)
+        if m:
+            model.verify_links.append({"case": current_verification, "ref": m.group(1)})
+            continue
+
         if line == "}":
             if brace_stack:
                 ctx = brace_stack.pop()
@@ -168,6 +180,11 @@ _REQ_CONSTRAINT_OPEN = re.compile(r"(?:require|assume)\s+constraint\s*\{(.*)$")
 _REQ_SUBJECT = re.compile(r"subject\s+(\w+)\s*:>\s*([\w\.:]+)\s*;")
 _REQ_ATTRIBUTE = re.compile(r"attribute\s+(\w+)\s*(?::\s*([\w:]+))?\s*(?:=\s*(.+?))?\s*;")
 _CONSTRAINT_CLAUSE = re.compile(r"^(.+?)\s*(>=|<=|==|!=|>|<)\s*(.+)$")
+# @Rationale { text = "..."; }  /  metadata VerificationMethod { kind = ...; }
+_REQ_METADATA = re.compile(r"(?:@|metadata\s+)([\w:]+)(.*)$")
+_META_FIELD = re.compile(r"(\w+)\s*=\s*(\"[^\"]*\"|[^;}]+?)\s*(?:;|$)")
+# 5 [kW]  /  1.5e3 [SI::kg]
+_VALUE_WITH_UNIT = re.compile(r"^(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*\[\s*([^\]]+?)\s*\]$")
 
 
 def _parse_requirement_line(raw_line: str, ctx: Dict[str, Any], model: Model) -> None:
@@ -217,6 +234,14 @@ def _parse_requirement_line(raw_line: str, ctx: Dict[str, Any], model: Model) ->
             ctx["constraint"].append(line)
         return
 
+    # Body of a multi-line metadata block: @StatusInfo { ... }
+    if ctx.get("meta") is not None:
+        _add_meta_fields(ctx["meta"], line.split("}", 1)[0])
+        if "}" in line:
+            ctx["meta"] = None
+            ctx["depth"] -= 1
+        return
+
     m = _REQ_OPEN.match(line)
     if m:
         ctx["depth"] += 1
@@ -260,6 +285,18 @@ def _parse_requirement_line(raw_line: str, ctx: Dict[str, Any], model: Model) ->
         if m:
             current["attributes"].append({"name": m.group(1), "type": m.group(2), "value": m.group(3)})
             return
+        m = _REQ_METADATA.match(line)
+        if m:
+            name = m.group(1).split("::")[-1]
+            entry = current.setdefault("metadata", {}).setdefault(name, {})
+            rest = m.group(2)
+            if "{" in rest:
+                body = rest.split("{", 1)[1]
+                _add_meta_fields(entry, body.split("}", 1)[0])
+                if "}" not in body:
+                    ctx["meta"] = entry
+                    ctx["depth"] += 1
+            return
 
     # Any other line (view ..., expose ...;, closing braces): only track the nesting.
     ctx["depth"] += line.count("{")
@@ -267,6 +304,11 @@ def _parse_requirement_line(raw_line: str, ctx: Dict[str, Any], model: Model) ->
         if stack and ctx["depth"] == stack[-1]["_depth"]:
             stack.pop()
         ctx["depth"] -= 1
+
+
+def _add_meta_fields(entry: Dict[str, Any], text: str) -> None:
+    for key, value in _META_FIELD.findall(text):
+        entry[key] = value.strip().strip('"')
 
 
 def _clean_doc(text: str) -> str:
@@ -317,6 +359,10 @@ def _add_constraint(req: Optional[Dict[str, Any]], expression: str) -> None:
                 "operator": op,
             })
             value = _number(rhs)
+            with_unit = _VALUE_WITH_UNIT.match(rhs)
+            if value is None and with_unit:
+                value = _number(with_unit.group(1))
+                entry["unit"] = with_unit.group(2)
             if value is not None:
                 entry["value"] = value
             else:
@@ -340,6 +386,7 @@ def _finalize_requirements(model: Model) -> None:
                 modules.append(module)
         req["modules"] = modules
         req["satisfied_by"] = []
+        req["verified_by"] = []
         for key in (req["id"], req["name"]):
             if key:
                 by_key.setdefault(key, req)
@@ -351,6 +398,13 @@ def _finalize_requirements(model: Model) -> None:
         link["requirement"] = req["id"] if req else None
         if req is not None:
             req["satisfied_by"].append({"part": link["part"], "test": link["test"]})
+
+    for link in model.verify_links:
+        ref = link["ref"].split("::")[-1].strip().strip("'")
+        req = by_key.get(ref)
+        link["requirement"] = req["id"] if req else None
+        if req is not None and link["case"] not in req["verified_by"]:
+            req["verified_by"].append(link["case"])
 
 
 #------------------------------------------------------------------------------------

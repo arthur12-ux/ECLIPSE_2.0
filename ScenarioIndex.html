@@ -2571,8 +2571,67 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         <div class="section-title">1. Build Requirements</div>
         <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Pick a view to read them as a list, a requirement diagram, a traceability map to the modules, a traceability matrix or a radial overview.</div>
         </div>
-        <a class="rq-msosa" href="https://www.3ds.com/products/catia/catia-v5/cloud" target="_blank" rel="noopener"
-          title="Build requirements and define interfaces in MSOSA (instructions TBD)">Open MSOSA&nbsp;&#8599;</a>
+        <div class="rq-head-actions">
+          <button type="button" class="rq-add-open" id="rqAddOpen" aria-expanded="false" aria-controls="rqAdd">+ Add a requirement</button>
+          <a class="rq-msosa" href="https://www.3ds.com/products/catia/catia-v5/cloud" target="_blank" rel="noopener"
+            title="Build requirements and define interfaces in MSOSA (instructions TBD)">Open MSOSA&nbsp;&#8599;</a>
+        </div>
+      </div>
+
+      <div class="rq-add" id="rqAdd" hidden>
+        <div class="rq-add-head">
+          <div>
+            <div class="rq-add-title">Add a requirement</div>
+            <div class="mini-note">Checked against the requirements already stored, then written into the SysML of every scenario and committed on branch <code id="rqAddBranch">main</code>.</div>
+          </div>
+          <button type="button" class="rq-link-btn" id="rqAddClose">Close</button>
+        </div>
+        <form class="rq-add-grid" id="rqAddForm" novalidate autocomplete="off">
+          <div class="rq-add-fields">
+            <label class="rq-field"><span>Source <em>required</em></span>
+              <input id="rqfSource" list="rqSourceList" maxlength="60" placeholder="NASA, Purdue University…">
+              <datalist id="rqSourceList"></datalist>
+              <small>Who asked for it: agency, university, partner…</small></label>
+            <label class="rq-field"><span>Place in the hierarchy <em>required</em></span>
+              <select id="rqfParent"></select>
+              <small id="rqfParentNote">Sets its level and its parent.</small></label>
+            <label class="rq-field rq-field-wide"><span>Name <em>required</em></span>
+              <input id="rqfName" maxlength="120" placeholder="Maximum Habitat Peak Power"></label>
+            <label class="rq-field rq-field-wide"><span>Statement <em>required</em></span>
+              <textarea id="rqfText" rows="3" maxlength="1200" placeholder="The habitation module shall …"></textarea>
+              <small>One sentence with “shall”, one requirement per sentence.</small></label>
+            <label class="rq-field"><span>Module responsible</span>
+              <select id="rqfModule"></select>
+              <small>Adds the satisfy link and a verification case, like the existing requirements.</small></label>
+            <fieldset class="rq-field rq-field-wide rq-cons">
+              <legend>Measurable criterion</legend>
+              <div class="rq-cons-row">
+                <input id="rqfAttr" list="rqAttrList" placeholder="attribute, e.g. peakPowerRate" aria-label="Attribute">
+                <datalist id="rqAttrList"></datalist>
+                <select id="rqfOp" aria-label="Operator">
+                  <option value="<=">≤</option><option value=">=">≥</option><option value="==">=</option>
+                  <option value="<">&lt;</option><option value=">">&gt;</option><option value="!=">≠</option>
+                </select>
+                <input id="rqfValue" type="number" step="any" placeholder="value" aria-label="Value">
+                <input id="rqfUnit" list="rqUnitList" maxlength="20" placeholder="unit" aria-label="Unit">
+                <datalist id="rqUnitList"><option value="kW"><option value="kWh"><option value="kg"><option value="kg/h"><option value="m"><option value="km"><option value="h"><option value="day"><option value="%"></datalist>
+              </div>
+              <small id="rqfAttrNote">Optional, but without it the requirement cannot be checked.</small>
+            </fieldset>
+            <label class="rq-field rq-field-wide"><span>Rationale</span>
+              <input id="rqfRationale" maxlength="400" placeholder="Why this value"></label>
+          </div>
+          <div class="rq-add-side">
+            <div class="rq-add-sub">Before adding</div>
+            <ul class="rq-add-checks" id="rqAddChecks"></ul>
+            <div class="rq-add-sub">Will be written as <b id="rqAddId"></b><span id="rqAddScore"></span></div>
+            <pre class="rq-add-preview" id="rqAddPreview"></pre>
+            <div class="rq-add-actions">
+              <button type="submit" class="rq-add-submit" id="rqAddSubmit">Add to the SysML</button>
+              <span class="rq-add-status" id="rqAddStatus" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </form>
       </div>
 
       <div class="rq-views" role="tablist" aria-label="Requirement views">
@@ -2597,7 +2656,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <button type="button" class="rq-filter" data-filter="linked" aria-pressed="false" title="Satisfied by a module of the architecture">Linked to a module</button>
             <button type="button" class="rq-filter" data-filter="unlinked" aria-pressed="false" title="No module satisfies it yet">Not linked</button>
             <button type="button" class="rq-filter" data-filter="noconstraint" aria-pressed="false" title="No verifiable constraint in the SysML">No constraint</button>
+            <button type="button" class="rq-filter" data-filter="lowscore" aria-pressed="false" title="Fewer than half of the completeness criteria are met">Low completeness</button>
           </div>
+          <select id="rqSourceSel" class="rq-select" aria-label="Filter by source"><option value="">All sources</option></select>
           <div class="rq-expand">
             <button type="button" class="rq-link-btn" data-expand="open">Expand all</button>
             <button type="button" class="rq-link-btn" data-expand="close">Collapse all</button>
@@ -2610,6 +2671,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         <span><i class="rq-swatch lvl-2"></i>L2 · Subsystem</span>
         <span><i class="rq-swatch lvl-3"></i>L3 · Detailed</span>
         <span><i class="rq-warn-dot">!</i>No constraint or not linked</span>
+        <span><span class="rq-score"><span class="rq-score-bar"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i></span><span><b>3</b>/5</span></span>&nbsp;Completeness: criteria met, out of those that apply</span>
         <span class="rq-source" id="rqSource"></span>
       </div>
 
@@ -2702,7 +2764,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rq-node { border-radius: 10px; }
       #MBSE .rq-node[hidden] { display: none; }
       #MBSE .rq-row {
-        list-style: none; display: grid; grid-template-columns: 14px auto auto minmax(0,1fr) auto; align-items: center; gap: 10px;
+        list-style: none; display: grid; grid-template-columns: 14px auto auto minmax(0,1fr) auto auto; align-items: center; gap: 10px;
         padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; transition: background .12s, border-color .12s;
       }
       #MBSE .rq-row::-webkit-details-marker { display: none; }
@@ -2938,6 +3000,111 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqr-flag circle { fill: var(--warn); }
       #MBSE .rqr-flag text { font: 800 8px var(--mono); fill: #1a1205; }
 
+      /* ---------- Add a requirement ---------- */
+      #MBSE .rq-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+      #MBSE .rq-add-open {
+        padding: 8px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .3px; cursor: pointer;
+        color: #04121c; background: var(--accent); border: 1px solid var(--accent);
+      }
+      #MBSE .rq-add-open:hover { filter: brightness(1.1); }
+      #MBSE .rq-add-open[aria-expanded="true"] { color: var(--accent); background: var(--accent-dim); }
+      #MBSE .rq-add {
+        margin: 4px 0 16px; padding: 16px 18px 18px; border-radius: 14px; border: 1px solid rgba(0,212,255,0.3);
+        background: linear-gradient(180deg, rgba(10,28,44,0.95), rgba(8,18,30,0.97));
+      }
+      #MBSE .rq-add[hidden] { display: none; }
+      #MBSE .rq-add-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      #MBSE .rq-add-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+      #MBSE .rq-add-head code { font-family: var(--mono); color: var(--accent); }
+      #MBSE .rq-add-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 18px; }
+      #MBSE .rq-add-fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px 14px; align-content: start; }
+      #MBSE .rq-field { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: 11px; color: var(--text3); }
+      #MBSE .rq-field-wide { grid-column: 1 / -1; }
+      #MBSE .rq-field > span, #MBSE .rq-field > legend { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text2); padding: 0; }
+      #MBSE .rq-field em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); margin-left: 4px; }
+      #MBSE .rq-field small { font-size: 10px; line-height: 1.4; color: var(--text3); }
+      #MBSE .rq-field small.is-warn { color: var(--warn); }
+      #MBSE .rq-field input, #MBSE .rq-field select, #MBSE .rq-field textarea, #MBSE .rq-select {
+        width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 9px; font: inherit; font-size: 12px;
+        color: var(--text2); background: #07101a; border: 1px solid var(--border2); outline: none;
+      }
+      #MBSE .rq-field textarea { resize: vertical; line-height: 1.5; }
+      #MBSE .rq-field input:focus, #MBSE .rq-field select:focus, #MBSE .rq-field textarea:focus, #MBSE .rq-select:focus {
+        border-color: rgba(0,212,255,0.55); box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      }
+      #MBSE .rq-select { width: auto; max-width: 220px; padding: 7px 10px; font-size: 11px; }
+      #MBSE .rq-cons-row { display: grid; grid-template-columns: minmax(0,1.6fr) 64px minmax(0,1fr) minmax(0,0.8fr); gap: 8px; }
+      #MBSE .rq-add-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
+      #MBSE .rq-add-sub { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.45); display: flex; align-items: center; gap: 8px; }
+      #MBSE .rq-add-sub b { font-family: var(--mono); letter-spacing: 0; text-transform: none; color: var(--accent); }
+      #MBSE .rq-add-checks { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; font-size: 11px; }
+      #MBSE .rq-add-checks li { display: grid; grid-template-columns: 16px minmax(0,1fr); gap: 8px; padding: 7px 9px; border-radius: 9px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); color: var(--text2); line-height: 1.45; }
+      #MBSE .rq-add-checks li.is-block { border-color: rgba(255,122,138,0.45); background: rgba(255,122,138,0.07); }
+      #MBSE .rq-add-checks li.is-warn { border-color: rgba(255,179,71,0.35); background: rgba(255,179,71,0.06); }
+      #MBSE .rq-add-checks li.is-ok { border-color: rgba(126,224,177,0.3); }
+      #MBSE .rq-add-checks .rq-check-mark { line-height: 17px; }
+      #MBSE .rq-add-checks li.is-block .rq-check-mark { color: #ff7a8a; }
+      #MBSE .rq-add-checks li.is-warn .rq-check-mark { color: var(--warn); }
+      #MBSE .rq-add-checks li.is-ok .rq-check-mark { color: #7ee0b1; }
+      #MBSE .rq-add-checks li.is-info .rq-check-mark { color: var(--text3); }
+      #MBSE .rq-add-checks .rq-chip-btn { margin: 4px 6px 0 0; }
+      #MBSE .rq-add-checks code { font-family: var(--mono); font-size: 10px; color: #cfe9ff; }
+      #MBSE .rq-add-preview {
+        margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 9px; white-space: pre; tab-size: 4;
+        font: 10.5px/1.55 var(--mono); color: #cfe9ff; background: #050c15; border: 1px solid var(--border2);
+      }
+      #MBSE .rq-add-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px; }
+      #MBSE .rq-add-submit {
+        padding: 9px 16px; border-radius: 10px; border: 0; cursor: pointer; font-size: 12px; font-weight: 800;
+        color: #04121c; background: var(--accent);
+      }
+      #MBSE .rq-add-submit:disabled { cursor: not-allowed; color: var(--text3); background: rgba(255,255,255,0.08); }
+      #MBSE .rq-add-status { font-size: 11px; line-height: 1.45; color: var(--text2); min-width: 0; }
+      #MBSE .rq-add-status.is-ok { color: #7ee0b1; }
+      #MBSE .rq-add-status.is-error { color: #ff7a8a; }
+      #MBSE .rq-add-status a { color: var(--accent); }
+      #MBSE .rq-pill.is-source { color: #e2c8ff; border-color: rgba(196,156,255,0.35); background: rgba(196,156,255,0.08); }
+      #MBSE .rq-node.is-new > .rq-row, #MBSE .rqd-box.is-new { box-shadow: 0 0 0 2px #7ee0b1; }
+      @media (max-width: 1100px) {
+        #MBSE .rq-add-grid { grid-template-columns: minmax(0,1fr); }
+      }
+      @media (max-width: 700px) {
+        #MBSE .rq-add-fields { grid-template-columns: minmax(0,1fr); }
+        #MBSE .rq-cons-row { grid-template-columns: minmax(0,1fr) 64px; }
+      }
+
+      /* ---------- Completeness score ---------- */
+      #MBSE .rq-score { display: inline-flex; align-items: center; gap: 6px; font: 600 10px/1 var(--mono); color: var(--text3); white-space: nowrap; }
+      #MBSE .rq-score b { color: var(--text2); font-weight: 700; }
+      #MBSE .rq-row > .rq-score { min-width: 96px; justify-content: flex-end; }
+      #MBSE .rq-score-bar { display: inline-flex; gap: 2px; }
+      #MBSE .rq-score-bar i { width: 4px; height: 10px; border-radius: 1px; background: rgba(255,255,255,0.12); }
+      #MBSE .rq-score-bar i.is-on { background: var(--accent); }
+      #MBSE .rq-complete { margin: 0 10px 10px 12px; font-size: 11px; }
+      #MBSE .rq-complete > summary {
+        list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 10px; border-radius: 8px;
+        color: var(--text3); border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02);
+      }
+      #MBSE .rq-complete > summary::-webkit-details-marker { display: none; }
+      #MBSE .rq-complete > summary:hover { color: var(--text2); border-color: rgba(255,255,255,0.12); }
+      #MBSE .rq-complete-more { margin-left: auto; color: var(--accent); }
+      #MBSE .rq-complete[open] .rq-complete-more::after { content: ' ▴'; }
+      #MBSE .rq-complete:not([open]) .rq-complete-more::after { content: ' ▾'; }
+      #MBSE .rq-check { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; font-size: 11px; }
+      #MBSE .rq-detail .rq-check { margin: 0 0 4px; }
+      #MBSE .rq-check li { display: grid; grid-template-columns: 14px minmax(0,1fr); gap: 8px; align-items: start; }
+      #MBSE .rq-check-mark { font: 800 11px/15px var(--mono); text-align: center; }
+      #MBSE .rq-check li.is-ok .rq-check-mark { color: #7ee0b1; }
+      #MBSE .rq-check li.is-missing .rq-check-mark { color: var(--warn); }
+      #MBSE .rq-check li.is-na { opacity: .55; }
+      #MBSE .rq-check-label { color: var(--text2); line-height: 15px; }
+      #MBSE .rq-check-why { display: block; color: var(--text3); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+      #MBSE .rqd-tail { display: inline-flex; align-items: center; gap: 6px; }
+      #MBSE .rqd-score { color: var(--text3); font-weight: 600; }
+      #MBSE .rqd-score b { color: var(--text2); }
+      #MBSE .rqm-score { white-space: nowrap; }
+      #MBSE .rqm-score b { color: var(--text2); }
+
       @media (max-width: 1100px) {
         #MBSE .rq-stage { grid-template-columns: minmax(0,1fr); }
         #MBSE .rq-detail { position: static; }
@@ -2946,6 +3113,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         #MBSE .rq-row { grid-template-columns: 14px auto minmax(0,1fr); }
         #MBSE .rq-row .rq-id { display: none; }
         #MBSE .rq-row .rq-pills { grid-column: 2 / -1; justify-content: flex-start; }
+        #MBSE .rq-row .rq-score { grid-column: 2 / -1; }
         #MBSE .rq-source { margin-left: 0; }
         #MBSE .rqt { grid-template-columns: minmax(0,1fr) 60px minmax(130px,0.6fr); }
         #MBSE .rqt-con { display: none; }
@@ -2962,7 +3130,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const state = {
         reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0,
-        modules: [], system: null, view: 'list', selected: null, traceFocus: null,
+        modules: [], system: null, view: 'list', selected: null, traceFocus: null, scores: new Map(),
+        sourceFilter: '', partAttrs: new Map(), newKey: null,
       };
       try { const saved = localStorage.getItem('rqView'); if (VIEWS.includes(saved)) state.view = saved; } catch (e) { /* private mode */ }
       const OPS = { '>=': '≥', '<=': '≤', '==': '=', '!=': '≠', '>': '>', '<': '<' };
@@ -3004,17 +3173,23 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
 
       function matchesFilter(req) {
         if (state.filter === 'all') return true;
+        if (state.filter === 'lowscore') return scoreOf(req).ratio < 0.5;
         if (!isLeaf(req)) return false;  // filters apply to actual requirements, parents follow
         if (state.filter === 'linked') return isLinked(req);
         if (state.filter === 'unlinked') return !isLinked(req);
         if (state.filter === 'noconstraint') return !hasConstraint(req);
         return true;
       }
+      function matchesSource(req) {
+        if (!state.sourceFilter) return true;
+        const source = sourceOf(req);
+        return state.sourceFilter === '@none' ? !source : source === state.sourceFilter;
+      }
       function matchesQuery(req) {
         const q = state.query;
         if (!q) return true;
         const haystack = [
-          req.id, req.name, req.text, ...(req.notes || []), ...(req.modules || []),
+          req.id, req.name, req.text, sourceOf(req) || '', ...(req.notes || []), ...(req.modules || []),
           ...(req.satisfied_by || []).map(s => `${s.part} ${s.test}`),
           ...(req.constraints || []).map(c => `${c.expression} ${c.attribute || ''}`),
         ].join(' ').toLowerCase();
@@ -3023,10 +3198,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // visible: matches, or has a descendant that matches; hits: matches the search itself.
       function computeVisibility() {
         const visible = new Set(), hits = new Set();
-        const narrowing = state.filter !== 'all' || !!state.query;
+        const narrowing = state.filter !== 'all' || !!state.query || !!state.sourceFilter;
         const visit = req => {
           const childVisible = childrenOf(req).map(visit).some(Boolean);
-          const self = matchesFilter(req) && matchesQuery(req);
+          const self = matchesFilter(req) && matchesQuery(req) && matchesSource(req);
           if (self && state.query) hits.add(keyOf(req));
           if (self || childVisible) visible.add(keyOf(req));
           return self || childVisible;
@@ -3035,9 +3210,114 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         return { visible, hits, narrowing, dim: req => narrowing && !visible.has(keyOf(req)) };
       }
 
+      // ---------- completeness score ----------
+      // What a fully defined requirement carries (INCOSE Guide for Writing Requirements,
+      // ISO/IEC/IEEE 29148), checked on what the SysML parser extracts. A criterion that does
+      // not apply (e.g. a unit on a subsystem heading) is left out of the score.
+      const CRITERIA = [
+        { key: 'identity', label: 'Identifier and name' },
+        { key: 'statement', label: '“Shall” statement' },
+        { key: 'subject', label: 'Subject' },
+        { key: 'criterion', label: 'Measurable criterion' },
+        { key: 'unit', label: 'Unit' },
+        { key: 'trace', label: 'Traced to a higher requirement' },
+        { key: 'allocation', label: 'Allocated to a module' },
+        { key: 'verification', label: 'Verification method' },
+        { key: 'rationale', label: 'Rationale' },
+        { key: 'source', label: 'Source (who asked for it)' },
+      ];
+      // Where a requirement comes from: @ModelingMetadata::StatusInfo { originator = "NASA"; },
+      // any metadata with a source field, or a "// Source: NASA" note.
+      function sourceOf(req) {
+        for (const fields of Object.values(req.metadata || {})) {
+          const value = fields && (fields.originator || fields.source || fields.Source);
+          if (value) return String(value);
+        }
+        const note = (req.notes || []).find(n => /^source\s*:/i.test(n));
+        return note ? note.replace(/^source\s*:\s*/i, '').trim() || null : null;
+      }
+      function ancestorsOf(req) {
+        const out = [];
+        let node = req.parent ? state.byKey.get(req.parent) : null;
+        while (node && !out.includes(node)) {
+          out.push(node);
+          node = node.parent ? state.byKey.get(node.parent) : null;
+        }
+        return out;
+      }
+      // SysML metadata (@Rationale { … }) or, as a lighter form, a "// Rationale: …" note.
+      const hasMeta = (req, re) => Object.keys(req.metadata || {}).some(k => re.test(k));
+      const hasNote = (req, re) => (req.notes || []).some(note => re.test(note));
+      function constraintHasUnit(c, attrs) {
+        if (c.unit || /\[[^\]]+\]/.test(c.expression || '')) return true;
+        // An attribute typed with an ISQ quantity (MassValue, PowerValue…) carries its unit.
+        return [c.attribute, c.rhs].some(name => {
+          const attr = name && attrs.get(name);
+          return !!attr && (/Value$/.test(attr.type || '') || /\[[^\]]+\]/.test(attr.value || ''));
+        });
+      }
+      function evaluateCompleteness(req) {
+        const leaf = isLeaf(req);
+        const ancestors = ancestorsOf(req);
+        const attrs = new Map([...ancestors].reverse().concat([req]).flatMap(r => (r.attributes || []).map(a => [a.name, a])));
+        const cons = req.constraints || [];
+        const byChildren = 'Carried by its detailed requirements';
+        const ref = req.id || req.name;
+        const checks = {
+          identity: req.id && req.name ? ['ok'] : ['missing', "Give it an ID and a name: requirement <ID> 'Name' { … }"],
+          statement: /\bshall\b/i.test(req.text || '') ? ['ok']
+            : ['missing', req.text ? 'Rewrite the doc as one sentence with “shall”' : 'Add a doc /* … shall … */ statement'],
+          subject: req.subject || ancestors.some(a => a.subject) || cons.some(c => c.target) ? ['ok']
+            : ['missing', 'Say what it applies to: subject x :> LSP1.<Module>;'],
+          criterion: !leaf ? ['na', byChildren] : cons.some(c => c.operator) ? ['ok']
+            : ['missing', `Add require constraint { attribute <= value }${(req.notes || [])[0] ? ` (note: ${req.notes[0]})` : ''}`],
+          unit: !leaf ? ['na', byChildren] : !cons.length ? ['missing', 'Needs a measurable criterion first']
+            : cons.every(c => constraintHasUnit(c, attrs)) ? ['ok']
+            : ['missing', 'Write the value with its unit, e.g. <= 5 [kW], or type the attribute (PowerValue…)'],
+          trace: levelOf(req) === 1 ? ['na', 'Top of the hierarchy (mission level)'] : req.parent ? ['ok']
+            : ['missing', 'No link to the mission requirement it comes from (derive)'],
+          allocation: !leaf ? ['na', byChildren] : isLinked(req) ? ['ok']
+            : ['missing', `Add satisfy requirement … :> ${ref}; in the part of the module responsible`],
+          verification: !leaf ? ['na', byChildren]
+            : (req.verified_by || []).length || hasMeta(req, /verif/i) || hasNote(req, /^verif/i) ? ['ok']
+            : ['missing', 'Add a verification case that verifies it (verification … { verify ' + ref + ' }), like the existing ones'],
+          rationale: hasMeta(req, /rationale/i) || hasNote(req, /^rationale/i) ? ['ok']
+            : ['missing', 'Add @Rationale { text = "why this value"; }'],
+          source: sourceOf(req) ? ['ok']
+            : ['missing', 'Record where it comes from: @ModelingMetadata::StatusInfo { originator = "NASA"; … }'],
+        };
+        const items = CRITERIA.map(c => ({ ...c, state: checks[c.key][0], why: checks[c.key][1] || '' }));
+        const total = items.filter(i => i.state !== 'na').length;
+        const met = items.filter(i => i.state === 'ok').length;
+        return { items, met, total, ratio: total ? met / total : 1 };
+      }
+      const scoreOf = req => state.scores.get(keyOf(req)) || evaluateCompleteness(req);
+      function scoreHtml(req) {
+        const s = scoreOf(req);
+        const segs = Array.from({length: s.total}, (_, i) => `<i${i < s.met ? ' class="is-on"' : ''}></i>`).join('');
+        return `<span class="rq-score" title="Completeness: ${s.met} of ${s.total} criteria met"><span class="rq-score-bar" aria-hidden="true">${segs}</span><span><b>${s.met}</b>/${s.total}</span></span>`;
+      }
+      function checklistHtml(req) {
+        return `<ul class="rq-check">${scoreOf(req).items.map(i => {
+          const mark = i.state === 'ok' ? '✓' : i.state === 'na' ? '–' : '✗';
+          const said = i.state === 'ok' ? 'met' : i.state === 'na' ? 'does not apply' : 'missing';
+          return `<li class="is-${i.state}"><span class="rq-check-mark" role="img" aria-label="${said}">${mark}</span>
+            <span><span class="rq-check-label">${esc(i.label)}</span>${i.why ? `<span class="rq-check-why">${esc(i.why)}</span>` : ''}</span></li>`;
+        }).join('')}</ul>`;
+      }
+      function completenessHtml(req) {
+        const s = scoreOf(req);
+        const missing = s.total - s.met;
+        return `<details class="rq-complete"><summary>Completeness ${scoreHtml(req)}
+            <span>${missing ? `${missing} missing` : 'fully defined'}</span><span class="rq-complete-more">Checklist</span></summary>
+          ${checklistHtml(req)}</details>`;
+      }
+
       // ---------- shared pieces ----------
       function pillsHtml(req) {
         const pills = [];
+        const source = sourceOf(req);
+        if (source) pills.push(`<span class="rq-pill is-source" title="Source: ${esc(source)}">${esc(source)}</span>`);
         if (!isLeaf(req)) {
           const n = req.children.length;
           pills.push(`<span class="rq-pill is-count">${n} requirement${n > 1 ? 's' : ''}</span>`);
@@ -3073,6 +3353,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           const sat = (req.satisfied_by || []).map(s => `<code>${esc(s.part)}</code> <span class="rq-muted">(${esc(s.test)})</span>`).join(', ');
           rows.push(`<dt>Satisfied by</dt><dd>${sat || '<span class="rq-muted">no module yet</span>'}</dd>`);
         }
+        if ((req.verified_by || []).length) {
+          rows.push(`<dt>Verified by</dt><dd>${req.verified_by.map(v => `<code>${esc(v)}</code>`).join(', ')}</dd>`);
+        }
+        const source = sourceOf(req);
+        rows.push(`<dt>Source</dt><dd>${source ? esc(source) : '<span class="rq-muted">not recorded</span>'}</dd>`);
         (req.notes || []).forEach(note => rows.push(`<dt>Note</dt><dd>${esc(note)}</dd>`));
         return rows.length ? `<dl class="rq-facts">${rows.join('')}</dl>` : '';
       }
@@ -3088,6 +3373,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           ${cons ? `<div>${cons}</div>` : ''}
           ${parts.length ? `<div>Satisfied by ${parts.map(esc).join(', ')}</div>` : ''}
           ${!isLeaf(req) ? `<div class="rq-muted">${req.children.length} detailed requirements</div>` : ''}
+          <div class="rq-muted">${sourceOf(req) ? `Source: ${esc(sourceOf(req))} · ` : ''}Completeness ${scoreOf(req).met}/${scoreOf(req).total}</div>
           ${warn ? `<div class="rq-tip-warn">! ${warn}</div>` : ''}`;
       }
 
@@ -3108,10 +3394,12 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <span class="rq-id">${esc(req.id || '')}</span>
             <span class="rq-name" title="${esc(req.name)}">${esc(req.name)}</span>
             <span class="rq-pills">${pillsHtml(req)}</span>
+            ${scoreHtml(req)}
           </summary>
           <div class="rq-body">
             ${req.text ? `<p class="rq-text">${esc(req.text)}</p>` : ''}
             ${factsHtml(req)}
+            ${completenessHtml(req)}
             ${children.length ? `<div class="rq-children">${children.map(nodeHtml).join('')}</div>` : ''}
           </div>
         </details>`;
@@ -3175,7 +3463,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const parts = partsOf(req);
         const flag = needsAttention(req) ? '<span class="rq-flag" aria-label="Needs attention">!</span>' : '';
         return `<button type="button" class="${cls.join(' ')}" data-key="${esc(keyOf(req))}">
-          <span class="rqd-head"><span>«requirement» ${esc(req.id || '')}</span>${flag}</span>
+          <span class="rqd-head"><span>«requirement» ${esc(req.id || '')}</span><span class="rqd-tail"><span class="rqd-score" title="Completeness"><b>${scoreOf(req).met}</b>/${scoreOf(req).total}</span>${flag}</span></span>
           <span class="rqd-name">${esc(req.name)}</span>
           ${!compact && req.text ? `<span class="rqd-text">${esc(req.text)}</span>` : ''}
           ${cons}
@@ -3341,7 +3629,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       function renderMatrix(host, vis) {
         const mods = traceModules();
         const head = `<thead><tr><th class="rqm-corner">Requirement</th>${mods.map((m, i) =>
-          `<th class="rqm-colhead${m === state.system ? ' is-system' : ''}" data-col="${i}" data-module="${esc(m)}"><span>${esc(m)}</span></th>`).join('')}<th class="rqm-sum">Σ</th></tr></thead>`;
+          `<th class="rqm-colhead${m === state.system ? ' is-system' : ''}" data-col="${i}" data-module="${esc(m)}"><span>${esc(m)}</span></th>`).join('')}<th class="rqm-sum">Σ</th><th class="rqm-sum" title="Completeness: criteria met">Score</th></tr></thead>`;
         const rowHtml = req => {
           const level = levelOf(req);
           const parts = partsOf(req);
@@ -3358,6 +3646,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               return `<td class="rqm-cell${m === state.system ? ' is-system' : ''}" data-col="${i}" data-key="${esc(keyOf(req))}" data-module="${esc(m)}"${link ? ` data-test="${esc(link.test)}"` : ''}>${link ? '<i class="rqm-dot" aria-label="satisfies"></i>' : ''}</td>`;
             }).join('')}
             <td class="rqm-sum${parts.length ? '' : ' is-warn'}">${parts.length || '—'}</td>
+            <td class="rqm-sum rqm-score" title="Completeness"><b>${scoreOf(req).met}</b>/${scoreOf(req).total}</td>
           </tr>`;
         };
         const body = [];
@@ -3365,11 +3654,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           const top = state.reqs.filter(r => r.package === pkg && !r.parent);
           const level = levelOf(top[0]);
           if (top.every(isLeaf)) {
-            body.push(`<tr class="rqm-group lvl-${level}"><th colspan="${mods.length + 2}">${esc(packageTitle(pkg))}</th></tr>`);
+            body.push(`<tr class="rqm-group lvl-${level}"><th colspan="${mods.length + 3}">${esc(packageTitle(pkg))}</th></tr>`);
             top.forEach(r => body.push(rowHtml(r)));
           } else {
             top.forEach(parent => {
-              body.push(`<tr class="rqm-group lvl-2${vis.dim(parent) ? ' is-dim' : ''}"><th colspan="${mods.length + 2}">${esc(parent.id || '')} · ${esc(parent.name)}</th></tr>`);
+              body.push(`<tr class="rqm-group lvl-2${vis.dim(parent) ? ' is-dim' : ''}"><th colspan="${mods.length + 3}">${esc(parent.id || '')} · ${esc(parent.name)}</th></tr>`);
               childrenOf(parent).forEach(r => body.push(rowHtml(r)));
             });
           }
@@ -3380,7 +3669,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         }).join('');
         const linkedTotal = leaves().filter(isLinked).length;
         host.innerHTML = `<div class="rqm-wrap"><table class="rqm">${head}<tbody>${body.join('')}</tbody>
-          <tfoot><tr><th>Requirements per module</th>${totals}<td>${linkedTotal}/${leaves().length}</td></tr></tfoot></table></div>`;
+          <tfoot><tr><th>Requirements per module</th>${totals}<td>${linkedTotal}/${leaves().length}</td><td title="Average completeness of these requirements">${averageCompleteness(leaves())} %</td></tr></tfoot></table></div>`;
       }
 
       function focusMatrix(cell) {
@@ -3520,6 +3809,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <div class="rq-pills">${pillsHtml(req)}</div>
           ${req.text ? `<p class="rq-text">${esc(req.text)}</p>` : ''}
           ${factsHtml(req)}
+          <div class="rq-detail-sub">Completeness · ${scoreOf(req).met}/${scoreOf(req).total}</div>
+          ${checklistHtml(req)}
           ${parent ? `<div class="rq-detail-sub">Parent</div><div class="rq-detail-links lvl-${levelOf(parent)}"><button type="button" class="rq-chip-btn" data-select="${esc(keyOf(parent))}">${esc(parent.id || parent.name)}</button></div>` : ''}
           ${kids.length ? `<div class="rq-detail-sub">Detailed requirements</div><div class="rq-detail-links lvl-3">${kids.map(k => `<button type="button" class="rq-chip-btn" data-select="${esc(keyOf(k))}" title="${esc(k.name)}">${esc(k.id || k.name)}</button>`).join('')}</div>` : ''}
         </div>`;
@@ -3574,6 +3865,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         if (!isList) { renderSchema(); renderDetail(); }
       }
 
+      function averageCompleteness(list) {
+        if (!list.length) return 0;
+        return Math.round(100 * list.reduce((sum, r) => sum + scoreOf(r).ratio, 0) / list.length);
+      }
+
       function renderStats() {
         const el = $('rqStats');
         if (!el) return;
@@ -3587,7 +3883,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <span><b>${count(1)}</b>mission · <b>${count(2)}</b>subsystem · <b>${count(3)}</b>detailed</span>
           <span><b>${ls.length - unlinked}</b>linked to a module</span>
           <span class="${unlinked ? 'is-warn' : ''}"><b>${unlinked}</b>not linked</span>
-          <span class="${noConstraint ? 'is-warn' : ''}"><b>${noConstraint}</b>without constraint</span>` : '';
+          <span class="${noConstraint ? 'is-warn' : ''}"><b>${noConstraint}</b>without constraint</span>
+          <span title="Criteria met out of those that apply, averaged over all requirements"><b>${averageCompleteness(reqs)} %</b>average completeness</span>
+          <span><b>${reqs.filter(r => scoreOf(r).ratio === 1).length}</b>fully defined</span>` : '';
       }
 
       function renderSource() {
@@ -3605,24 +3903,44 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       function modulesFromModel(model) {
         const parts = Array.isArray(model?.parts) ? model.parts : [];
         const top = parts.find(p => !p.parent);
+        const attrs = new Map(parts.map(p => [p.name, Object.entries(p.attributes || {})
+          .filter(([name]) => !/^cad|_volume_m3$/i.test(name))]));
         return {
           system: top?.name || null,
           modules: parts.filter(p => top && p.parent === top.name).map(p => p.name),
+          attrs,
         };
       }
 
       function setRequirements(reqs, source, model) {
         state.reqs = Array.isArray(reqs) ? reqs : [];
         state.byKey = new Map(state.reqs.map(r => [keyOf(r), r]));
-        const { system, modules } = modulesFromModel(model);
+        state.scores = new Map(state.reqs.map(r => [keyOf(r), evaluateCompleteness(r)]));
+        const { system, modules, attrs } = modulesFromModel(model);
         state.system = system;
         state.modules = modules;
+        state.partAttrs = attrs;
         if (!state.byKey.has(state.selected)) state.selected = null;
         state.source = source;
         renderSource();
         renderStats();
+        renderSourceFilter();
         renderList();
         applyView();
+        if (typeof refreshAddForm === 'function') refreshAddForm();
+      }
+
+      function renderSourceFilter() {
+        const sel = $('rqSourceSel');
+        if (!sel) return;
+        const counts = new Map();
+        let none = 0;
+        state.reqs.forEach(r => { const s = sourceOf(r); if (s) counts.set(s, (counts.get(s) || 0) + 1); else none++; });
+        if (state.sourceFilter && state.sourceFilter !== '@none' && !counts.has(state.sourceFilter)) state.sourceFilter = '';
+        sel.innerHTML = '<option value="">All sources</option>'
+          + [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('')
+          + (none ? `<option value="@none">No source recorded (${none})</option>` : '');
+        sel.value = state.sourceFilter;
       }
 
       // GitHub (active branch) first, then the copy served next to the page.
@@ -3682,6 +4000,328 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         }
       };
       window.loadRequirementsTree = loadRequirementsTree;
+
+      // ---------- add a requirement ----------
+      // The page checks the draft against the requirements already stored (same statement, same
+      // name at the same place, same quantity constrained, similar wording), then dispatches
+      // add_requirement.yml: S24/sysml/requirements_writer.py writes it into every scenario's
+      // SysML and JSON and commits on the page's active branch.
+      const ADD_WORKFLOW = 'add_requirement.yml';
+      const DEFAULT_SOURCES = ['NASA', 'Purdue University', 'ESA', 'JAXA', 'CSA'];
+      const STOP_WORDS = new Set(('a an the of to and or in on for at by with be shall must will is are its it this that from as '
+        + 'each all any during per than less more equal least most not no into over under have has lunar spaceport architecture').split(' '));
+      const addState = { busy: false, moduleTouched: false };
+      const activeBranch = () => (typeof GH_REF !== 'undefined' && GH_REF) || 'main';
+      const normaliseStatement = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      function words(text) {
+        return new Set(normaliseStatement(text).split(' ').filter(w => w && !STOP_WORDS.has(w))
+          .map(w => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w)));
+      }
+      // Dice coefficient on the meaningful words: 1 = same words, 0 = nothing in common.
+      function similarity(a, b) {
+        const A = words(a), B = words(b);
+        if (!A.size || !B.size) return 0;
+        let common = 0;
+        A.forEach(w => { if (B.has(w)) common++; });
+        return (2 * common) / (A.size + B.size);
+      }
+      // Same naming as the existing models (and requirements_writer.py): LSP1 -> lsp1, ISRUPlant -> isruPlant.
+      function lowerCamel(name) {
+        const run = (String(name).match(/^[A-Z0-9]*/) || [''])[0];
+        if (run.length === name.length) return name.toLowerCase();
+        if (run.length > 1 && /[a-z]/.test(name[run.length])) return run.slice(0, -1).toLowerCase() + name.slice(run.length - 1);
+        return name.slice(0, run.length).toLowerCase() + name.slice(run.length);
+      }
+      function nextId(ids, fallbackPrefix, width = 1) {
+        let best = null;
+        ids.forEach(id => {
+          const m = /^(.*?)(\d+)$/.exec(id || '');
+          if (m && (!best || +m[2] > best.n)) best = { prefix: m[1], n: +m[2], digits: m[2].length };
+        });
+        if (!best) return fallbackPrefix + String(1).padStart(width, '0');
+        return best.prefix + String(best.n + 1).padStart(best.digits, '0');
+      }
+      const missionRoots = () => state.reqs.filter(r => !r.parent && levelOf(r) === 1);
+      const subsystemRoots = () => state.reqs.filter(r => !r.parent && levelOf(r) === 2);
+      function siblingsFor(parent) {
+        if (parent === '@mission') return missionRoots();
+        if (parent === '@subsystem') return subsystemRoots();
+        const p = state.byKey.get(parent);
+        return p ? childrenOf(p) : [];
+      }
+      function predictedId(parent) {
+        const ids = siblingsFor(parent).map(r => r.id || '');
+        const system = state.system || 'LSP1';
+        if (parent === '@mission') return nextId(ids, `M_${system}_`, 3);
+        if (parent === '@subsystem') return nextId(ids, `${system}_`);
+        return nextId(ids, `${parent}_`);
+      }
+
+      function readDraft() {
+        const v = id => ($(id)?.value || '').trim();
+        const attribute = v('rqfAttr');
+        const value = v('rqfValue');
+        return {
+          parent: v('rqfParent'), name: v('rqfName'), text: v('rqfText').replace(/\s+/g, ' '),
+          source: v('rqfSource'), rationale: v('rqfRationale'), system: state.system || 'LSP1',
+          module: v('rqfModule') || null,
+          constraint: attribute ? { attribute, operator: v('rqfOp'), value: value === '' ? null : Number(value), unit: v('rqfUnit') || null } : null,
+        };
+      }
+      function draftSubject(d) {
+        const name = d.module && d.module !== d.system ? d.module : d.system;
+        return { alias: lowerCamel(name), target: name === d.system ? d.system : `${d.system}.${name}` };
+      }
+      // The draft in the shape the parser gives, to score it like the stored requirements.
+      function draftRequirement(d, id) {
+        const parentReq = d.parent && !d.parent.startsWith('@') ? state.byKey.get(d.parent) : null;
+        const { alias, target } = draftSubject(d);
+        const c = d.constraint;
+        return {
+          id, name: d.name, package: d.parent === '@mission' ? 'MissionRequirements' : 'SubsystemRequirements',
+          level: parentReq ? (parentReq.level || 0) + 1 : 0, parent: parentReq ? keyOf(parentReq) : null,
+          children: [], text: d.text, subject: c || d.module ? { alias, target } : null, attributes: [], notes: [],
+          constraints: c ? [{ expression: '', path: `${target}.${c.attribute}`, target, attribute: c.attribute,
+            operator: c.operator, value: c.value, ...(c.unit ? { unit: c.unit } : {}) }] : [],
+          metadata: { StatusInfo: { originator: d.source }, ...(d.rationale ? { Rationale: { text: d.rationale } } : {}) },
+          satisfied_by: d.module ? [{ part: d.module, test: '' }] : [], verified_by: d.module ? ['new verification case'] : [],
+        };
+      }
+      function draftRef(d, id) {
+        if (d.parent === '@mission') return `'${d.name.replace(/'/g, '’')}'`;
+        if (d.parent === '@subsystem') return id;
+        return `${d.parent}::${id}`;
+      }
+      // What requirements_writer.py will write (the workflow is the reference).
+      function sysmlPreview(d, id) {
+        const { alias, target } = draftSubject(d);
+        const c = d.constraint;
+        const quote = text => String(text).replace(/"/g, "'").replace(/\/\//g, '/');
+        const lines = [`requirement <${id}> '${(d.name || 'Name').replace(/'/g, '’')}' {`,
+          `    doc /* ${(d.text || '…').replace(/\*\//g, '* /')} */`];
+        if (c || d.module) lines.push(`    subject ${alias} :> ${target};`);
+        if (c) {
+          const value = c.value === null || !Number.isFinite(c.value) ? '?' : String(c.value);
+          lines.push('    require constraint {', `        ${alias}.${c.attribute} ${c.operator} ${value}${c.unit ? ` [${c.unit}]` : ''}`, '    }');
+        }
+        lines.push(`    @ModelingMetadata::StatusInfo { originator = "${quote(d.source || '?')}"; status = ModelingMetadata::StatusKind::open; }`);
+        if (d.rationale) lines.push(`    @ModelingMetadata::Rationale { text = "${quote(d.rationale)}"; }`);
+        lines.push('}');
+        if (d.module) {
+          const key = id.replace(/\W/g, '_');
+          const ref = draftRef(d, id);
+          lines.push('', `// in part ${d.module}:`, `satisfy requirement ${lowerCamel(d.module)}_${key}_Test :> ${ref};`,
+            '', '// verification case, like the existing ones:', `verification ${d.module}_${key}_Verification { … verify ${ref} … }`);
+        }
+        return lines.join('\n');
+      }
+
+      const chipHtml = (r, extra = '') => `<button type="button" class="rq-chip-btn lvl-${levelOf(r)}" data-reveal="${esc(keyOf(r))}" title="${esc(r.name)}">${esc(r.id || r.name)}${extra ? ` · ${esc(extra)}` : ''}</button>`;
+      function draftChecks(d) {
+        const out = [];
+        const missing = [['source', d.source], ['place in the hierarchy', d.parent], ['name', d.name], ['statement', d.text]]
+          .filter(([, value]) => !value).map(([label]) => label);
+        if (missing.length) out.push({ level: 'info', blocks: true, html: `To fill in: ${missing.join(', ')}.` });
+        if (d.text && !/\bshall\b/i.test(d.text)) out.push({ level: 'block', html: 'Write the statement with “shall”: “The … shall …”.' });
+        const c = d.constraint;
+        if (c) {
+          if (!/^[A-Za-z_]\w*$/.test(c.attribute)) out.push({ level: 'block', html: 'The attribute must be one word (letters, digits, _).' });
+          if (c.value === null || !Number.isFinite(c.value)) out.push({ level: 'block', html: 'The criterion needs a numeric value.' });
+          if (c.unit && !/^[A-Za-z0-9/*^%°·.\-]+$/.test(c.unit)) out.push({ level: 'block', html: 'The unit can only use letters, digits and / * ^ % ° . -' });
+        }
+        const norm = normaliseStatement(d.text);
+        const exact = norm ? state.reqs.find(r => normaliseStatement(r.text) === norm) : null;
+        if (exact) out.push({ level: 'block', html: `Already stored: same statement as ${chipHtml(exact)} Nothing to add.` });
+        const sameName = d.parent && d.name ? siblingsFor(d.parent).find(r => (r.name || '').toLowerCase() === d.name.toLowerCase()) : null;
+        if (sameName) out.push({ level: 'block', html: `A requirement with this name already exists at this place: ${chipHtml(sameName)}` });
+        if (c && /^[A-Za-z_]\w*$/.test(c.attribute)) {
+          const path = `${draftSubject(d).target}.${c.attribute}`;
+          state.reqs.forEach(r => {
+            const other = (r.constraints || []).find(x => x.path === path);
+            if (!other) return;
+            const same = other.operator === c.operator && other.value === c.value;
+            out.push({ level: 'warn', html: same
+              ? `Same criterion already in ${chipHtml(r)} <code>${esc(constraintLabel(other))}</code>: probably the same requirement.`
+              : `${chipHtml(r)} already constrains <code>${esc(c.attribute)}</code>: <code>${esc(constraintLabel(other))}</code>, yours is <code>${esc(OPS[c.operator] || c.operator)} ${esc(c.value ?? '?')}</code>. Check that they do not conflict.` });
+          });
+        }
+        if (!exact && d.text.length >= 12) {
+          const close = state.reqs.filter(r => r.text)
+            .map(r => [r, similarity(`${d.name} ${d.text}`, `${r.name} ${r.text}`)])
+            .filter(([, score]) => score >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 3);
+          if (close.length) out.push({ level: 'warn', html: `Similar wording: ${close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`)).join('')}<br>Check that it is not one of these.` });
+        }
+        if (!out.length) out.push({ level: 'ok', html: 'Not stored yet: no same or similar statement, no other criterion on this quantity.' });
+        return out;
+      }
+
+      function updateAttrNote(d) {
+        const note = $('rqfAttrNote');
+        if (!note) return;
+        const c = d.constraint;
+        const module = d.module || d.system;
+        const known = c ? (state.partAttrs.get(module) || []).find(([name]) => name === c.attribute) : null;
+        note.classList.toggle('is-warn', !!c && !known);
+        note.textContent = !c ? 'Optional, but without it the requirement cannot be checked.'
+          : known ? `In the SysML: ${module}.${c.attribute} = ${known[1]}`
+          : `${c.attribute} is not an attribute of ${module} in the SysML yet: the criterion cannot be compared with the model until it is added.`;
+      }
+
+      function updateDraft() {
+        const d = readDraft();
+        const id = d.parent ? predictedId(d.parent) : '—';
+        const checks = draftChecks(d);
+        const marks = { block: '✗', warn: '!', ok: '✓', info: '…' };
+        $('rqAddChecks').innerHTML = checks.map(c => `<li class="is-${c.level}"><span class="rq-check-mark" aria-hidden="true">${marks[c.level]}</span><span>${c.html}</span></li>`).join('');
+        $('rqAddId').textContent = id;
+        const score = d.parent ? evaluateCompleteness(draftRequirement(d, id)) : null;
+        $('rqAddScore').innerHTML = score ? `· completeness <b>${score.met}/${score.total}</b>` : '';
+        $('rqAddPreview').textContent = d.parent ? sysmlPreview(d, id) : 'Choose where the requirement goes.';
+        updateAttrNote(d);
+        const blocked = checks.some(c => c.level === 'block' || c.blocks) || !state.reqs.length;
+        $('rqAddSubmit').disabled = blocked || addState.busy;
+        return { d, id, blocked };
+      }
+
+      function updateAttrList() {
+        const module = $('rqfModule')?.value || state.system;
+        const list = $('rqAttrList');
+        if (list) list.innerHTML = (state.partAttrs.get(module) || []).map(([name, value]) => `<option value="${esc(name)}">${esc(name)} = ${esc(value)}</option>`).join('');
+      }
+      // A detailed requirement usually goes to the module its siblings are satisfied by.
+      function suggestModule() {
+        if (addState.moduleTouched) return;
+        const parent = state.byKey.get($('rqfParent').value);
+        const counts = new Map();
+        (parent ? childrenOf(parent) : []).forEach(c => partsOf(c).forEach(p => counts.set(p, (counts.get(p) || 0) + 1)));
+        const best = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        const sel = $('rqfModule');
+        sel.value = [...sel.options].some(o => o.value === best) ? best : '';
+        updateAttrList();
+      }
+
+      function refreshAddForm() {
+        const parentSel = $('rqfParent');
+        const modSel = $('rqfModule');
+        if (!parentSel || !modSel) return;
+        const keepParent = parentSel.value, keepModule = modSel.value;
+        const subs = subsystemRoots();
+        parentSel.innerHTML = '<option value="">Choose…</option><option value="@mission">Mission requirement (L1)</option>'
+          + (subs.length ? `<optgroup label="Detailed requirement (L3) of a subsystem">${subs.map(r => `<option value="${esc(keyOf(r))}">${esc(r.id || '')} · ${esc(r.name)}</option>`).join('')}</optgroup>` : '')
+          + '<option value="@subsystem">New subsystem requirement (L2)</option>';
+        parentSel.value = [...parentSel.options].some(o => o.value === keepParent) ? keepParent : '';
+        modSel.innerHTML = '<option value="">None yet</option>'
+          + (state.system ? `<option value="${esc(state.system)}">${esc(state.system)} (whole system)</option>` : '')
+          + state.modules.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        modSel.value = [...modSel.options].some(o => o.value === keepModule) ? keepModule : '';
+        const sources = new Set(DEFAULT_SOURCES);
+        state.reqs.forEach(r => { const s = sourceOf(r); if (s) sources.add(s); });
+        $('rqSourceList').innerHTML = [...sources].sort((a, b) => a.localeCompare(b)).map(s => `<option value="${esc(s)}">`).join('');
+        $('rqAddBranch').textContent = activeBranch();
+        updateAttrList();
+        updateDraft();
+      }
+
+      function revealRequirement(key) {
+        if (!state.byKey.has(key)) return;
+        if (state.view !== 'list') {
+          select(key);
+          $('rqSchema')?.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return;
+        }
+        const node = $('rqTree')?.querySelector(`.rq-node[data-key="${CSS.escape(key)}"]`);
+        if (!node) return;
+        for (let n = node; n; n = n.parentElement?.closest('.rq-node')) { n.hidden = false; n.open = true; }
+        node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        node.classList.add('is-hit');
+        setTimeout(() => node.classList.remove('is-hit'), 2000);
+      }
+
+      function setAddStatus(html, kind = '') {
+        const el = $('rqAddStatus');
+        if (!el) return;
+        el.innerHTML = html;
+        el.className = `rq-add-status${kind ? ` is-${kind}` : ''}`;
+      }
+
+      async function waitForAddRun(api, headers, branch, requestId) {
+        const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+        let runId = null;
+        for (let attempt = 0; attempt < 150; attempt++) {   // about 7 minutes
+          await sleep(attempt < 10 ? 2000 : 3000);
+          try {
+            if (!runId) {
+              const res = await fetch(`${api}/workflows/${ADD_WORKFLOW}/runs?branch=${encodeURIComponent(branch)}&event=workflow_dispatch&per_page=20&ts=${Date.now()}`, { headers, cache: 'no-store' });
+              if (!res.ok) continue;
+              const run = ((await res.json()).workflow_runs || []).find(r => String(r.display_title || r.name || '').includes(requestId));
+              if (!run) continue;
+              runId = run.id;
+              if (run.status === 'completed') return run;
+              setAddStatus(`Workflow running on <code>${esc(branch)}</code>… <a href="${esc(run.html_url)}" target="_blank" rel="noopener">Follow it ↗</a>`);
+              continue;
+            }
+            const res = await fetch(`${api}/runs/${runId}?ts=${Date.now()}`, { headers, cache: 'no-store' });
+            if (!res.ok) continue;
+            const run = await res.json();
+            if (run.status === 'completed') return run;
+          } catch (error) { /* network hiccup: try again */ }
+        }
+        throw new Error('The workflow is taking too long: check the Actions tab on GitHub.');
+      }
+
+      async function submitRequirement(event) {
+        event.preventDefault();
+        if (addState.busy) return;
+        const { d, id, blocked } = updateDraft();
+        if (blocked) return;
+        let token = sessionStorage.getItem('gh_pat');
+        if (!token) {
+          token = prompt('Enter your GitHub Personal Access Token (classic):\n(stored in memory for this session only)');
+          if (!token) return;
+          sessionStorage.setItem('gh_pat', token);
+        }
+        const branch = activeBranch();
+        const requestId = `rq-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions`;
+        const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+        addState.busy = true;
+        $('rqAddSubmit').disabled = true;
+        setAddStatus(`Sending ${esc(id)} to GitHub…`);
+        try {
+          const res = await fetch(`${api}/workflows/${ADD_WORKFLOW}/dispatches`, {
+            method: 'POST', headers, cache: 'no-store',
+            body: JSON.stringify({ ref: branch, inputs: { requirement: JSON.stringify(d), request_id: requestId } }),
+          });
+          if (res.status !== 204) {
+            const err = await res.json().catch(() => ({}));
+            if (res.status === 401) sessionStorage.removeItem('gh_pat');
+            throw new Error(res.status === 404
+              ? `Workflow ${ADD_WORKFLOW} not found: GitHub only starts workflows that are on the main branch, or the token cannot run workflows.`
+              : `GitHub ${res.status}: ${err.message || 'the workflow could not be started'}`);
+          }
+          setAddStatus(`Workflow started on <code>${esc(branch)}</code>: writing ${esc(id)} into every scenario model…`);
+          const run = await waitForAddRun(api, headers, branch, requestId);
+          if (run.conclusion !== 'success') {
+            setAddStatus(`Not added (${esc(run.conclusion || 'failed')}). <a href="${esc(run.html_url)}" target="_blank" rel="noopener">See why in the workflow log ↗</a>`, 'error');
+            return;
+          }
+          setAddStatus('Added. Reloading the requirements…');
+          await loadRequirementsTree();
+          const added = state.reqs.find(r => normaliseStatement(r.text) === normaliseStatement(d.text));
+          if (added) {
+            revealRequirement(keyOf(added));
+            setAddStatus(`✓ ${esc(added.id || id)} added (source: ${esc(d.source)}) and committed on <code>${esc(branch)}</code>.`, 'ok');
+          } else {
+            setAddStatus(`✓ Committed on <code>${esc(branch)}</code>. <a href="${esc(run.html_url)}" target="_blank" rel="noopener">Workflow log ↗</a> Reload the page if it does not show yet.`, 'ok');
+          }
+          ['rqfName', 'rqfText', 'rqfAttr', 'rqfValue', 'rqfUnit', 'rqfRationale'].forEach(field => { $(field).value = ''; });
+        } catch (error) {
+          setAddStatus(esc(error.message || String(error)), 'error');
+        } finally {
+          addState.busy = false;
+          updateDraft();
+        }
+      }
 
       function onFiltersChanged() {
         applyListFilters();
@@ -3778,6 +4418,31 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         $('rqDetail').addEventListener('click', event => {
           const btn = event.target.closest('[data-select]');
           if (btn) select(btn.dataset.select);
+        });
+
+        // Source filter and the "Add a requirement" form.
+        $('rqSourceSel')?.addEventListener('change', event => { state.sourceFilter = event.target.value; onFiltersChanged(); });
+        const addPanel = $('rqAdd');
+        const addButton = $('rqAddOpen');
+        const toggleAdd = open => {
+          addPanel.hidden = !open;
+          addButton.setAttribute('aria-expanded', String(open));
+          if (open) { refreshAddForm(); $('rqfSource').focus(); }
+        };
+        addButton?.addEventListener('click', () => toggleAdd(addPanel.hidden));
+        $('rqAddClose')?.addEventListener('click', () => toggleAdd(false));
+        const addForm = $('rqAddForm');
+        let draftTimer = 0;
+        addForm?.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(updateDraft, 120); });
+        addForm?.addEventListener('change', event => {
+          if (event.target.id === 'rqfModule') { addState.moduleTouched = true; updateAttrList(); }
+          if (event.target.id === 'rqfParent') suggestModule();
+          updateDraft();
+        });
+        addForm?.addEventListener('submit', submitRequirement);
+        addForm?.addEventListener('click', event => {
+          const chip = event.target.closest('[data-reveal]');
+          if (chip) { event.preventDefault(); revealRequirement(chip.dataset.reveal); }
         });
 
         // Redraw the traceability links when the column widths change.

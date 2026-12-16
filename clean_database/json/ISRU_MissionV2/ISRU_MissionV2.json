@@ -1560,6 +1560,9 @@
           "part": "LSP1",
           "test": "missionDurationTest"
         }
+      ],
+      "verified_by": [
+        "MissionDurationTest"
       ]
     },
     {
@@ -1596,6 +1599,9 @@
           "part": "ISRUPlant",
           "test": "isruProductionRateTest"
         }
+      ],
+      "verified_by": [
+        "ISRUProductionTest"
       ]
     },
     {
@@ -1633,7 +1639,8 @@
       ],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "M_LSP1_004",
@@ -1690,7 +1697,8 @@
       ],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_1",
@@ -1711,7 +1719,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_1_1",
@@ -1747,6 +1756,9 @@
           "part": "ISRUPlant",
           "test": "isruProcessingRateTest"
         }
+      ],
+      "verified_by": [
+        "ISRUProcessingRateTest"
       ]
     },
     {
@@ -1764,7 +1776,8 @@
         "No direct attribute \u2192 needs simulation variable"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_1_3",
@@ -1800,6 +1813,9 @@
           "part": "ISRUPlant",
           "test": "loxProductionTest"
         }
+      ],
+      "verified_by": [
+        "ISRU_LOXProductionTest"
       ]
     },
     {
@@ -1836,6 +1852,9 @@
           "part": "ISRUPlant",
           "test": "energyConsumptionTest"
         }
+      ],
+      "verified_by": [
+        "ISRU_EnergyConsumptionTest"
       ]
     },
     {
@@ -1853,7 +1872,8 @@
         "No uptime attribute \u2192 simulation-derived"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_2",
@@ -1877,7 +1897,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_2_1",
@@ -1910,6 +1931,9 @@
           "part": "RegolithRover",
           "test": "regolithRoverCapacityTest"
         }
+      ],
+      "verified_by": [
+        "RegolithRoverCapacityTest"
       ]
     },
     {
@@ -1927,7 +1951,8 @@
         "No direct attribute"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_2_3",
@@ -1960,6 +1985,9 @@
           "part": "RegolithRover",
           "test": "regolithRoverEnergyTest"
         }
+      ],
+      "verified_by": [
+        "RegolithRoverEnergyTest"
       ]
     },
     {
@@ -1993,6 +2021,9 @@
           "part": "RegolithRover",
           "test": "regolithRoverBatteryTest"
         }
+      ],
+      "verified_by": [
+        "RegolithRoverBatteryTest"
       ]
     },
     {
@@ -2026,6 +2057,9 @@
           "part": "RegolithRover",
           "test": "regolithRoverRangeTest"
         }
+      ],
+      "verified_by": [
+        "RegolithRoverRangeTest"
       ]
     },
     {
@@ -2048,7 +2082,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_3_1",
@@ -2081,6 +2116,9 @@
           "part": "LOXRover",
           "test": "loxRoverCapacityTest"
         }
+      ],
+      "verified_by": [
+        "LOXRoverCapacityTest"
       ]
     },
     {
@@ -2114,6 +2152,9 @@
           "part": "LOXRover",
           "test": "loxRoverBatteryTest"
         }
+      ],
+      "verified_by": [
+        "LOXRoverBatteryTest"
       ]
     },
     {
@@ -2147,6 +2188,9 @@
           "part": "LOXRover",
           "test": "loxRoverEnergyTest"
         }
+      ],
+      "verified_by": [
+        "LOXRoverEnergyTest"
       ]
     },
     {
@@ -2168,7 +2212,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_4_1",
@@ -2185,7 +2230,8 @@
         "No explicit capacity attribute in part \u2192 missing"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_4_2",
@@ -2202,7 +2248,8 @@
         "No LOXStored attribute in PropellantDepot"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_5",
@@ -2223,7 +2270,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_5_1",
@@ -2240,7 +2288,8 @@
         "No attribute"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_5_2",
@@ -2273,6 +2322,9 @@
           "part": "ISRUExcavation",
           "test": "excavationEnergyCoeffTest"
         }
+      ],
+      "verified_by": [
+        "ISRUExcavationEnergyCoeffTest"
       ]
     },
     {
@@ -2295,7 +2347,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_6_1",
@@ -2328,6 +2381,9 @@
           "part": "SolarPowerSystem",
           "test": "solarPowerOutputTest"
         }
+      ],
+      "verified_by": [
+        "SolarPowerOutputTest"
       ]
     },
     {
@@ -2361,6 +2417,9 @@
           "part": "SolarPowerSystem",
           "test": "solarBatteryCapacityTest"
         }
+      ],
+      "verified_by": [
+        "SolarBatteryCapacityTest"
       ]
     },
     {
@@ -2394,6 +2453,9 @@
           "part": "SolarPowerSystem",
           "test": "solarEnergyGenerationTest"
         }
+      ],
+      "verified_by": [
+        "SolarEnergyGenerationTest"
       ]
     },
     {
@@ -2414,7 +2476,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_7_1",
@@ -2447,6 +2510,9 @@
           "part": "LaunchLandingZone",
           "test": "launchZonePowerTest"
         }
+      ],
+      "verified_by": [
+        "LaunchZonePowerTest"
       ]
     },
     {
@@ -2468,7 +2534,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_8_1",
@@ -2501,6 +2568,9 @@
           "part": "HabitationModule",
           "test": "habitatPowerTest"
         }
+      ],
+      "verified_by": [
+        "HabitatPowerTest"
       ]
     },
     {
@@ -2534,6 +2604,9 @@
           "part": "HabitationModule",
           "test": "habitatEnergyTest"
         }
+      ],
+      "verified_by": [
+        "HabitatEnergyTest"
       ]
     },
     {
@@ -2555,7 +2628,8 @@
       "constraints": [],
       "notes": [],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_9_1",
@@ -2572,7 +2646,8 @@
         "No communications module in model"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     },
     {
       "id": "LSP1_9_2",
@@ -2589,7 +2664,8 @@
         "No communications module in model"
       ],
       "modules": [],
-      "satisfied_by": []
+      "satisfied_by": [],
+      "verified_by": []
     }
   ]
 }
