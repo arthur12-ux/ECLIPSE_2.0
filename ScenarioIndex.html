@@ -2572,7 +2572,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Pick a view to read them as a list, a requirement diagram, a traceability map to the modules, a traceability matrix or a radial overview.</div>
         </div>
         <div class="rq-head-actions">
-          <button type="button" class="rq-add-open" id="rqAddOpen" aria-expanded="false" aria-controls="rqAdd">+ Add a requirement</button>
+          <button type="button" class="rq-add-open" id="rqAddOpen" aria-expanded="false" aria-controls="rqAdd">
+            <span class="rq-add-open-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span>
+            <span class="rq-add-open-text"><b>Add a requirement</b><small>Checked, then written into the SysML</small></span>
+          </button>
           <a class="rq-msosa" href="https://www.3ds.com/products/catia/catia-v5/cloud" target="_blank" rel="noopener"
             title="Build requirements and define interfaces in MSOSA (instructions TBD)">Open MSOSA&nbsp;&#8599;</a>
         </div>
@@ -3063,13 +3066,41 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       /* ---------- Add a requirement ---------- */
       #MBSE .rq-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
       #MBSE .rq-add-open {
-        display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px; cursor: pointer;
-        font-size: 11px; font-weight: 800; letter-spacing: .3px; color: #04121c; border: 1px solid transparent;
-        background: linear-gradient(180deg, #3fe0ff, #00c2eb); box-shadow: 0 6px 18px rgba(0,212,255,0.22);
-        transition: filter .15s, box-shadow .15s, background .15s, color .15s;
+        position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px;
+        min-height: 52px; padding: 8px 22px 8px 9px; border-radius: 16px; cursor: pointer; text-align: left;
+        color: #03121b; border: 1px solid rgba(160,240,255,0.55);
+        background: linear-gradient(135deg, #5ae6ff 0%, #00c8f0 45%, #0094d6 100%);
+        box-shadow: 0 10px 28px rgba(0,190,240,0.3), 0 0 0 4px rgba(0,212,255,0.08), inset 0 1px 0 rgba(255,255,255,0.45);
+        transition: transform .15s, box-shadow .2s, filter .15s, background .2s, color .2s;
       }
-      #MBSE .rq-add-open:hover { filter: brightness(1.08); box-shadow: 0 8px 22px rgba(0,212,255,0.32); }
-      #MBSE .rq-add-open[aria-expanded="true"] { color: var(--accent); background: var(--accent-dim); border-color: rgba(0,212,255,0.45); box-shadow: none; }
+      /* light sweep on hover */
+      #MBSE .rq-add-open::after {
+        content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
+        background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent); transform: skewX(-18deg);
+        transition: left .55s ease;
+      }
+      #MBSE .rq-add-open:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 14px 34px rgba(0,190,240,0.42), 0 0 0 5px rgba(0,212,255,0.12), inset 0 1px 0 rgba(255,255,255,0.5); }
+      #MBSE .rq-add-open:hover::after { left: 120%; }
+      #MBSE .rq-add-open:active { transform: translateY(0); }
+      #MBSE .rq-add-open:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+      #MBSE .rq-add-open-icon {
+        flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
+        color: #00d4ff; background: #06141f; box-shadow: inset 0 0 0 1px rgba(0,212,255,0.35), 0 4px 10px rgba(0,0,0,0.25);
+        transition: transform .25s ease;
+      }
+      #MBSE .rq-add-open-icon svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+      #MBSE .rq-add-open-text { display: grid; gap: 2px; line-height: 1.15; }
+      #MBSE .rq-add-open-text b { font-size: 14px; font-weight: 800; letter-spacing: .2px; }
+      #MBSE .rq-add-open-text small { font-size: 10px; font-weight: 600; letter-spacing: .2px; color: rgba(3,18,27,0.68); }
+      /* form open: the button turns into a quiet "close" state, the + becomes an × */
+      #MBSE .rq-add-open[aria-expanded="true"] {
+        color: var(--accent); border-color: rgba(0,212,255,0.45);
+        background: linear-gradient(135deg, rgba(0,212,255,0.14), rgba(0,148,214,0.08));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      }
+      #MBSE .rq-add-open[aria-expanded="true"] .rq-add-open-icon { transform: rotate(45deg); }
+      #MBSE .rq-add-open[aria-expanded="true"] .rq-add-open-text small { color: var(--text3); }
+      #MBSE .rq-head-actions .rq-msosa { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; border-radius: 16px; box-sizing: border-box; }
 
       #MBSE .rq-add {
         position: relative; margin: 6px 0 18px; padding: 18px 20px 20px; border-radius: 18px;
@@ -4863,6 +4894,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const toggleAdd = open => {
           addPanel.hidden = !open;
           addButton.setAttribute('aria-expanded', String(open));
+          const hint = addButton.querySelector('.rq-add-open-text small');
+          if (hint) hint.textContent = open ? 'Click to close the form' : 'Checked, then written into the SysML';
           if (open) { refreshAddForm(); $('rqfSource').focus(); } else closeDropdown();
         };
         addButton?.addEventListener('click', () => toggleAdd(addPanel.hidden));
