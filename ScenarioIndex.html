@@ -2659,6 +2659,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               <button type="submit" class="rq-add-submit" id="rqAddSubmit">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add to the SysML</button>
               <span class="rq-add-status" id="rqAddStatus" role="status" aria-live="polite"></span>
+              <ul class="rq-add-queue" id="rqAddQueue" aria-live="polite" hidden></ul>
             </div>
           </aside>
         </form>
@@ -3232,6 +3233,28 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rq-add-status.is-error { color: #ff7a8a; }
       #MBSE .rq-add-status a { color: var(--accent); }
       #MBSE .rq-add-status code { font-family: var(--mono); }
+      #MBSE .rq-add-queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      #MBSE .rq-add-queue[hidden] { display: none; }
+      #MBSE .rq-add-queue li {
+        display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 9px; align-items: start; padding: 8px 10px; border-radius: 10px;
+        font-size: 11px; color: var(--text2); background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06);
+      }
+      #MBSE .rq-add-queue b { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-right: 4px; }
+      #MBSE .rq-add-queue small { display: block; margin-top: 2px; font-size: 10px; color: var(--text3); }
+      #MBSE .rq-add-queue a { color: var(--accent); }
+      #MBSE .rq-add-queue .rq-link-btn { padding: 0; font-size: 10px; }
+      #MBSE .rq-q-main { min-width: 0; overflow-wrap: anywhere; }
+      #MBSE .rq-q-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 800 10px/1 var(--mono); background: rgba(255,255,255,0.06); color: var(--text3); }
+      #MBSE .rq-add-queue li.is-running .rq-q-mark, #MBSE .rq-add-queue li.is-sending .rq-q-mark {
+        border: 2px solid rgba(0,212,255,0.25); border-top-color: var(--accent); background: none; box-sizing: border-box; animation: rqSpin .8s linear infinite;
+      }
+      #MBSE .rq-add-queue li.is-added { border-color: rgba(126,224,177,0.3); }
+      #MBSE .rq-add-queue li.is-added .rq-q-mark { color: #04170e; background: #7ee0b1; }
+      #MBSE .rq-add-queue li.is-failed { border-color: rgba(255,122,138,0.4); }
+      #MBSE .rq-add-queue li.is-failed .rq-q-mark { color: #2a0a10; background: #ff7a8a; }
+      #MBSE .rq-add-queue li.is-failed small { color: #ff9aa6; }
+      @keyframes rqSpin { to { transform: rotate(360deg); } }
+      #MBSE .rq-node.is-new > .rq-row { box-shadow: inset 3px 0 0 #7ee0b1; }
       #MBSE .rq-pill.is-source { color: #e2c8ff; border-color: rgba(196,156,255,0.35); background: rgba(196,156,255,0.08); }
 
       /* Custom dropdowns (the native <select> stays underneath and keeps the value) */
@@ -4208,7 +4231,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const DEFAULT_SOURCES = ['NASA', 'Purdue University', 'ESA', 'JAXA', 'CSA'];
       const STOP_WORDS = new Set(('a an the of to and or in on for at by with be shall must will is are its it this that from as '
         + 'each all any during per than less more equal least most not no into over under have has lunar spaceport architecture').split(' '));
-      const addState = { busy: false, moduleTouched: false };
+      const addState = { sending: false, moduleTouched: false, pending: [] };
       const activeBranch = () => (typeof GH_REF !== 'undefined' && GH_REF) || 'main';
       const normaliseStatement = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       function words(text) {
@@ -4247,8 +4270,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const p = state.byKey.get(parent);
         return p ? childrenOf(p) : [];
       }
+      // IDs already given to requirements sent but not written yet count too.
       function predictedId(parent) {
-        const ids = siblingsFor(parent).map(r => r.id || '');
+        const ids = siblingsFor(parent).map(r => r.id || '')
+          .concat(inFlight().filter(p => p.parent === parent).map(p => p.id));
         const system = state.system || 'LSP1';
         if (parent === '@mission') return nextId(ids, `M_${system}_`, 3);
         if (parent === '@subsystem') return nextId(ids, `${system}_`);
@@ -4330,6 +4355,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const norm = normaliseStatement(d.text);
         const exact = norm ? state.reqs.find(r => normaliseStatement(r.text) === norm) : null;
         if (exact) out.push({ level: 'block', html: `Already stored: same statement as ${chipHtml(exact)} Nothing to add.` });
+        const sent = norm ? inFlight().find(p => normaliseStatement(p.d.text) === norm || (p.parent === d.parent && p.d.name.toLowerCase() === d.name.toLowerCase())) : null;
+        if (sent && !exact) out.push({ level: 'block', html: `Already sent as <b>${esc(sent.id)}</b>: it is being written into the SysML.` });
         const sameName = d.parent && d.name ? siblingsFor(d.parent).find(r => (r.name || '').toLowerCase() === d.name.toLowerCase()) : null;
         if (sameName) out.push({ level: 'block', html: `A requirement with this name already exists at this place: ${chipHtml(sameName)}` });
         if (c && /^[A-Za-z_]\w*$/.test(c.attribute)) {
@@ -4378,7 +4405,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         $('rqAddPreview').innerHTML = d.parent ? highlightSysml(sysmlPreview(d, id)) : '<span class="tok-com">// Choose where the requirement goes.</span>';
         updateAttrNote(d);
         const blocked = checks.some(c => c.level === 'block' || c.blocks) || !state.reqs.length;
-        $('rqAddSubmit').disabled = blocked || addState.busy;
+        $('rqAddSubmit').disabled = blocked || addState.sending;
         syncDropdowns();
         return { d, id, blocked };
       }
@@ -4457,10 +4484,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         el.className = `rq-add-status${kind ? ` is-${kind}` : ''}`;
       }
 
-      async function waitForAddRun(api, headers, branch, requestId) {
+      async function waitForAddRun(api, headers, branch, requestId, onFound = () => {}) {
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         let runId = null;
-        for (let attempt = 0; attempt < 150; attempt++) {   // about 7 minutes
+        for (let attempt = 0; attempt < 300; attempt++) {   // about 15 minutes (runs wait for each other)
           await sleep(attempt < 10 ? 2000 : 3000);
           try {
             if (!runId) {
@@ -4470,7 +4497,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               if (!run) continue;
               runId = run.id;
               if (run.status === 'completed') return run;
-              setAddStatus(`Workflow running on <code>${esc(branch)}</code>… <a href="${esc(run.html_url)}" target="_blank" rel="noopener">Follow it ↗</a>`);
+              onFound(run.html_url);
               continue;
             }
             const res = await fetch(`${api}/runs/${runId}?ts=${Date.now()}`, { headers, cache: 'no-store' });
@@ -4482,9 +4509,81 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         throw new Error('The workflow is taking too long: check the Actions tab on GitHub.');
       }
 
+      // Each requirement sent is tracked on its own, so the form is free again as soon as GitHub has
+      // accepted it: the next one can be written while the workflow runs (the runs then go one by one).
+      function renderQueue() {
+        const el = $('rqAddQueue');
+        if (!el) return;
+        const items = addState.pending.slice(-6).reverse();
+        el.hidden = !items.length;
+        el.innerHTML = items.map(p => {
+          const mark = { sending: '…', running: '', added: '✓', failed: '✗' }[p.status];
+          const what = {
+            sending: 'Sending to GitHub…',
+            running: `Writing into the SysML…${p.url ? ` <a href="${esc(p.url)}" target="_blank" rel="noopener">log ↗</a>` : ''}`,
+            added: `Added${p.key ? ` · <button type="button" class="rq-link-btn" data-reveal="${esc(p.key)}">show</button>` : ' · reload the page if it does not show'}`,
+            failed: `${esc(p.error || 'Not added')}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">see why ↗</a>` : ''} · <button type="button" class="rq-link-btn" data-restore="${esc(p.requestId)}">put back in the form</button>`,
+          }[p.status];
+          return `<li class="is-${p.status}"><span class="rq-q-mark" aria-hidden="true">${mark}</span>
+            <span class="rq-q-main"><b>${esc(p.id)}</b> ${esc(p.d.name)}<small>${what}</small></span></li>`;
+        }).join('');
+      }
+      const inFlight = () => addState.pending.filter(p => p.status === 'sending' || p.status === 'running');
+
+      // A requirement that was not added goes back into the form, to be fixed and sent again.
+      function restoreDraft(requestId) {
+        const entry = addState.pending.find(p => p.requestId === requestId);
+        if (!entry) return;
+        const d = entry.d, c = d.constraint || {};
+        $('rqfSource').value = d.source || '';
+        $('rqfParent').value = d.parent || '';
+        $('rqfModule').value = d.module || '';
+        addState.moduleTouched = true;
+        updateAttrList();
+        $('rqfAttr').value = c.attribute || '';
+        $('rqfOp').value = c.operator || '<=';
+        $('rqfValue').value = c.value ?? '';
+        $('rqfUnit').value = c.unit || '';
+        $('rqfName').value = d.name || '';
+        $('rqfText').value = d.text || '';
+        $('rqfRationale').value = d.rationale || '';
+        addState.pending = addState.pending.filter(p => p !== entry);
+        setAddStatus('');
+        renderQueue();
+        updateDraft();
+        $('rqfName').focus();
+      }
+
+      async function trackSubmission(entry, api, headers) {
+        try {
+          const run = await waitForAddRun(api, headers, entry.branch, entry.requestId, url => { entry.url = url; renderQueue(); });
+          entry.url = run.html_url || entry.url;
+          if (run.conclusion !== 'success') {
+            entry.status = 'failed';
+            entry.error = `Not added (${run.conclusion || 'failed'})`;
+            setAddStatus(`✗ ${esc(entry.id)} was not added: see below.`, 'error');
+            return;
+          }
+          entry.status = 'added';
+          await loadRequirementsTree();
+          const added = state.reqs.find(r => normaliseStatement(r.text) === normaliseStatement(entry.d.text));
+          if (added) {
+            entry.id = added.id || entry.id;
+            entry.key = keyOf(added);
+            $('rqTree')?.querySelector(`.rq-node[data-key="${CSS.escape(entry.key)}"]`)?.classList.add('is-new');
+          }
+        } catch (error) {
+          entry.status = 'failed';
+          entry.error = error.message || String(error);
+        } finally {
+          renderQueue();
+          updateDraft();
+        }
+      }
+
       async function submitRequirement(event) {
         event.preventDefault();
-        if (addState.busy) return;
+        if (addState.sending) return;
         const { d, id, blocked } = updateDraft();
         if (blocked) return;
         let token = sessionStorage.getItem('gh_pat');
@@ -4497,9 +4596,12 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const requestId = `rq-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions`;
         const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
-        addState.busy = true;
-        $('rqAddSubmit').disabled = true;
-        setAddStatus(`Sending ${esc(id)} to GitHub…`);
+        const entry = { d, id, parent: d.parent, branch, requestId, status: 'sending', url: null, key: null, error: null };
+        addState.pending.push(entry);
+        addState.sending = true;
+        setAddStatus('');
+        renderQueue();
+        updateDraft();
         try {
           const res = await fetch(`${api}/workflows/${ADD_WORKFLOW}/dispatches`, {
             method: 'POST', headers, cache: 'no-store',
@@ -4512,26 +4614,20 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               ? `Workflow ${ADD_WORKFLOW} not found: GitHub only starts workflows that are on the main branch, or the token cannot run workflows.`
               : `GitHub ${res.status}: ${err.message || 'the workflow could not be started'}`);
           }
-          setAddStatus(`Workflow started on <code>${esc(branch)}</code>: writing ${esc(id)} into every scenario model…`);
-          const run = await waitForAddRun(api, headers, branch, requestId);
-          if (run.conclusion !== 'success') {
-            setAddStatus(`Not added (${esc(run.conclusion || 'failed')}). <a href="${esc(run.html_url)}" target="_blank" rel="noopener">See why in the workflow log ↗</a>`, 'error');
-            return;
-          }
-          setAddStatus('Added. Reloading the requirements…');
-          await loadRequirementsTree();
-          const added = state.reqs.find(r => normaliseStatement(r.text) === normaliseStatement(d.text));
-          if (added) {
-            revealRequirement(keyOf(added));
-            setAddStatus(`✓ ${esc(added.id || id)} added (source: ${esc(d.source)}) and committed on <code>${esc(branch)}</code>.`, 'ok');
-          } else {
-            setAddStatus(`✓ Committed on <code>${esc(branch)}</code>. <a href="${esc(run.html_url)}" target="_blank" rel="noopener">Workflow log ↗</a> Reload the page if it does not show yet.`, 'ok');
-          }
-          ['rqfName', 'rqfText', 'rqfAttr', 'rqfValue', 'rqfUnit', 'rqfRationale'].forEach(field => { $(field).value = ''; });
+          entry.status = 'running';
+          // Ready for the next one: keep the source, the place and the module, clear the rest.
+          ['rqfName', 'rqfText', 'rqfValue', 'rqfUnit', 'rqfRationale'].forEach(field => { $(field).value = ''; });
+          $('rqfAttr').value = '';
+          setAddStatus(`✓ ${esc(id)} sent. You can write the next requirement now.`, 'ok');
+          $('rqfName').focus();
+          trackSubmission(entry, api, headers);
         } catch (error) {
-          setAddStatus(esc(error.message || String(error)), 'error');
+          entry.status = 'failed';
+          entry.error = error.message || String(error);
+          setAddStatus(esc(entry.error), 'error');
         } finally {
-          addState.busy = false;
+          addState.sending = false;
+          renderQueue();
           updateDraft();
         }
       }
@@ -4912,6 +5008,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         addForm?.addEventListener('click', event => {
           const chip = event.target.closest('[data-reveal]');
           if (chip) { event.preventDefault(); revealRequirement(chip.dataset.reveal); }
+          const restore = event.target.closest('[data-restore]');
+          if (restore) { event.preventDefault(); restoreDraft(restore.dataset.restore); }
         });
 
         // Redraw the traceability links when the column widths change.
