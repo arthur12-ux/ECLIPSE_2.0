@@ -47,6 +47,11 @@ SUBSYSTEM_PACKAGE = "SubsystemRequirements"
 OPERATORS = {">=", "<=", "==", "!=", ">", "<"}
 
 
+# A requirement states an obligation (same rule as the page): shall, must, has/have to,
+# is/are required to, need(s) to. "should", "may", "will" are not binding.
+BINDING_WORDS = re.compile(r"\b(shall|must|ha(?:s|ve) to|(?:is|are) required to|needs? to)\b", re.I)
+
+
 class RequirementError(ValueError):
     """The requirement cannot be added (invalid input, duplicate, model not as expected)."""
 
@@ -151,8 +156,8 @@ def validate(req: Dict[str, Any]) -> Dict[str, Any]:
     out["name"] = name
 
     text = _clean_text(req.get("text"), 1200).replace("*/", "* /").replace("/*", "/ *")
-    if not re.search(r"\bshall\b", text, re.I):
-        raise RequirementError("Write the statement as one sentence with “shall”.")
+    if not BINDING_WORDS.search(text):
+        raise RequirementError("State an obligation: one sentence with “shall” or “must” (“has to”, “is required to” also work).")
     out["text"] = text
 
     source = _clean_text(req.get("source"), 60).replace('"', "'").replace("//", "/")

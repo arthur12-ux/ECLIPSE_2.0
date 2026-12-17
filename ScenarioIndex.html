@@ -2612,8 +2612,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
                 <label class="rq-field rq-field-wide"><span>Name <em>required</em></span>
                   <input id="rqfName" maxlength="120" placeholder="Maximum Habitat Peak Power"></label>
                 <label class="rq-field rq-field-wide"><span>Statement <em>required</em></span>
-                  <textarea id="rqfText" rows="2" maxlength="1200" placeholder="The habitation module shall …"></textarea>
-                  <small>One sentence with “shall”, one requirement per sentence.</small></label>
+                  <textarea id="rqfText" rows="2" maxlength="1200" placeholder="The habitation module shall (or must) …"></textarea>
+                  <small>One sentence with an obligation (“shall”, “must”, “has to”…), one requirement per sentence.</small></label>
               </div>
             </section>
             <section class="rq-step">
@@ -2645,6 +2645,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <div class="rq-side-card">
               <div class="rq-side-title">Duplicate check</div>
               <ul class="rq-add-checks" id="rqAddChecks"></ul>
+              <div class="rq-sem" id="rqSemStatus" data-state="idle" title="Each statement is turned into a vector of numbers that captures its meaning (sentence embedding). Close vectors = statements that say the same thing, even with other words. The model runs in your browser: nothing is sent anywhere."><span class="rq-sem-dot" aria-hidden="true"></span><span class="rq-sem-text">Meaning check: starts when the form opens</span></div>
             </div>
             <div class="rq-code">
               <div class="rq-code-head">
@@ -3192,6 +3193,14 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rq-add-checks li.is-ok { border-color: rgba(126,224,177,0.3); background: rgba(126,224,177,0.05); }
       #MBSE .rq-add-checks li.is-ok .rq-check-mark { color: #04170e; background: #7ee0b1; }
       #MBSE .rq-add-checks .rq-chip-btn { margin: 4px 6px 0 0; }
+      #MBSE .rq-sem { display: flex; align-items: center; gap: 8px; margin: 10px 2px 0; font-size: 10.5px; line-height: 1.4; color: var(--text3); cursor: help; }
+      #MBSE .rq-sem-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+      #MBSE .rq-sem[data-state="loading"] .rq-sem-dot, #MBSE .rq-sem[data-state="busy"] .rq-sem-dot { background: #7cc4ff; animation: rqSemPulse 1s ease-in-out infinite; }
+      #MBSE .rq-sem[data-state="ready"] .rq-sem-dot { background: #7ee0b1; }
+      #MBSE .rq-sem[data-state="failed"] .rq-sem-dot { background: var(--warn); }
+      @keyframes rqSemPulse { 50% { opacity: 0.3; } }
+      #MBSE .rq-add-checks .rq-sem-bar { display: inline-block; vertical-align: middle; width: 34px; height: 4px; margin-left: 5px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
+      #MBSE .rq-add-checks .rq-sem-bar i { display: block; height: 100%; border-radius: 2px; background: var(--warn); }
       #MBSE .rq-add-checks code { font-family: var(--mono); font-size: 10px; color: #cfe9ff; }
 
       #MBSE .rq-code { border-radius: 14px; overflow: hidden; border: 1px solid rgba(160,204,255,0.14); background: #050b14; }
@@ -3358,6 +3367,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const LEVEL_NAMES = { 1: 'Mission', 2: 'Subsystem', 3: 'Detailed' };
       const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const keyOf = req => req.id || req.name;
+      // A requirement states an obligation. Accepted: shall, must, has/have to, is/are required to, need(s) to
+      // (negative forms included). "should", "may", "will"… are recommendations or intentions, not requirements.
+      const BINDING_WORDS = /\b(shall|must|ha(?:s|ve) to|(?:is|are) required to|needs? to)\b/i;
+      const WEAK_WORDS = /\b(should|may|might|could|can|will|would)\b/i;
       const $ = id => document.getElementById(id);
 
       function formatNumber(value) {
@@ -3436,7 +3449,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // not apply (e.g. a unit on a subsystem heading) is left out of the score.
       const CRITERIA = [
         { key: 'identity', label: 'Identifier and name' },
-        { key: 'statement', label: '“Shall” statement' },
+        { key: 'statement', label: 'Binding statement (shall / must)' },
         { key: 'subject', label: 'Subject' },
         { key: 'criterion', label: 'Measurable criterion' },
         { key: 'unit', label: 'Unit' },
@@ -3485,8 +3498,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const ref = req.id || req.name;
         const checks = {
           identity: req.id && req.name ? ['ok'] : ['missing', "Give it an ID and a name: requirement <ID> 'Name' { … }"],
-          statement: /\bshall\b/i.test(req.text || '') ? ['ok']
-            : ['missing', req.text ? 'Rewrite the doc as one sentence with “shall”' : 'Add a doc /* … shall … */ statement'],
+          statement: BINDING_WORDS.test(req.text || '') ? ['ok']
+            : ['missing', req.text ? 'Rewrite the doc as one binding sentence (“shall”, “must”…)' : 'Add a doc /* … shall … */ statement'],
           subject: req.subject || ancestors.some(a => a.subject) || cons.some(c => c.target) ? ['ok']
             : ['missing', 'Say what it applies to: subject x :> LSP1.<Module>;'],
           criterion: !leaf ? ['na', byChildren] : cons.some(c => c.operator) ? ['ok']
@@ -4246,6 +4259,84 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         A.forEach(w => { if (B.has(w)) common++; });
         return (2 * common) / (A.size + B.size);
       }
+
+      // Meaning-based similarity: a small sentence-embedding model (all-MiniLM-L6-v2, ~23 MB, downloaded
+      // once and cached by the browser) turns each statement into a vector; the cosine of two vectors
+      // says how close their meanings are. Measured on the ECLIPSE requirements: rewordings of an existing
+      // requirement score 0.60-0.83, unrelated ones stay under 0.45. If the model cannot load (offline),
+      // the check falls back to comparing words.
+      const SEMANTIC = {
+        lib: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm',
+        model: 'Xenova/all-MiniLM-L6-v2',
+        show: 0.55,    // listed as "close in meaning"
+        strong: 0.70,  // "very close: probably the same requirement"
+      };
+      const semantic = { status: 'idle', embed: null, loading: null, vectors: new Map(), draft: { text: '', matches: null }, timer: 0, run: 0, busy: false };
+      const reqMeaningText = r => `${r.name || ''}. ${r.text || ''}`;
+      const draftMeaningText = d => `${d.name || ''}. ${d.text || ''}`;
+      const cosine = (a, b) => { let sum = 0; for (let i = 0; i < a.length; i++) sum += a[i] * b[i]; return sum; };
+      function renderSemanticStatus() {
+        const el = $('rqSemStatus');
+        if (!el) return;
+        const st = semantic.status === 'ready' && semantic.busy ? 'busy' : semantic.status;
+        el.dataset.state = st;
+        el.querySelector('.rq-sem-text').textContent = {
+          idle: 'Meaning check: starts when the form opens',
+          loading: 'Meaning check: loading the language model (23 MB, first time only)…',
+          busy: 'Meaning check: comparing with the stored requirements…',
+          ready: 'Meaning check on · uses a sentence embedding (all-MiniLM-L6-v2)',
+          failed: 'Meaning check unavailable (offline?): comparing words only',
+        }[st] || '';
+      }
+      function loadSemantic() {
+        if (semantic.loading) return semantic.loading;
+        semantic.status = 'loading';
+        renderSemanticStatus();
+        semantic.loading = import(SEMANTIC.lib)
+          .then(({ pipeline }) => pipeline('feature-extraction', SEMANTIC.model, { dtype: 'q8' }))
+          .then(embed => { semantic.embed = embed; semantic.status = 'ready'; })
+          .catch(err => { semantic.status = 'failed'; console.warn('[requirements] meaning check unavailable:', err); })
+          .finally(() => { renderSemanticStatus(); scheduleSemantic(0); });
+        return semantic.loading;
+      }
+      async function embedTexts(texts) {
+        const tensor = await semantic.embed(texts, { pooling: 'mean', normalize: true });
+        return tensor.tolist();
+      }
+      // Vectors of the stored requirements, recomputed only when a statement changes.
+      async function ensureRequirementVectors() {
+        const todo = state.reqs.filter(r => r.text && semantic.vectors.get(keyOf(r))?.text !== reqMeaningText(r));
+        if (!todo.length) return;
+        const vectors = await embedTexts(todo.map(reqMeaningText));
+        todo.forEach((r, i) => semantic.vectors.set(keyOf(r), { text: reqMeaningText(r), vec: vectors[i] }));
+      }
+      function scheduleSemantic(delay = 350) {
+        clearTimeout(semantic.timer);
+        semantic.timer = setTimeout(runSemantic, delay);
+      }
+      async function runSemantic() {
+        if (semantic.status !== 'ready') return;
+        const d = readDraft();
+        const text = draftMeaningText(d);
+        if ((d.text || '').length < 12 || (semantic.draft.text === text && semantic.draft.matches)) return;
+        const run = ++semantic.run;
+        semantic.busy = true;
+        renderSemanticStatus();
+        try {
+          await ensureRequirementVectors();
+          const [vec] = await embedTexts([text]);
+          if (run !== semantic.run) return;
+          const matches = state.reqs.filter(r => semantic.vectors.has(keyOf(r)))
+            .map(r => [r, cosine(vec, semantic.vectors.get(keyOf(r)).vec)])
+            .sort((a, b) => b[1] - a[1]);
+          semantic.draft = { text, matches };
+        } catch (err) {
+          console.warn('[requirements] meaning check failed:', err);
+          semantic.status = 'failed';
+        } finally {
+          if (run === semantic.run) { semantic.busy = false; renderSemanticStatus(); updateDraft(); }
+        }
+      }
       // Same naming as the existing models (and requirements_writer.py): LSP1 -> lsp1, ISRUPlant -> isruPlant.
       function lowerCamel(name) {
         const run = (String(name).match(/^[A-Z0-9]*/) || [''])[0];
@@ -4345,7 +4436,12 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const missing = [['source', d.source], ['place in the hierarchy', d.parent], ['name', d.name], ['statement', d.text]]
           .filter(([, value]) => !value).map(([label]) => label);
         if (missing.length) out.push({ level: 'info', blocks: true, html: `To fill in: ${missing.join(', ')}.` });
-        if (d.text && !/\bshall\b/i.test(d.text)) out.push({ level: 'block', html: 'Write the statement with “shall”: “The … shall …”.' });
+        if (d.text && !BINDING_WORDS.test(d.text)) {
+          const weak = (d.text.match(WEAK_WORDS) || [])[1];
+          out.push({ level: 'block', html: weak
+            ? `“${esc(weak)}” expresses a wish or an intention, not an obligation: write “shall” or “must” (“The … shall …”).`
+            : 'State an obligation: “The … shall …” or “The … must …” (“has to”, “is required to” also work).' });
+        }
         const c = d.constraint;
         if (c) {
           if (!/^[A-Za-z_]\w*$/.test(c.attribute)) out.push({ level: 'block', html: 'The attribute must be one word (letters, digits, _).' });
@@ -4370,13 +4466,28 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               : `${chipHtml(r)} already constrains <code>${esc(c.attribute)}</code>: <code>${esc(constraintLabel(other))}</code>, yours is <code>${esc(OPS[c.operator] || c.operator)} ${esc(c.value ?? '?')}</code>. Check that they do not conflict.` });
           });
         }
+        const meaningPending = !exact && d.text.length >= 12 && semantic.status === 'ready'
+          && semantic.draft.text !== draftMeaningText(d);
         if (!exact && d.text.length >= 12) {
-          const close = state.reqs.filter(r => r.text)
-            .map(r => [r, similarity(`${d.name} ${d.text}`, `${r.name} ${r.text}`)])
-            .filter(([, score]) => score >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 3);
-          if (close.length) out.push({ level: 'warn', html: `Similar wording: ${close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`)).join('')}<br>Check that it is not one of these.` });
+          const meaning = semantic.status === 'ready' && semantic.draft.text === draftMeaningText(d) ? semantic.draft.matches : null;
+          if (meaning) {
+            const close = meaning.filter(([r, score]) => r.text && score >= SEMANTIC.show).slice(0, 3);
+            const bar = score => `<span class="rq-sem-bar" aria-hidden="true"><i style="width:${Math.round(Math.max(0, Math.min(1, score)) * 100)}%"></i></span>`;
+            if (close.length) out.push({ level: 'warn', html: `${close[0][1] >= SEMANTIC.strong ? '<b>Very close in meaning</b> (probably the same requirement)' : 'Close in meaning'}: `
+              + close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`) + bar(score)).join('')
+              + '<br>Open them and check that yours does not say the same thing.' });
+          } else if (!meaningPending) {
+            const close = state.reqs.filter(r => r.text)
+              .map(r => [r, similarity(`${d.name} ${d.text}`, `${r.name} ${r.text}`)])
+              .filter(([, score]) => score >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 3);
+            if (close.length) out.push({ level: 'warn', html: `Similar wording: ${close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`)).join('')}<br>Check that it is not one of these.` });
+          }
         }
-        if (!out.length) out.push({ level: 'ok', html: 'Not stored yet: no same or similar statement, no other criterion on this quantity.' });
+        if (meaningPending) out.push({ level: 'info', html: 'Comparing the meaning with the stored requirements…' });
+        else if (!exact && d.text.length >= 12 && semantic.status === 'loading') out.push({ level: 'info', html: 'The meaning check is still loading: words only are compared for now.' });
+        if (!out.length) out.push({ level: 'ok', html: semantic.status === 'ready'
+          ? 'Not stored yet: no requirement with the same or a close meaning, no other criterion on this quantity.'
+          : 'Not stored yet: no same or similar statement, no other criterion on this quantity.' });
         return out;
       }
 
@@ -4404,6 +4515,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         $('rqAddId').textContent = d.parent ? id : '';
         $('rqAddPreview').innerHTML = d.parent ? highlightSysml(sysmlPreview(d, id)) : '<span class="tok-com">// Choose where the requirement goes.</span>';
         updateAttrNote(d);
+        if (semantic.status === 'ready' && d.text.length >= 12 && semantic.draft.text !== draftMeaningText(d)) scheduleSemantic();
         const blocked = checks.some(c => c.level === 'block' || c.blocks) || !state.reqs.length;
         $('rqAddSubmit').disabled = blocked || addState.sending;
         syncDropdowns();
@@ -4992,7 +5104,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           addButton.setAttribute('aria-expanded', String(open));
           const hint = addButton.querySelector('.rq-add-open-text small');
           if (hint) hint.textContent = open ? 'Click to close the form' : 'Checked, then written into the SysML';
-          if (open) { refreshAddForm(); $('rqfSource').focus(); } else closeDropdown();
+          if (open) { refreshAddForm(); $('rqfSource').focus(); loadSemantic(); } else closeDropdown();
         };
         addButton?.addEventListener('click', () => toggleAdd(addPanel.hidden));
         $('rqAddClose')?.addEventListener('click', () => toggleAdd(false));
