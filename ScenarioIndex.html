@@ -2569,7 +2569,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       <div class="section-head">
         <div>
         <div class="section-title">1. Build Requirements</div>
-        <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Pick a view to read them as a list, a requirement diagram, a traceability map to the modules, a traceability matrix or a radial overview.</div>
+        <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Pick a view to read them as a list, a foldable requirement diagram or a traceability map to the modules.</div>
         </div>
         <div class="rq-head-actions">
           <button type="button" class="rq-add-open" id="rqAddOpen" aria-expanded="false" aria-controls="rqAdd">
@@ -2673,10 +2673,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="4" rx="1"/><rect x="2" y="13.5" width="6" height="4" rx="1"/><rect x="12" y="13.5" width="6" height="4" rx="1"/><path d="M10 6.5v3.5M5 13.5V10h10v3.5"/></svg>Requirement diagram</button>
         <button type="button" class="rq-view-btn" role="tab" data-view="trace">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h4M3 10h4M3 15.5h4M13 7h4M13 13h4"/><path d="M7 4.5C10 4.5 10 7 13 7M7 10c3 0 3-3 6-3M7 15.5c3 0 3-2.5 6-2.5"/></svg>Traceability</button>
-        <button type="button" class="rq-view-btn" role="tab" data-view="matrix">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="2"/><path d="M2.5 7.5h15M7.5 2.5v15M12.5 7.5v10M2.5 12.5h15"/></svg>Matrix</button>
-        <button type="button" class="rq-view-btn" role="tab" data-view="radial">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v4M15.3 4.7l-2.8 2.8M17.5 10h-4"/></svg>Radial</button>
       </div>
 
       <div class="rq-toolbar">
@@ -3039,62 +3035,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqt-link.is-dim { opacity: .08; }
       #MBSE .rqt-foot { grid-column: 1 / -1; margin-top: 14px; font-size: 10px; color: var(--text3); }
 
-      /* ---------- View: traceability matrix ---------- */
-      #MBSE .rqm-wrap { overflow: auto; max-height: 760px; border-radius: 10px; }
-      #MBSE .rqm { border-collapse: separate; border-spacing: 0; font-size: 11px; color: var(--text2); min-width: 100%; }
-      #MBSE .rqm th, #MBSE .rqm td { border-bottom: 1px solid rgba(255,255,255,0.05); }
-      #MBSE .rqm thead th {
-        position: sticky; top: 0; z-index: 2; background: #0e1626; vertical-align: bottom; padding: 8px 4px;
-        font-weight: 600; color: var(--text3); border-bottom: 1px solid var(--border2);
-      }
-      #MBSE .rqm thead th.rqm-corner { left: 0; z-index: 3; text-align: left; padding-left: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
-      #MBSE .rqm-colhead { width: 38px; min-width: 38px; }
-      #MBSE .rqm-colhead span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; display: inline-block; font-size: 11px; text-transform: none; letter-spacing: 0; color: #b9f5d8; padding: 2px 0; }
-      #MBSE .rqm-colhead.is-system span { color: #ffd166; }
-      #MBSE .rqm-colhead.is-on span, #MBSE .rqm-colhead.is-on { color: #fff; background: rgba(126,224,177,0.12); }
-      #MBSE .rqm tbody th {
-        position: sticky; left: 0; z-index: 1; background: #0c1322; text-align: left; font-weight: 400; padding: 0;
-        max-width: 360px;
-      }
-      #MBSE .rqm-rowbtn {
-        display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; align-items: center; gap: 8px; width: 100%;
-        padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-      }
-      #MBSE .rqm-rowbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
-      #MBSE .rqm-rowbtn .rq-name { font-size: 11px; max-width: 250px; }
-      #MBSE .rqm-group th { position: sticky; left: 0; padding: 10px 10px 4px; background: #0c1322; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--lvl); text-align: left; }
-      #MBSE .rqm-group td { background: #0c1322; }
-      #MBSE .rqm-cell { text-align: center; padding: 0; height: 30px; cursor: default; }
-      #MBSE .rqm-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #7ee0b1; box-shadow: 0 0 0 3px rgba(126,224,177,0.15); }
-      #MBSE .rqm-cell.is-system .rqm-dot { background: #ffd166; box-shadow: 0 0 0 3px rgba(255,209,102,0.15); }
-      #MBSE .rqm tr.is-on > *, #MBSE .rqm td.is-col { background-color: rgba(0,212,255,0.06); }
-      #MBSE .rqm tbody tr.is-on > th { background: #10233a; }
-      #MBSE .rqm-sum { text-align: center; font-family: var(--mono); color: var(--text3); padding: 0 8px; }
-      #MBSE .rqm-sum.is-warn { color: var(--warn); }
-      #MBSE .rqm tfoot td, #MBSE .rqm tfoot th {
-        position: sticky; bottom: 0; background: #0e1626; border-top: 1px solid var(--border2); padding: 8px 4px;
-        text-align: center; font-family: var(--mono); color: var(--text3);
-      }
-      #MBSE .rqm tfoot th { left: 0; z-index: 3; text-align: left; padding-left: 10px; font-family: inherit; font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
-      #MBSE .rqm tfoot td.is-warn { color: var(--warn); }
-      #MBSE .rqm tr.is-dim { opacity: .25; }
-      #MBSE .rqm tr.is-sel > th { box-shadow: inset 3px 0 0 var(--lvl); }
-
-      /* ---------- View: radial ---------- */
-      #MBSE .rqr { display: grid; place-items: center; }
-      #MBSE .rqr svg { width: min(100%, 720px); height: auto; overflow: visible; }
-      #MBSE .rqr-arc { stroke: #0b1220; stroke-width: 1.5; cursor: pointer; transition: opacity .12s, filter .12s; }
-      #MBSE .rqr-arc:hover, #MBSE .rqr-arc:focus-visible { outline: none; filter: brightness(1.35); }
-      #MBSE .rqr-arc.is-sel { stroke: #fff; stroke-width: 2; }
-      #MBSE .rqr-arc.is-hit { stroke: var(--accent); stroke-width: 2.5; }
-      #MBSE .rqr-arc.is-dim, #MBSE .rqr-label.is-dim { opacity: .15; }
-      #MBSE .rqr-label { pointer-events: none; font-family: var(--sans); fill: #07101d; font-weight: 700; }
-      #MBSE .rqr-label.is-light { fill: var(--text2); font-weight: 600; }
-      #MBSE .rqr-label.is-mono { font-family: var(--mono); font-weight: 600; }
-      #MBSE .rqr-center-top { font: 700 30px var(--mono); fill: var(--text2); }
-      #MBSE .rqr-center-sub { font: 600 10px var(--sans); fill: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
-      #MBSE .rqr-flag circle { fill: var(--warn); }
-      #MBSE .rqr-flag text { font: 800 8px var(--mono); fill: #1a1205; }
 
       /* ---------- Add a requirement ---------- */
       #MBSE .rq-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -3362,8 +3302,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqd-tail { display: inline-flex; align-items: center; gap: 6px; }
       #MBSE .rqd-score { color: var(--text3); font-weight: 600; }
       #MBSE .rqd-score b { color: var(--text2); }
-      #MBSE .rqm-score { white-space: nowrap; }
-      #MBSE .rqm-score b { color: var(--text2); }
 
       @media (max-width: 1100px) {
         #MBSE .rq-stage { grid-template-columns: minmax(0,1fr); }
@@ -3380,13 +3318,13 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       }
     </style>
     <script>
-    // Requirements (section 1): a list view plus four schematic views (requirement diagram,
-    // traceability to modules, traceability matrix, radial). All of them read the
+    // Requirements (section 1): a list view plus two schematic views (foldable requirement diagram,
+    // traceability to modules). All of them read the
     // "requirements" list that the SysML parser (S24/sysml/parser.py) writes into
     // clean_database/json/<scenario>/<scenario>.json, and the scenario's parts for the modules.
     (function () {
       const REFERENCE_SCENARIO = 'ECLIPSE_Project';
-      const VIEWS = ['list', 'diagram', 'trace', 'matrix', 'radial'];
+      const VIEWS = ['list', 'diagram', 'trace'];
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const state = {
         reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0,
@@ -3921,158 +3859,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         root.querySelectorAll('.rqt-link').forEach(el => el.classList.toggle('is-on', on.has(el.dataset.key) && mods.has(el.dataset.module)));
       }
 
-      // ---------- view 3: traceability matrix ----------
-      function renderMatrix(host, vis) {
-        const mods = traceModules();
-        const head = `<thead><tr><th class="rqm-corner">Requirement</th>${mods.map((m, i) =>
-          `<th class="rqm-colhead${m === state.system ? ' is-system' : ''}" data-col="${i}" data-module="${esc(m)}"><span>${esc(m)}</span></th>`).join('')}<th class="rqm-sum">Σ</th><th class="rqm-sum" title="Completeness: criteria met">Score</th></tr></thead>`;
-        const rowHtml = req => {
-          const level = levelOf(req);
-          const parts = partsOf(req);
-          const cls = [`lvl-${level}`];
-          if (vis.dim(req)) cls.push('is-dim');
-          if (state.selected === keyOf(req)) cls.push('is-sel');
-          return `<tr class="${cls.join(' ')}" data-key="${esc(keyOf(req))}">
-            <th scope="row"><button type="button" class="rqm-rowbtn" data-key="${esc(keyOf(req))}">
-              <span class="rq-level">L${level}</span><span class="rq-id">${esc(req.id || '')}</span>
-              <span class="rq-name">${esc(req.name)}</span>${needsAttention(req) ? '<span class="rq-flag">!</span>' : '<span></span>'}
-            </button></th>
-            ${mods.map((m, i) => {
-              const link = (req.satisfied_by || []).find(s => s.part === m);
-              return `<td class="rqm-cell${m === state.system ? ' is-system' : ''}" data-col="${i}" data-key="${esc(keyOf(req))}" data-module="${esc(m)}"${link ? ` data-test="${esc(link.test)}"` : ''}>${link ? '<i class="rqm-dot" aria-label="satisfies"></i>' : ''}</td>`;
-            }).join('')}
-            <td class="rqm-sum${parts.length ? '' : ' is-warn'}">${parts.length || '—'}</td>
-            <td class="rqm-sum rqm-score" title="Completeness"><b>${scoreOf(req).met}</b>/${scoreOf(req).total}</td>
-          </tr>`;
-        };
-        const body = [];
-        packages().forEach(pkg => {
-          const top = state.reqs.filter(r => r.package === pkg && !r.parent);
-          const level = levelOf(top[0]);
-          if (top.every(isLeaf)) {
-            body.push(`<tr class="rqm-group lvl-${level}"><th colspan="${mods.length + 3}">${esc(packageTitle(pkg))}</th></tr>`);
-            top.forEach(r => body.push(rowHtml(r)));
-          } else {
-            top.forEach(parent => {
-              body.push(`<tr class="rqm-group lvl-2${vis.dim(parent) ? ' is-dim' : ''}"><th colspan="${mods.length + 3}">${esc(parent.id || '')} · ${esc(parent.name)}</th></tr>`);
-              childrenOf(parent).forEach(r => body.push(rowHtml(r)));
-            });
-          }
-        });
-        const totals = mods.map((m, i) => {
-          const n = leaves().filter(r => partsOf(r).includes(m)).length;
-          return `<td data-col="${i}" class="${n ? '' : 'is-warn'}">${n}</td>`;
-        }).join('');
-        const linkedTotal = leaves().filter(isLinked).length;
-        host.innerHTML = `<div class="rqm-wrap"><table class="rqm">${head}<tbody>${body.join('')}</tbody>
-          <tfoot><tr><th>Requirements per module</th>${totals}<td>${linkedTotal}/${leaves().length}</td><td title="Average completeness of these requirements">${averageCompleteness(leaves())} %</td></tr></tfoot></table></div>`;
-      }
-
-      function focusMatrix(cell) {
-        const table = $('rqSchema')?.querySelector('.rqm');
-        if (!table) return;
-        table.querySelectorAll('.is-on, .is-col').forEach(el => el.classList.remove('is-on', 'is-col'));
-        if (!cell) return;
-        cell.closest('tr')?.classList.add('is-on');
-        const col = cell.dataset.col;
-        if (col !== undefined) {
-          table.querySelectorAll(`[data-col="${col}"]`).forEach(el => el.classList.add(el.tagName === 'TH' ? 'is-on' : 'is-col'));
-        }
-      }
-
-      // ---------- view 4: radial ----------
-      function renderRadial(host, vis) {
-        const SIZE = 720, C = SIZE / 2;
-        const RINGS = [[78, 120], [122, 226], [228, 316]];
-        const PAD = 0.004;
-        const weight = req => isLeaf(req) ? 1 : childrenOf(req).reduce((s, c) => s + weight(c), 0);
-        const pkgs = packages().map(pkg => ({ pkg, top: state.reqs.filter(r => r.package === pkg && !r.parent) }));
-        const total = pkgs.reduce((s, p) => s + p.top.reduce((t, r) => t + weight(r), 0), 0) || 1;
-        const polar = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)];
-        const arc = (r0, r1, a0, a1) => {
-          const large = a1 - a0 > Math.PI ? 1 : 0;
-          const [x0, y0] = polar(r1, a0), [x1, y1] = polar(r1, a1), [x2, y2] = polar(r0, a1), [x3, y3] = polar(r0, a0);
-          return `M${x0},${y0} A${r1},${r1} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${large} 0 ${x3},${y3} Z`;
-        };
-        const arcs = [], labels = [], flags = [];
-        const fillFor = (level, depth) => {
-          const rgb = { 1: '255,209,102', 2: '76,201,240', 3: '169,184,212' }[level];
-          return `rgba(${rgb},${depth === 0 ? 0.32 : depth === 1 ? 0.72 : 0.58})`;
-        };
-        // Text running along the radius, flipped on the left half so it never reads upside down.
-        const radialLabel = (text, r0, r1, a0, a1, cls, size) => {
-          const span = (a1 - a0) * ((r0 + r1) / 2);
-          if (span < size * 1.3) return;
-          const mid = (a0 + a1) / 2, deg = mid * 180 / Math.PI;
-          const [x, y] = polar((r0 + r1) / 2, mid);
-          const flip = deg > 180;
-          const room = Math.floor((r1 - r0 - 12) / (size * 0.58));
-          const cut = t => t.length > room ? `${t.slice(0, Math.max(3, room - 1))}…` : t;
-          let lines = [text];
-          if (text.length > room && span >= size * 2.7 && text.includes(' ')) {
-            // Two lines, split at the space closest to the middle.
-            const spaces = [...text.matchAll(/ /g)].map(m => m.index);
-            const at = spaces.reduce((best, i) => Math.abs(i - text.length / 2) < Math.abs(best - text.length / 2) ? i : best, spaces[0]);
-            lines = [text.slice(0, at), text.slice(at + 1)];
-          }
-          lines = lines.map(cut);
-          const tspans = lines.length === 1 ? esc(lines[0])
-            : `<tspan x="${x}" dy="-0.6em">${esc(lines[0])}</tspan><tspan x="${x}" dy="1.2em">${esc(lines[1])}</tspan>`;
-          labels.push(`<text class="rqr-label ${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" transform="rotate(${deg - 90 + (flip ? 180 : 0)} ${x} ${y})">${tspans}</text>`);
-        };
-        const tangentLabel = (text, r0, r1, a0, a1, cls, size) => {
-          const mid = (a0 + a1) / 2, deg = mid * 180 / Math.PI;
-          const [x, y] = polar((r0 + r1) / 2, mid);
-          const flip = deg > 90 && deg < 270;
-          labels.push(`<text class="rqr-label ${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" transform="rotate(${deg + (flip ? 180 : 0)} ${x} ${y})">${esc(text)}</text>`);
-        };
-        const addArc = (req, depth, a0, a1) => {
-          const [r0, r1] = RINGS[depth];
-          const level = levelOf(req);
-          const key = keyOf(req);
-          const cls = ['rqr-arc'];
-          if (vis.dim(req)) cls.push('is-dim');
-          if (vis.hits.has(key)) cls.push('is-hit');
-          if (state.selected === key) cls.push('is-sel');
-          arcs.push(`<path class="${cls.join(' ')}" data-key="${esc(key)}" tabindex="0" role="button" aria-label="${esc(`${req.id || ''} ${req.name}`)}" fill="${fillFor(level, depth)}" d="${arc(r0, r1, a0 + PAD, a1 - PAD)}"/>`);
-          if (depth === 1) radialLabel(req.name, r0, r1, a0, a1, '', 11);
-          if (depth === 2) radialLabel(req.id || req.name, r0, r1, a0, a1, 'is-mono', 10);
-          if (needsAttention(req)) {
-            const [fx, fy] = polar(r1 + 13, (a0 + a1) / 2);
-            flags.push(`<g class="rqr-flag${vis.dim(req) ? ' is-dim' : ''}" aria-hidden="true"><circle cx="${fx}" cy="${fy}" r="7"/><text x="${fx}" y="${fy}" text-anchor="middle" dominant-baseline="central">!</text></g>`);
-          }
-          const kids = childrenOf(req);
-          let a = a0;
-          kids.forEach(kid => { const span = (a1 - a0) * weight(kid) / weight(req); addArc(kid, depth + 1, a, a + span); a += span; });
-        };
-        let angle = 0;
-        pkgs.forEach(({ pkg, top }) => {
-          const w = top.reduce((s, r) => s + weight(r), 0);
-          const a0 = angle, a1 = angle + 2 * Math.PI * w / total;
-          const level = levelOf(top[0]);
-          const [r0, r1] = RINGS[0];
-          arcs.push(`<path class="rqr-arc" fill="${fillFor(level, 0)}" d="${arc(r0, r1, a0 + PAD, a1 - PAD)}" style="cursor:default"/>`);
-          tangentLabel(packageTitle(pkg).replace(/ requirements$/i, ''), r0, r1, a0, a1, 'is-light', 11);
-          let a = a0;
-          top.forEach(req => { const span = (a1 - a0) * weight(req) / w; addArc(req, 1, a, a + span); a += span; });
-          angle = a1;
-        });
-        host.innerHTML = `<div class="rqr"><svg viewBox="-30 -30 ${SIZE + 60} ${SIZE + 60}" role="img" aria-label="Radial view of the requirements">
-          ${arcs.join('')}${labels.join('')}${flags.join('')}
-          <text class="rqr-center-top" id="rqRadialTop" x="${C}" y="${C - 6}" text-anchor="middle">${state.reqs.length}</text>
-          <text class="rqr-center-sub" id="rqRadialSub" x="${C}" y="${C + 18}" text-anchor="middle">requirements</text>
-        </svg></div>`;
-      }
-
-      function setRadialCenter(req) {
-        const top = $('rqRadialTop'), sub = $('rqRadialSub');
-        if (!top || !sub) return;
-        top.textContent = req ? (req.id || '') : String(state.reqs.length);
-        top.style.fontSize = req ? '20px' : '';
-        const name = req ? req.name : 'requirements';
-        sub.textContent = name.length > 24 ? `${name.slice(0, 23)}…` : name;
-      }
-
       // ---------- stage, detail panel, tooltip ----------
       function renderSchema() {
         const host = $('rqSchema');
@@ -4084,8 +3870,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const vis = computeVisibility();
         if (state.view === 'diagram') renderDiagram(host, vis);
         if (state.view === 'trace') renderTrace(host, vis);
-        if (state.view === 'matrix') renderMatrix(host, vis);
-        if (state.view === 'radial') renderRadial(host, vis);
       }
 
       function renderDetail() {
@@ -4120,7 +3904,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         host?.querySelectorAll('.is-sel').forEach(el => el.classList.remove('is-sel'));
         if (state.selected) {
           host?.querySelectorAll(`[data-key="${CSS.escape(state.selected)}"]`).forEach(el => {
-            if (el.matches('.rqd-box, .rqt-req, .rqr-arc, tr')) el.classList.add('is-sel');
+            if (el.matches('.rqd-box, .rqt-req')) el.classList.add('is-sel');
           });
         }
       }
@@ -5113,29 +4897,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           const toggle = event.target.closest('[data-toggle]');
           if (toggle) { toggleDiagram(toggle.dataset.toggle); return; }
           const target = event.target.closest('[data-key]');
-          if (target && !target.matches('td')) select(target.dataset.key);
-          else if (target?.matches('td') && target.querySelector('.rqm-dot')) select(target.dataset.key);
-        });
-        schema.addEventListener('keydown', event => {
-          if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.rqr-arc[data-key]')) {
-            event.preventDefault();
-            select(event.target.dataset.key);
-          }
+          if (target) select(target.dataset.key);
         });
         schema.addEventListener('mouseover', event => {
-          const modEl = event.target.closest('[data-module]:not(td):not(path)');
+          const modEl = event.target.closest('[data-module]:not(path)');
           const keyEl = event.target.closest('[data-key]');
-          if (state.view === 'matrix') {
-            const cell = event.target.closest('td, th');
-            focusMatrix(cell && cell.closest('.rqm') ? cell : null);
-            if (cell?.matches('.rqm-cell')) {
-              const req = state.byKey.get(cell.dataset.key);
-              return showTip(cell.dataset.test
-                ? `<b>${esc(req?.id || '')}</b> is satisfied by <b>${esc(cell.dataset.module)}</b><br><code>satisfy requirement ${esc(cell.dataset.test)}</code>`
-                : `<span class="rq-muted">${esc(req?.id || '')} — ${esc(cell.dataset.module)}: no link</span>`, event);
-            }
-            if (cell?.matches('.rqm-colhead')) return showTip(moduleTipHtml(cell.dataset.module), event);
-          }
           if (modEl) {
             if (state.view === 'trace') focusTrace(null, modEl.dataset.module);
             return showTip(moduleTipHtml(modEl.dataset.module), event);
@@ -5144,7 +4910,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             const req = state.byKey.get(keyEl.dataset.key);
             if (!req) return;
             if (state.view === 'trace') focusTrace(keyOf(req), null);
-            if (state.view === 'radial') setRadialCenter(req);
             return showTip(tipHtml(req), event);
           }
           hideTip();
@@ -5153,8 +4918,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         schema.addEventListener('mouseleave', () => {
           hideTip();
           if (state.view === 'trace') focusTrace(null, null);
-          if (state.view === 'matrix') focusMatrix(null);
-          if (state.view === 'radial') setRadialCenter(null);
         });
         schema.addEventListener('mouseout', event => {
           if (!event.relatedTarget || !schema.contains(event.relatedTarget)) return;
@@ -5163,7 +4926,6 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           if (leftEl && !enteredEl) {
             hideTip();
             if (state.view === 'trace') focusTrace(null, null);
-            if (state.view === 'radial') setRadialCenter(null);
           }
         });
         $('rqDetail').addEventListener('click', event => {
