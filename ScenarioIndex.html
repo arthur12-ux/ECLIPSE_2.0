@@ -2916,6 +2916,37 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
 
       /* ---------- View: requirement diagram (SysML-like) ---------- */
       #MBSE .rqd { display: grid; gap: 26px; overflow-x: auto; padding-bottom: 6px; }
+      /* foldable requirement tree (left to right) */
+      #MBSE .rqx-wrap { overflow-x: auto; padding: 4px 4px 8px; }
+      #MBSE .rqx, #MBSE .rqx-kids { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+      #MBSE .rqx { gap: 14px; }
+      #MBSE .rqx-kids { position: relative; margin-left: 34px; }
+      #MBSE .rqx li { position: relative; display: flex; align-items: center; min-width: max-content; --line: rgba(var(--lvl-rgb),0.45); }
+      #MBSE .rqx-kids > li { padding: 5px 0 5px 22px; }
+      #MBSE .rqx-kids > li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+      #MBSE .rqx-kids > li:first-child::before { top: 50%; }
+      #MBSE .rqx-kids > li:last-child::before { bottom: 50%; }
+      #MBSE .rqx-kids > li:only-child::before { display: none; }
+      #MBSE .rqx-kids > li::after { content: ''; position: absolute; left: 0; top: 50%; width: 22px; border-top: 1px solid var(--line); }
+      #MBSE .rqx-kids::before { content: ''; position: absolute; left: -34px; top: 50%; width: 34px; border-top: 1px solid rgba(255,255,255,0.18); }
+      #MBSE .rqx-node { position: relative; display: flex; align-items: center; flex: none; }
+      #MBSE .rqx-node .rqd-box { width: 230px; }
+      #MBSE .rqx li.lvl-3 > .rqx-node .rqd-box { width: 250px; }
+      #MBSE .rqx-pkg {
+        display: grid; gap: 2px; width: 190px; padding: 10px 12px; border-radius: 10px;
+        font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--lvl);
+        border: 1px solid rgba(var(--lvl-rgb),0.45); background: rgba(var(--lvl-rgb),0.08);
+      }
+      #MBSE .rqx-pkg small { font-size: 10px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text3); }
+      #MBSE .rqx-pkg-level { width: fit-content; padding: 1px 6px; border-radius: 5px; font: 800 9px/1.4 var(--mono); color: #10151f; background: var(--lvl); }
+      #MBSE .rqx-toggle {
+        position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; margin-left: -10px; padding: 3px 8px 3px 5px;
+        border-radius: 999px; cursor: pointer; font: 700 10px/1 var(--mono); color: var(--text2);
+        background: #0d1626; border: 1px solid rgba(var(--lvl-rgb),0.55); transition: background .12s, border-color .12s, color .12s;
+      }
+      #MBSE .rqx-toggle:hover, #MBSE .rqx-toggle:focus-visible { outline: none; color: #fff; border-color: var(--lvl); background: rgba(var(--lvl-rgb),0.18); }
+      #MBSE .rqx-sign { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; font-size: 12px; line-height: 1; color: #10151f; background: var(--lvl); }
+      #MBSE .rqx-toggle[aria-expanded="true"] { border-color: var(--lvl); }
       #MBSE .rqd-block { min-width: min-content; --line: rgba(var(--lvl-rgb),0.45); }
       #MBSE .rqd-root {
         position: relative; width: fit-content; margin: 0 auto 20px; padding: 7px 14px; border-radius: 9px;
@@ -3361,6 +3392,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0,
         modules: [], system: null, view: 'list', selected: null, traceFocus: null, scores: new Map(),
         sourceFilter: '', partAttrs: new Map(), newKey: null,
+        diagramOpen: new Set(['@pkg:all']), // diagram nodes unfolded ('@pkg:<package>' for a package)
       };
       try { const saved = localStorage.getItem('rqView'); if (VIEWS.includes(saved)) state.view = saved; } catch (e) { /* private mode */ }
       const OPS = { '>=': '≥', '<=': '≤', '==': '=', '!=': '≠', '>': '>', '<': '<' };
@@ -3705,27 +3737,58 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         </button>`;
       }
 
-      // Mission requirements top-down; subsystems stacked, each followed by its detailed requirements.
+      // Requirement tree, left to right: package (L1 mission / L2 subsystems) → requirement → detailed
+      // requirements. Every node with children folds and unfolds; a search unfolds the branches of its hits.
+      const pkgKey = pkg => `@pkg:${pkg}`;
+      function diagramExpandable() {
+        const keys = packages().map(pkgKey);
+        state.reqs.forEach(r => { if (!isLeaf(r)) keys.push(keyOf(r)); });
+        return keys;
+      }
+      function diagramIsOpen(key, forced) {
+        if (forced.has(key)) return true;
+        if (state.diagramOpen.has('@pkg:all') && key.startsWith('@pkg:')) return true;
+        return state.diagramOpen.has(key);
+      }
+      function toggleHtml(key, open, count, label) {
+        return `<button type="button" class="rqx-toggle" data-toggle="${esc(key)}" aria-expanded="${open}"
+          title="${open ? 'Fold' : 'Unfold'} ${esc(label)}"><span class="rqx-sign" aria-hidden="true">${open ? '−' : '+'}</span>${count}</button>`;
+      }
       function renderDiagram(host, vis) {
-        host.innerHTML = `<div class="rqd">${packages().map(pkg => {
+        // While searching, the branches holding a hit are unfolded.
+        const forced = new Set();
+        vis.hits.forEach(key => {
+          let r = state.byKey.get(key);
+          if (r) forced.add(pkgKey(r.package));
+          while (r && r.parent) { forced.add(r.parent); r = state.byKey.get(r.parent); }
+        });
+        const nodeHtml = req => {
+          const key = keyOf(req);
+          const kids = childrenOf(req);
+          const open = kids.length && diagramIsOpen(key, forced);
+          return `<li class="lvl-${levelOf(req)}${kids.length ? ' has-kids' : ''}${open ? ' is-open' : ''}">
+            <div class="rqx-node">${diagramBoxHtml(req, vis, {compact: true})}${kids.length ? toggleHtml(key, !!open, kids.length, req.id || req.name) : ''}</div>
+            ${open ? `<ul class="rqx-kids">${kids.map(nodeHtml).join('')}</ul>` : ''}
+          </li>`;
+        };
+        host.innerHTML = `<div class="rqx-wrap"><ul class="rqx">${packages().map(pkg => {
           const top = state.reqs.filter(r => r.package === pkg && !r.parent);
           const level = levelOf(top[0]);
-          if (top.every(isLeaf)) {
-            return `<div class="rqd-block lvl-${level}">
-              <div class="rqd-root">${esc(packageTitle(pkg))} · L${level}</div>
-              <div class="rqd-row">${top.map(req => `<div class="rqd-item">${diagramBoxHtml(req, vis)}</div>`).join('')}</div>
-            </div>`;
-          }
-          return `<div class="rqd-block is-side lvl-${level}">
-            <div class="rqd-root">${esc(packageTitle(pkg))} · L${level}</div>
-            <div class="rqd-side">${top.map(parent => `
-              <div class="rqd-branch">
-                <div class="rqd-parent">${diagramBoxHtml(parent, vis, {compact: true})}</div>
-                <div class="rqd-leaves">${childrenOf(parent).map(kid => `<div class="rqd-leaf">${diagramBoxHtml(kid, vis, {compact: true})}</div>`).join('')}</div>
-              </div>`).join('')}
-            </div>
-          </div>`;
-        }).join('')}</div>`;
+          const open = diagramIsOpen(pkgKey(pkg), forced);
+          return `<li class="lvl-${level} has-kids${open ? ' is-open' : ''}">
+            <div class="rqx-node"><div class="rqx-pkg"><span class="rqx-pkg-level">L${level}</span>${esc(packageTitle(pkg))}<small>${top.length} requirement${top.length > 1 ? 's' : ''}</small></div>
+              ${toggleHtml(pkgKey(pkg), open, top.length, packageTitle(pkg))}</div>
+            ${open ? `<ul class="rqx-kids">${top.map(nodeHtml).join('')}</ul>` : ''}
+          </li>`;
+        }).join('')}</ul></div>`;
+      }
+      function toggleDiagram(key) {
+        if (state.diagramOpen.has('@pkg:all') && key.startsWith('@pkg:')) {
+          state.diagramOpen.delete('@pkg:all');
+          packages().forEach(pkg => state.diagramOpen.add(pkgKey(pkg)));
+        }
+        if (state.diagramOpen.has(key)) state.diagramOpen.delete(key); else state.diagramOpen.add(key);
+        renderSchema();
       }
 
       // ---------- view 2: traceability requirements ↔ modules ----------
@@ -5035,6 +5098,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         section.querySelectorAll('[data-expand]').forEach(btn => btn.addEventListener('click', () => {
           const open = btn.dataset.expand === 'open';
           section.querySelectorAll('.rq-node:not([hidden])').forEach(node => { node.open = open; });
+          state.diagramOpen = new Set(open ? diagramExpandable() : []);
+          if (state.view === 'diagram') renderSchema();
         }));
         section.querySelectorAll('.rq-view-btn').forEach(btn => btn.addEventListener('click', () => {
           state.view = btn.dataset.view;
@@ -5045,6 +5110,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         // Schematic views: one set of delegated handlers for hover, tooltip and selection.
         const schema = $('rqSchema');
         schema.addEventListener('click', event => {
+          const toggle = event.target.closest('[data-toggle]');
+          if (toggle) { toggleDiagram(toggle.dataset.toggle); return; }
           const target = event.target.closest('[data-key]');
           if (target && !target.matches('td')) select(target.dataset.key);
           else if (target?.matches('td') && target.querySelector('.rqm-dot')) select(target.dataset.key);
