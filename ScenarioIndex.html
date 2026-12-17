@@ -4361,6 +4361,21 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const p = state.byKey.get(parent);
         return p ? childrenOf(p) : [];
       }
+      // Similar statements are only looked for in the same branch of the tree: under the subsystem chosen
+      // (its level-2 requirement and all its detailed requirements), among the mission requirements, or among
+      // the subsystems when a new one is created. A LOX Rover requirement is never compared with Regolith Rover ones.
+      function comparisonScope(parent) {
+        if (parent === '@mission') return { reqs: state.reqs.filter(r => levelOf(r) === 1), label: 'the mission requirements' };
+        if (parent === '@subsystem') return { reqs: subsystemRoots(), label: 'the subsystems' };
+        const p = state.byKey.get(parent);
+        if (!p) return { reqs: [], label: '' };
+        let top = p;
+        while (top.parent && state.byKey.has(top.parent) && levelOf(state.byKey.get(top.parent)) >= 2) top = state.byKey.get(top.parent);
+        const reqs = [];
+        const walk = r => { reqs.push(r); childrenOf(r).forEach(walk); };
+        walk(top);
+        return { reqs, label: `${top.id || ''} ${top.name || ''}`.trim() };
+      }
       // IDs already given to requirements sent but not written yet count too.
       function predictedId(parent) {
         const ids = siblingsFor(parent).map(r => r.id || '')
@@ -4468,16 +4483,18 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         }
         const meaningPending = !exact && d.text.length >= 12 && semantic.status === 'ready'
           && semantic.draft.text !== draftMeaningText(d);
-        if (!exact && d.text.length >= 12) {
+        const scope = comparisonScope(d.parent);
+        const inScope = new Set(scope.reqs.map(keyOf));
+        if (!exact && d.parent && d.text.length >= 12) {
           const meaning = semantic.status === 'ready' && semantic.draft.text === draftMeaningText(d) ? semantic.draft.matches : null;
           if (meaning) {
-            const close = meaning.filter(([r, score]) => r.text && score >= SEMANTIC.show).slice(0, 3);
+            const close = meaning.filter(([r, score]) => r.text && inScope.has(keyOf(r)) && score >= SEMANTIC.show).slice(0, 3);
             const bar = score => `<span class="rq-sem-bar" aria-hidden="true"><i style="width:${Math.round(Math.max(0, Math.min(1, score)) * 100)}%"></i></span>`;
             if (close.length) out.push({ level: 'warn', html: `${close[0][1] >= SEMANTIC.strong ? '<b>Very close in meaning</b> (probably the same requirement)' : 'Close in meaning'}: `
               + close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`) + bar(score)).join('')
-              + '<br>Open them and check that yours does not say the same thing.' });
+              + `<br>Compared with ${esc(scope.label)} only. Open them and check that yours does not say the same thing.` });
           } else if (!meaningPending) {
-            const close = state.reqs.filter(r => r.text)
+            const close = scope.reqs.filter(r => r.text)
               .map(r => [r, similarity(`${d.name} ${d.text}`, `${r.name} ${r.text}`)])
               .filter(([, score]) => score >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 3);
             if (close.length) out.push({ level: 'warn', html: `Similar wording: ${close.map(([r, score]) => chipHtml(r, `${Math.round(score * 100)} %`)).join('')}<br>Check that it is not one of these.` });
@@ -4485,9 +4502,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         }
         if (meaningPending) out.push({ level: 'info', html: 'Comparing the meaning with the stored requirements…' });
         else if (!exact && d.text.length >= 12 && semantic.status === 'loading') out.push({ level: 'info', html: 'The meaning check is still loading: words only are compared for now.' });
-        if (!out.length) out.push({ level: 'ok', html: semantic.status === 'ready'
-          ? 'Not stored yet: no requirement with the same or a close meaning, no other criterion on this quantity.'
-          : 'Not stored yet: no same or similar statement, no other criterion on this quantity.' });
+        if (!out.length) out.push({ level: 'ok', html: (semantic.status === 'ready'
+          ? 'Not stored yet: no requirement with the same or a close meaning'
+          : 'Not stored yet: no same or similar statement')
+          + (d.parent ? ` in ${esc(scope.label)}` : '') + ', no other criterion on this quantity.' });
         return out;
       }
 
