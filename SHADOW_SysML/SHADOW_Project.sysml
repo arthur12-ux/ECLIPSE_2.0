@@ -121,6 +121,14 @@ package SHADOW_Project {
         attribute SolarPowerSystemDimensions : dimensions; 
         attribute geometry : geometryType;
         attribute material : materialType;
+
+        attribute powerOutput = 100;
+        attribute powerDegradationFactor : Real;
+        attribute batteryCapacity = 500;
+        attribute batteryDegradationFactor : Real;
+        attribute batteryCharge = 500;
+        attribute totalEnergyGenerated : energyValue;
+        attribute totalEnergyFromBattery : energyValue;
     }
 
     part def RegolithRover {
@@ -135,6 +143,22 @@ package SHADOW_Project {
         attribute totalDistanceTraveled : lengthValue;
         attribute totalEnergyConsumed : energyValue;
         attribute hoursPerKm = 5;
+    }
+
+    part def ISRUExcavation {
+        attribute ISRUExcavationDimensions : dimensions;
+        attribute geometry : geometryType;
+        attribute material : materialType;
+
+        attribute angleUnit = "deg";
+        attribute pressureUnit = "kPa";
+        attribute massUnit = "kg";
+        attribute lengthUnit = "m";
+        attribute rX_deg = 0;
+        attribute rY_deg = 0;
+        attribute rZ_deg = 0;
+
+        attribute excavationEnergyCoeff : Real;
     }
 
 }
