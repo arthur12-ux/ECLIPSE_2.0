@@ -24,28 +24,25 @@ package SHADOW_Project {
     attribute def waterRecoveryFractionValue;
     attribute def LOXammount;
 
-    part def LSP1 {
+    attribute def dimensions {
         attribute length : lengthValue;
         attribute width : lengthValue;
         attribute height : lengthValue;
         attribute metersPerUnit : metersPerUnitValue;
         attribute upAxis : axisOrientation;
-        attribute X : X;
-        attribute Y : Y;
-        attribute Z : Z;
+        attribute X : lengthValue;
+        attribute Y : lengthValue;
+        attribute Z : lengthValue;
+    }
+
+    part def LSP1 {
+        attribute LSP1Dimensions : dimensions;
         attribute missionDuration : timeValue;
     }
 
     part def HabitationModule {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X : X;
-        attribute Y : Y;
-        attribute Z : Z;
-        attribute HabitationModule_volume = length * width * height * metersPerUnit ^ 3 * 1000;
+        attribute HabitationModuleDimensions : dimensions; 
+        attribute HabitationModuleVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
         attribute constantPowerRate : powerRateValue;
@@ -53,14 +50,7 @@ package SHADOW_Project {
     }
 
     part def ISRUPlant {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X : X;
-        attribute Y : Y;
-        attribute Z : Z;
+        attribute ISRUPlantDimensions : dimensions; 
         attribute processingRate : processingRateValue;
         attribute conversionEfficiency : conversionEfficiencyValue;
         attribute regHeadGrade : regHeadGradeValue;
@@ -78,15 +68,8 @@ package SHADOW_Project {
     }
 
     part def LaunchLandingZone {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X : X;
-        attribute Y : Y;
-        attribute Z : Z;
-        attribute LaunchLandingZone_volume = length * width * height * metersPerUnit ^ 3 * 1000;
+        attribute LauchLandingZoneDimensions : dimensions; 
+        attribute LaunchLandingZoneVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
         attribute loxCapacity : LOXammount;
@@ -97,15 +80,8 @@ package SHADOW_Project {
     }
 
     part def PropellantDepot {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X = 0;
-        attribute Y = 5;
-        attribute Z = 0;
-        attribute PropellantDepot_volume = length * width * height * metersPerUnit ^ 3 * 1000;
+        attribute PropellantDepotDimensions : dimensions; 
+        attribute PropellantDepotVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
         attribute angleUnit = "deg";
@@ -118,15 +94,8 @@ package SHADOW_Project {
     }
 
     part def LOXRover {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X = 0;
-        attribute Y = 0;
-        attribute Z = 0;
-        attribute LOXRover_volume = length * width * height * metersPerUnit ^ 3 * 1000;
+        attribute LOXRoverDimensions : dimensions; 
+        attribute LOXRoverVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
         attribute batteryCapacity = 100;
@@ -139,28 +108,14 @@ package SHADOW_Project {
     }
 
     part def SolarPowerSystem {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X = 0;
-        attribute Y = 0;
-        attribute Z = 0;
+        attribute SolarPowerSystemDimensions : dimensions; 
         attribute SolarPowerSystem_volume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
     }
 
     part def RegolithRover {
-        attribute length : lengthValue;
-        attribute width : lengthValue;
-        attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
-        attribute upAxis : axisOrientation;
-        attribute X = 0;
-        attribute Y = 0;
-        attribute Z = 0;
+        attribute RegolithRoverDimensions : dimensions; 
         attribute RegolithRover_volume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
