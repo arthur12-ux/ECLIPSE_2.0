@@ -103,20 +103,6 @@ package SHADOW_Project {
         attribute rZ_deg = 0;
     }
 
-    part def LOXRover {
-        attribute LOXRoverDimensions : dimensions; 
-        attribute geometry : geometryType;
-        attribute material : materialType;
-
-        attribute batteryCapacity = 100;
-        attribute maxCapacity = 5000;
-        attribute energyPerKmPerKg = 3.4E-4;
-        attribute batteryCharge = 100;
-        attribute totalDistanceTraveled : lengthValue;
-        attribute totalEnergyConsumed : energyValue;
-        attribute hoursPerKm = 5;
-    }
-
     part def SolarPowerSystem {
         attribute SolarPowerSystemDimensions : dimensions; 
         attribute geometry : geometryType;
@@ -129,20 +115,6 @@ package SHADOW_Project {
         attribute batteryCharge = 500;
         attribute totalEnergyGenerated : energyValue;
         attribute totalEnergyFromBattery : energyValue;
-    }
-
-    part def RegolithRover {
-        attribute RegolithRoverDimensions : dimensions; 
-        attribute geometry : geometryType;
-        attribute material : materialType;
-
-        attribute batteryCapacity = 100;
-        attribute maxCapacity = 5000;
-        attribute energyPerKmPerKg = 3.4E-4;
-        attribute batteryCharge = 100;
-        attribute totalDistanceTraveled : lengthValue;
-        attribute totalEnergyConsumed : energyValue;
-        attribute hoursPerKm = 5;
     }
 
     part def ISRUExcavation {
@@ -159,6 +131,28 @@ package SHADOW_Project {
         attribute rZ_deg = 0;
 
         attribute excavationEnergyCoeff : Real;
+    }
+
+    part def Rover {
+        attribute RoverDimensions : dimensions;
+        attribute geometry : geometryType;
+        attribute material : materialType;
+
+        attribute batteryCapacity = 100;
+        attribute maxCapacity = 5000;
+        attribute energyPerKmPerKg = 3.4E-4;
+        attribute batteryCharge = 100;
+        attribute totalDistanceTraveled : lengthValue;
+        attribute totalEnergyConsumed : energyValue;
+        attribute hoursPerKm = 5;
+    }
+
+    part def LOXRover :> Rover {
+        attribute loxCarried : LOXAmmount;
+    }
+
+    part def RegolithRover :> Rover {
+        attribute regolithCarried : massValue;
     }
 
 }
