@@ -21,14 +21,13 @@ package SHADOW_Project {
     attribute def regHeadGradeValue;
     attribute def ilmeniteRecoveryFractionValue;
     attribute def multiplierValue;
-    attribute def waterRecoveryFractionValue;
-    attribute def LOXammount;
+    attribute def LOXAmmount;
 
     attribute def dimensions {
         attribute length : lengthValue;
         attribute width : lengthValue;
         attribute height : lengthValue;
-        attribute metersPerUnit : metersPerUnitValue;
+        attribute volume = length * width * height;
         attribute upAxis : axisOrientation;
         attribute X : lengthValue;
         attribute Y : lengthValue;
@@ -42,38 +41,49 @@ package SHADOW_Project {
 
     part def HabitationModule {
         attribute HabitationModuleDimensions : dimensions; 
-        attribute HabitationModuleVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
+
         attribute constantPowerRate : powerRateValue;
         attribute totalEnergyConsumed : energyValue;
     }
 
     part def ISRUPlant {
-        attribute ISRUPlantDimensions : dimensions; 
+        attribute ISRUPlantDimensions : dimensions;
+        attribute geometry : geometryType;
+        attribute material : materialType;
+
+        attribute waterMolarMass : molarMassValue;
+        attribute ilmeniteMolarMass : molarMassValue;
+        attribute oxygenMolarMass : molarMassValue;
+
+        attribute excavationEnergyCoeff : Real;
+        attribute transportEnergyCoeff : Real;
+        attribute reactorEnergyCoeff : Real;
+        attribute electrolysisEnergyCoeff : Real;
+        attribute liquefactionEnergyCoeff : Real;
+
         attribute processingRate : processingRateValue;
         attribute conversionEfficiency : conversionEfficiencyValue;
         attribute regHeadGrade : regHeadGradeValue;
         attribute ilmeniteRecoveryFraction : ilmeniteRecoveryFractionValue;
         attribute beneficiationRegolithMultiplier : multiplierValue;
-        attribute waterRecoveryFraction : waterRecoveryFractionValue;
-        attribute waterMolarMass : molarMassValue;
-        attribute ilmeniteMolarMass : molarMassValue;
-        attribute oxygenMolarMass : molarMassValue;
+        attribute waterRecoveryFraction : Real;
         attribute joulesPerKWh = 3600000;
         attribute lunarGravity : gravityValue;
-        attribute LOXStored : LOXammount;
-        attribute totalEnergyConsumed = 0;
-        attribute excavationEnergyCoeff : Real;
+        attribute LOXStored : LOXAmmount;
+        attribute totalEnergyConsumed : energyValue;
+        attribute liftHeight : lengthValue;
+        attribute gangueTransportDistance : lengthValue;
     }
 
     part def LaunchLandingZone {
         attribute LauchLandingZoneDimensions : dimensions; 
-        attribute LaunchLandingZoneVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
-        attribute loxCapacity : LOXammount;
-        attribute loxStored : LOXammount;
+
+        attribute loxCapacity : LOXAmmount;
+        attribute loxStored : LOXAmmount;
         attribute utilitiesPowerRate : powerRateValue;
         attribute totalEnergyConsumed : energyValue;
         attribute chillingPowerPerKgLox = 0.31;
@@ -81,9 +91,9 @@ package SHADOW_Project {
 
     part def PropellantDepot {
         attribute PropellantDepotDimensions : dimensions; 
-        attribute PropellantDepotVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
+
         attribute angleUnit = "deg";
         attribute pressureUnit = "kPa";
         attribute massUnit = "kg";
@@ -95,9 +105,9 @@ package SHADOW_Project {
 
     part def LOXRover {
         attribute LOXRoverDimensions : dimensions; 
-        attribute LOXRoverVolume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
+
         attribute batteryCapacity = 100;
         attribute maxCapacity = 5000;
         attribute energyPerKmPerKg = 3.4E-4;
@@ -109,16 +119,15 @@ package SHADOW_Project {
 
     part def SolarPowerSystem {
         attribute SolarPowerSystemDimensions : dimensions; 
-        attribute SolarPowerSystem_volume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
     }
 
     part def RegolithRover {
         attribute RegolithRoverDimensions : dimensions; 
-        attribute RegolithRover_volume = length * width * height * metersPerUnit ^ 3 * 1000;
         attribute geometry : geometryType;
         attribute material : materialType;
+
         attribute batteryCapacity = 100;
         attribute maxCapacity = 5000;
         attribute energyPerKmPerKg = 3.4E-4;
