@@ -19,7 +19,7 @@ package SHADOW_Project {
     attribute def conversionEfficiencyValue;
     attribute def regHeadGradeValue;
     attribute def multiplierValue;
-    attribute def energyConversionValue
+    attribute def energyConversionValue;
 
     attribute def dimensions {
         attribute length : lengthValue;
@@ -116,7 +116,7 @@ package SHADOW_Project {
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute rX_deg : angluarValue;
+        attribute rX_deg : angularValue;
         attribute rY_deg : angularValue;
         attribute rZ_deg : angularValue;
 
@@ -130,10 +130,10 @@ package SHADOW_Project {
 
         attribute batteryCapacity : energyValue;
         attribute batteryCharge : energyValue;
-        attribute energyPerKmPerKg = Real;
+        attribute energyPerKmPerKg : Real;
 
         attribute maxCapacity : massValue;
-        attribute hoursPerKm = Real;
+        attribute hoursPerKm : Real;
         attribute totalDistanceTraveled : lengthValue;
         attribute totalEnergyConsumed : energyValue;
         
