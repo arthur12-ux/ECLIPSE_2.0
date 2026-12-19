@@ -6,22 +6,20 @@ package SHADOW_Project {
     
     attribute def timeValue;
     attribute def lengthValue;
-    attribute def angularValue;
-    attribute def metersPerUnitValue;
     attribute def axisOrientation;
-    attribute def powerRateValue;
-    attribute def energyValue;
-    attribute def massValue;
-    attribute def molarMassValue;
+    attribute def angularValue;
     attribute def geometryType;
     attribute def materialType;
+    attribute def massValue;
+    attribute def molarMassValue;
     attribute def gravityValue;
+    attribute def energyValue;
+    attribute def powerRateValue;
     attribute def processingRateValue;
     attribute def conversionEfficiencyValue;
     attribute def regHeadGradeValue;
-    attribute def ilmeniteRecoveryFractionValue;
     attribute def multiplierValue;
-    attribute def LOXAmmount;
+    attribute def energyConversionValue
 
     attribute def dimensions {
         attribute length : lengthValue;
@@ -66,27 +64,27 @@ package SHADOW_Project {
         attribute processingRate : processingRateValue;
         attribute conversionEfficiency : conversionEfficiencyValue;
         attribute regHeadGrade : regHeadGradeValue;
-        attribute ilmeniteRecoveryFraction : ilmeniteRecoveryFractionValue;
+        attribute ilmeniteRecoveryFraction : Real;
         attribute beneficiationRegolithMultiplier : multiplierValue;
         attribute waterRecoveryFraction : Real;
-        attribute joulesPerKWh = 3600000;
+        attribute joulesPerKWh : energyConversionValue;
         attribute lunarGravity : gravityValue;
-        attribute LOXStored : LOXAmmount;
+        attribute LOXStored : massValue;
         attribute totalEnergyConsumed : energyValue;
         attribute liftHeight : lengthValue;
         attribute gangueTransportDistance : lengthValue;
     }
 
     part def LaunchLandingZone {
-        attribute LauchLandingZoneDimensions : dimensions; 
+        attribute LaunchLandingZoneDimensions : dimensions; 
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute loxCapacity : LOXAmmount;
-        attribute loxStored : LOXAmmount;
+        attribute loxCapacity : massValue;
+        attribute loxStored : massValue;
         attribute utilitiesPowerRate : powerRateValue;
         attribute totalEnergyConsumed : energyValue;
-        attribute chillingPowerPerKgLox = 0.31;
+        attribute chillingPowerPerKgLox : Real;
     }
 
     part def PropellantDepot {
@@ -94,13 +92,9 @@ package SHADOW_Project {
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute angleUnit = "deg";
-        attribute pressureUnit = "kPa";
-        attribute massUnit = "kg";
-        attribute lengthUnit = "m";
-        attribute rX_deg = 0;
-        attribute rY_deg = 0;
-        attribute rZ_deg = 0;
+        attribute rX_deg : angularValue;
+        attribute rY_deg : angularValue;
+        attribute rZ_deg : angularValue;
     }
 
     part def SolarPowerSystem {
@@ -108,11 +102,11 @@ package SHADOW_Project {
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute powerOutput = 100;
+        attribute powerOutput : powerRateValue;
         attribute powerDegradationFactor : Real;
-        attribute batteryCapacity = 500;
+        attribute batteryCapacity : energyValue;
         attribute batteryDegradationFactor : Real;
-        attribute batteryCharge = 500;
+        attribute batteryCharge : energyValue;
         attribute totalEnergyGenerated : energyValue;
         attribute totalEnergyFromBattery : energyValue;
     }
@@ -122,13 +116,9 @@ package SHADOW_Project {
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute angleUnit = "deg";
-        attribute pressureUnit = "kPa";
-        attribute massUnit = "kg";
-        attribute lengthUnit = "m";
-        attribute rX_deg = 0;
-        attribute rY_deg = 0;
-        attribute rZ_deg = 0;
+        attribute rX_deg : angluarValue;
+        attribute rY_deg : angularValue;
+        attribute rZ_deg : angularValue;
 
         attribute excavationEnergyCoeff : Real;
     }
@@ -138,17 +128,19 @@ package SHADOW_Project {
         attribute geometry : geometryType;
         attribute material : materialType;
 
-        attribute batteryCapacity = 100;
-        attribute maxCapacity = 5000;
-        attribute energyPerKmPerKg = 3.4E-4;
-        attribute batteryCharge = 100;
+        attribute batteryCapacity : energyValue;
+        attribute batteryCharge : energyValue;
+        attribute energyPerKmPerKg = Real;
+
+        attribute maxCapacity : massValue;
+        attribute hoursPerKm = Real;
         attribute totalDistanceTraveled : lengthValue;
         attribute totalEnergyConsumed : energyValue;
-        attribute hoursPerKm = 5;
+        
     }
 
     part def LOXRover :> Rover {
-        attribute loxCarried : LOXAmmount;
+        attribute loxCarried : massValue;
     }
 
     part def RegolithRover :> Rover {
