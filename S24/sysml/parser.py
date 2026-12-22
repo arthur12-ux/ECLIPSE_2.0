@@ -40,7 +40,7 @@ def parse_sysml(sysml_text: str) -> Model:
             if "Requirement" in pkg_name or "Requirements" in pkg_name:
                 brace_stack.append("req_pkg")
                 req_ctx = {"package": pkg_name, "depth": 1, "stack": [],
-                           "doc": None, "constraint": None, "meta": None}
+                           "doc": None, "constraint": None, "meta": None, "derivation": None}
                 continue
 
             if model.package_name is None:
@@ -177,6 +177,8 @@ def parse_sysml(sysml_text: str) -> Model:
 
 _REQ_OPEN = re.compile(r"requirement\s+(?:def\s+)?(?:<([^>]+)>\s*)?(?:'([^']+)'|(\w+))\s*(?::>\s*[^{]*)?\{")
 _REQ_CONSTRAINT_OPEN = re.compile(r"(?:require|assume)\s+constraint\s*\{(.*)$")
+_DERIVATION_OPEN = re.compile(r"#derivation\s+connection\b[^{]*\{")
+_DERIVATION_END = re.compile(r"end\s+#(original|derive)\s*::>\s*([^;]+);")
 _REQ_SUBJECT = re.compile(r"subject\s+(\w+)\s*:>\s*([\w\.:]+)\s*;")
 _REQ_ATTRIBUTE = re.compile(r"attribute\s+(\w+)\s*(?::\s*([\w:]+))?\s*(?:=\s*(.+?))?\s*;")
 _CONSTRAINT_CLAUSE = re.compile(r"^(.+?)\s*(>=|<=|==|!=|>|<)\s*(.+)$")
@@ -232,6 +234,27 @@ def _parse_requirement_line(raw_line: str, ctx: Dict[str, Any], model: Model) ->
             ctx["depth"] -= 1
         else:
             ctx["constraint"].append(line)
+        return
+
+    # Body of a `#derivation connection { end #original ::> X; end #derive ::> Y; }` block.
+    if ctx.get("derivation") is not None:
+        for kind, ref in _DERIVATION_END.findall(line):
+            entry = ctx["derivation"]
+            if kind == "original":
+                entry["original"] = ref.strip()
+            else:
+                entry["derived"].append(ref.strip())
+        if "}" in line:
+            model.derivations.append(ctx["derivation"])
+            ctx["derivation"] = None
+            ctx["depth"] -= 1
+        return
+    if _DERIVATION_OPEN.match(line):
+        ctx["derivation"] = {"original": None, "derived": []}
+        ctx["depth"] += 1
+        rest = line.split("{", 1)[1]
+        if rest.strip():
+            return _parse_requirement_line(rest, ctx, model)
         return
 
     # Body of a multi-line metadata block: @StatusInfo { ... }
@@ -362,7 +385,8 @@ def _add_constraint(req: Optional[Dict[str, Any]], expression: str) -> None:
             with_unit = _VALUE_WITH_UNIT.match(rhs)
             if value is None and with_unit:
                 value = _number(with_unit.group(1))
-                entry["unit"] = with_unit.group(2)
+                # Quoted unit symbols of the SI library (e.g. ['°']) are stored without quotes.
+                entry["unit"] = with_unit.group(2).strip("'")
             if value is not None:
                 entry["value"] = value
             else:
@@ -387,6 +411,8 @@ def _finalize_requirements(model: Model) -> None:
         req["modules"] = modules
         req["satisfied_by"] = []
         req["verified_by"] = []
+        req["derived_from"] = []
+        req["derives"] = []
         for key in (req["id"], req["name"]):
             if key:
                 by_key.setdefault(key, req)
@@ -398,6 +424,20 @@ def _finalize_requirements(model: Model) -> None:
         link["requirement"] = req["id"] if req else None
         if req is not None:
             req["satisfied_by"].append({"part": link["part"], "test": link["test"]})
+
+    # Requirement derivation: a subsystem requirement derived from a mission requirement.
+    for derivation in model.derivations:
+        original = by_key.get((derivation["original"] or "").split("::")[-1].strip().strip("'"))
+        if original is None:
+            continue
+        for ref in derivation["derived"]:
+            derived = by_key.get(ref.split("::")[-1].strip().strip("'"))
+            if derived is None or derived is original:
+                continue
+            if original["id"] not in derived["derived_from"]:
+                derived["derived_from"].append(original["id"])
+            if derived["id"] not in original["derives"]:
+                original["derives"].append(derived["id"])
 
     for link in model.verify_links:
         ref = link["ref"].split("::")[-1].strip().strip("'")

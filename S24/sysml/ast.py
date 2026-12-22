@@ -27,3 +27,5 @@ class Model:
     satisfy_links: List[Dict[str, Any]] = field(default_factory=list)
     # `verify <ref> {` lines found inside `verification <case> { ... }`: {"case", "ref"}.
     verify_links: List[Dict[str, Any]] = field(default_factory=list)
+    # #derivation connection { end #original ::> X; end #derive ::> Y; } (RequirementDerivation library)
+    derivations: List[Dict[str, Any]] = field(default_factory=list)

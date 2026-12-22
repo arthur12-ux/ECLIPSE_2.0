@@ -822,17 +822,27 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.missionDuration >= 10",
+          "expression": "lsp1.missionDuration >= 10 [d]",
           "variable": "lsp1.missionDuration",
           "path": "LSP1.missionDuration",
           "target": "LSP1",
           "attribute": "missionDuration",
           "operator": ">=",
+          "unit": "d",
           "value": 10,
           "model_value": 9
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Length of the surface campaign that the architecture must sustain"
+        }
+      },
       "modules": [
         "LSP1"
       ],
@@ -844,6 +854,12 @@
       ],
       "verified_by": [
         "MissionDurationTest"
+      ],
+      "derived_from": [],
+      "derives": [
+        "LSP1_6",
+        "LSP1_8",
+        "LSP1_9"
       ]
     },
     {
@@ -861,17 +877,27 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "isruPlant.processingRate >= 1000",
+          "expression": "isruPlant.processingRate >= 1000 [kg/h]",
           "variable": "isruPlant.processingRate",
           "path": "LSP1.ISRUPlant.processingRate",
           "target": "LSP1.ISRUPlant",
           "attribute": "processingRate",
           "operator": ">=",
+          "unit": "kg/h",
           "value": 1000,
           "model_value": 1600
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Propellant production rate needed to refuel the visiting landers"
+        }
+      },
       "modules": [
         "ISRUPlant"
       ],
@@ -883,6 +909,12 @@
       ],
       "verified_by": [
         "ISRUProductionTest"
+      ],
+      "derived_from": [],
+      "derives": [
+        "LSP1_1",
+        "LSP1_2",
+        "LSP1_5"
       ]
     },
     {
@@ -893,35 +925,48 @@
       "parent": null,
       "children": [],
       "text": "Lunar Spaceport-1 architecture shall provide 1000 kg of LOX to the propellant depot per hour.",
-      "subject": null,
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
       "attributes": [
         {
-          "name": "loxDeliveredActual",
-          "type": "MassValue",
-          "value": null
-        },
-        {
-          "name": "loxDeliveredRequired",
-          "type": "MassValue",
+          "name": "loxDeliveryRate",
+          "type": null,
           "value": null
         }
       ],
       "constraints": [
         {
-          "expression": "loxDeliveredActual >= loxDeliveredRequired",
-          "variable": "loxDeliveredActual",
-          "path": "loxDeliveredActual",
+          "expression": "loxDeliveryRate >= 1000 [kg/h]",
+          "variable": "loxDeliveryRate",
+          "path": "loxDeliveryRate",
           "target": null,
-          "attribute": "loxDeliveredActual",
+          "attribute": "loxDeliveryRate",
           "operator": ">=",
-          "rhs": "loxDeliveredRequired",
+          "unit": "kg/h",
+          "value": 1000,
           "model_value": null
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: LOX flow the depot needs to serve landers between launches"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [],
+      "derives": [
+        "LSP1_3",
+        "LSP1_4"
+      ]
     },
     {
       "id": "M_LSP1_004",
@@ -931,55 +976,63 @@
       "parent": null,
       "children": [],
       "text": "Lunar Spaceport-1 architecture shall support a landing at <89.796\u00b0S, 54.9375\u00b0E>.",
-      "subject": null,
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
       "attributes": [
         {
-          "name": "landingLatitudeActual",
-          "type": "Real",
+          "name": "landingLatitude",
+          "type": null,
           "value": null
         },
         {
-          "name": "landingLongitudeActual",
-          "type": "Real",
-          "value": null
-        },
-        {
-          "name": "landingLatitudeRequired",
-          "type": "Real",
-          "value": null
-        },
-        {
-          "name": "landingLongitudeRequired",
-          "type": "Real",
+          "name": "landingLongitude",
+          "type": null,
           "value": null
         }
       ],
       "constraints": [
         {
-          "expression": "landingLatitudeActual == landingLatitudeRequired",
-          "variable": "landingLatitudeActual",
-          "path": "landingLatitudeActual",
+          "expression": "landingLatitude == -89.796 ['\u00b0']",
+          "variable": "landingLatitude",
+          "path": "landingLatitude",
           "target": null,
-          "attribute": "landingLatitudeActual",
+          "attribute": "landingLatitude",
           "operator": "==",
-          "rhs": "landingLatitudeRequired",
+          "unit": "\u00b0",
+          "value": -89.796,
           "model_value": null
         },
         {
-          "expression": "landingLongitudeActual == landingLongitudeRequired",
-          "variable": "landingLongitudeActual",
-          "path": "landingLongitudeActual",
+          "expression": "landingLongitude == 54.9375 ['\u00b0']",
+          "variable": "landingLongitude",
+          "path": "landingLongitude",
           "target": null,
-          "attribute": "landingLongitudeActual",
+          "attribute": "landingLongitude",
           "operator": "==",
-          "rhs": "landingLongitudeRequired",
+          "unit": "\u00b0",
+          "value": 54.9375,
           "model_value": null
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: South-polar site chosen for illumination and access to volatiles"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [],
+      "derives": [
+        "LSP1_7"
+      ]
     },
     {
       "id": "LSP1_1",
@@ -995,13 +1048,29 @@
         "LSP1_1_5"
       ],
       "text": "Lunar Spaceport-1 architecture shall have an ISRU processing plant to convert lunar regolith and extracted volatiles into usable propellants and consumables.",
-      "subject": null,
+      "subject": {
+        "alias": "lsp1",
+        "target": "LSP1"
+      },
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Converts regolith into the propellant the spaceport delivers"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_1_1",
@@ -1018,17 +1087,27 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "isruPlant.processingRate >= 1600",
+          "expression": "isruPlant.processingRate >= 1600 [kg/h]",
           "variable": "isruPlant.processingRate",
           "path": "LSP1.ISRUPlant.processingRate",
           "target": "LSP1.ISRUPlant",
           "attribute": "processingRate",
           "operator": ">=",
+          "unit": "kg/h",
           "value": 1600,
           "model_value": 1600
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Regolith throughput needed to reach the mission LOX production rate"
+        }
+      },
       "modules": [
         "ISRUPlant"
       ],
@@ -1040,7 +1119,9 @@
       ],
       "verified_by": [
         "ISRUProcessingRateTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_1_2",
@@ -1050,15 +1131,54 @@
       "parent": "LSP1_1",
       "children": [],
       "text": "The ISRU processing plant shall receive at least 4000 kg of regolith during a mission simulation.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No direct attribute \u2192 needs simulation variable"
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [
+        {
+          "name": "regolithReceived",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "regolithReceived >= 4000 [kg]",
+          "variable": "regolithReceived",
+          "path": "regolithReceived",
+          "target": null,
+          "attribute": "regolithReceived",
+          "operator": ">=",
+          "unit": "kg",
+          "value": 4000,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Measured by the DES: regolith received by the plant"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Minimum feedstock for the plant to complete its processing batches"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "isruPlant_LSP1_1_2_Test"
+        }
+      ],
+      "verified_by": [
+        "ISRUPlant_LSP1_1_2_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_1_3",
@@ -1075,17 +1195,27 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "isruPlant.LOXStored >= 10",
+          "expression": "isruPlant.LOXStored >= 10 [kg]",
           "variable": "isruPlant.LOXStored",
           "path": "LSP1.ISRUPlant.LOXStored",
           "target": "LSP1.ISRUPlant",
           "attribute": "LOXStored",
           "operator": ">=",
+          "unit": "kg",
           "value": 10,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Demonstrates a usable LOX output over the simulated mission"
+        }
+      },
       "modules": [
         "ISRUPlant"
       ],
@@ -1097,7 +1227,9 @@
       ],
       "verified_by": [
         "ISRU_LOXProductionTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_1_4",
@@ -1114,17 +1246,27 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "isruPlant.totalEnergyConsumed <= 300",
+          "expression": "isruPlant.totalEnergyConsumed <= 300 [kW*h]",
           "variable": "isruPlant.totalEnergyConsumed",
           "path": "LSP1.ISRUPlant.totalEnergyConsumed",
           "target": "LSP1.ISRUPlant",
           "attribute": "totalEnergyConsumed",
           "operator": "<=",
+          "unit": "kW*h",
           "value": 300,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Keeps each processing cycle within the energy the power system can supply"
+        }
+      },
       "modules": [
         "ISRUPlant"
       ],
@@ -1136,7 +1278,9 @@
       ],
       "verified_by": [
         "ISRU_EnergyConsumptionTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_1_5",
@@ -1146,15 +1290,54 @@
       "parent": "LSP1_1",
       "children": [],
       "text": "The ISRU processing plant shall maintain at least 2 hours of processing uptime during a mission simulation.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No uptime attribute \u2192 simulation-derived"
+      "subject": {
+        "alias": "isruPlant",
+        "target": "LSP1.ISRUPlant"
+      },
+      "attributes": [
+        {
+          "name": "processingUptime",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "processingUptime >= 2 [h]",
+          "variable": "processingUptime",
+          "path": "processingUptime",
+          "target": null,
+          "attribute": "processingUptime",
+          "operator": ">=",
+          "unit": "h",
+          "value": 2,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Measured by the DES: plant operational hours"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Ensures the plant actually operates during the simulated mission"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "ISRUPlant",
+          "test": "isruPlant_LSP1_1_5_Test"
+        }
+      ],
+      "verified_by": [
+        "ISRUPlant_LSP1_1_5_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_2",
@@ -1177,9 +1360,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Links the excavation site to the ISRU plant"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_2_1",
@@ -1189,21 +1385,34 @@
       "parent": "LSP1_2",
       "children": [],
       "text": "The regolith rover shall support a cargo capacity greater than or equal to 5000 kg.",
-      "subject": null,
+      "subject": {
+        "alias": "regolithRover",
+        "target": "LSP1.RegolithRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.RegolithRover.maxCapacity >= 5000",
-          "variable": "lsp1.RegolithRover.maxCapacity",
+          "expression": "regolithRover.maxCapacity >= 5000 [kg]",
+          "variable": "regolithRover.maxCapacity",
           "path": "LSP1.RegolithRover.maxCapacity",
           "target": "LSP1.RegolithRover",
           "attribute": "maxCapacity",
           "operator": ">=",
+          "unit": "kg",
           "value": 5000,
           "model_value": 5000
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Load per trip needed to keep the ISRU plant supplied"
+        }
+      },
       "modules": [
         "RegolithRover"
       ],
@@ -1215,7 +1424,9 @@
       ],
       "verified_by": [
         "RegolithRoverCapacityTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_2_2",
@@ -1225,15 +1436,54 @@
       "parent": "LSP1_2",
       "children": [],
       "text": "The regolith rover shall transport at least 4000 kg of regolith per delivery mission.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No direct attribute"
+      "subject": {
+        "alias": "regolithRover",
+        "target": "LSP1.RegolithRover"
+      },
+      "attributes": [
+        {
+          "name": "loadPerDelivery",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "loadPerDelivery >= 4000 [kg]",
+          "variable": "loadPerDelivery",
+          "path": "loadPerDelivery",
+          "target": null,
+          "attribute": "loadPerDelivery",
+          "operator": ">=",
+          "unit": "kg",
+          "value": 4000,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Per delivery trip: not measured by the DES yet"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Matches one plant batch per delivery"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "RegolithRover",
+          "test": "regolithRover_LSP1_2_2_Test"
+        }
+      ],
+      "verified_by": [
+        "RegolithRover_LSP1_2_2_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_2_3",
@@ -1243,21 +1493,34 @@
       "parent": "LSP1_2",
       "children": [],
       "text": "The regolith rover shall not consume more than 5 kWh of energy per transport mission.",
-      "subject": null,
+      "subject": {
+        "alias": "regolithRover",
+        "target": "LSP1.RegolithRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.RegolithRover.totalEnergyConsumed <= 5",
-          "variable": "lsp1.RegolithRover.totalEnergyConsumed",
+          "expression": "regolithRover.totalEnergyConsumed <= 5 [kW*h]",
+          "variable": "regolithRover.totalEnergyConsumed",
           "path": "LSP1.RegolithRover.totalEnergyConsumed",
           "target": "LSP1.RegolithRover",
           "attribute": "totalEnergyConsumed",
           "operator": "<=",
+          "unit": "kW*h",
           "value": 5,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Keeps each trip within the rover battery and recharge budget"
+        }
+      },
       "modules": [
         "RegolithRover"
       ],
@@ -1269,7 +1532,9 @@
       ],
       "verified_by": [
         "RegolithRoverEnergyTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_2_4",
@@ -1279,21 +1544,34 @@
       "parent": "LSP1_2",
       "children": [],
       "text": "The regolith rover shall maintain a battery capacity greater than or equal to 100 kWh.",
-      "subject": null,
+      "subject": {
+        "alias": "regolithRover",
+        "target": "LSP1.RegolithRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.RegolithRover.batteryCapacity >= 100",
-          "variable": "lsp1.RegolithRover.batteryCapacity",
+          "expression": "regolithRover.batteryCapacity >= 100 [kW*h]",
+          "variable": "regolithRover.batteryCapacity",
           "path": "LSP1.RegolithRover.batteryCapacity",
           "target": "LSP1.RegolithRover",
           "attribute": "batteryCapacity",
           "operator": ">=",
+          "unit": "kW*h",
           "value": 100,
           "model_value": 100
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Energy reserve for several trips between recharges"
+        }
+      },
       "modules": [
         "RegolithRover"
       ],
@@ -1305,7 +1583,9 @@
       ],
       "verified_by": [
         "RegolithRoverBatteryTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_2_5",
@@ -1315,21 +1595,34 @@
       "parent": "LSP1_2",
       "children": [],
       "text": "The regolith rover shall travel at least 2 km during a mission simulation.",
-      "subject": null,
+      "subject": {
+        "alias": "regolithRover",
+        "target": "LSP1.RegolithRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.RegolithRover.totalDistanceTraveled >= 2",
-          "variable": "lsp1.RegolithRover.totalDistanceTraveled",
+          "expression": "regolithRover.totalDistanceTraveled >= 2 [km]",
+          "variable": "regolithRover.totalDistanceTraveled",
           "path": "LSP1.RegolithRover.totalDistanceTraveled",
           "target": "LSP1.RegolithRover",
           "attribute": "totalDistanceTraveled",
           "operator": ">=",
+          "unit": "km",
           "value": 2,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Covers the distance between the excavation site and the plant"
+        }
+      },
       "modules": [
         "RegolithRover"
       ],
@@ -1341,7 +1634,9 @@
       ],
       "verified_by": [
         "RegolithRoverRangeTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_3",
@@ -1363,9 +1658,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Links the ISRU plant to the depot and the launch site"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_003"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_3_1",
@@ -1375,21 +1683,34 @@
       "parent": "LSP1_3",
       "children": [],
       "text": "The LOX rover shall support a cargo capacity greater than or equal to 5000 kg.",
-      "subject": null,
+      "subject": {
+        "alias": "loxRover",
+        "target": "LSP1.LOXRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.LOXRover.maxCapacity >= 5000",
-          "variable": "lsp1.LOXRover.maxCapacity",
+          "expression": "loxRover.maxCapacity >= 5000 [kg]",
+          "variable": "loxRover.maxCapacity",
           "path": "LSP1.LOXRover.maxCapacity",
           "target": "LSP1.LOXRover",
           "attribute": "maxCapacity",
           "operator": ">=",
+          "unit": "kg",
           "value": 5000,
           "model_value": 5000
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Load per trip needed to move the plant output to the depot"
+        }
+      },
       "modules": [
         "LOXRover"
       ],
@@ -1401,7 +1722,9 @@
       ],
       "verified_by": [
         "LOXRoverCapacityTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_3_2",
@@ -1411,21 +1734,34 @@
       "parent": "LSP1_3",
       "children": [],
       "text": "The LOX rover shall maintain a battery capacity greater than or equal to 100 kWh.",
-      "subject": null,
+      "subject": {
+        "alias": "loxRover",
+        "target": "LSP1.LOXRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.LOXRover.batteryCapacity >= 100",
-          "variable": "lsp1.LOXRover.batteryCapacity",
+          "expression": "loxRover.batteryCapacity >= 100 [kW*h]",
+          "variable": "loxRover.batteryCapacity",
           "path": "LSP1.LOXRover.batteryCapacity",
           "target": "LSP1.LOXRover",
           "attribute": "batteryCapacity",
           "operator": ">=",
+          "unit": "kW*h",
           "value": 100,
           "model_value": 100
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Energy reserve for several trips between recharges"
+        }
+      },
       "modules": [
         "LOXRover"
       ],
@@ -1437,7 +1773,9 @@
       ],
       "verified_by": [
         "LOXRoverBatteryTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_3_3",
@@ -1447,21 +1785,34 @@
       "parent": "LSP1_3",
       "children": [],
       "text": "The LOX rover shall not consume more than 5 kWh of energy per transport mission.",
-      "subject": null,
+      "subject": {
+        "alias": "loxRover",
+        "target": "LSP1.LOXRover"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.LOXRover.totalEnergyConsumed <= 5",
-          "variable": "lsp1.LOXRover.totalEnergyConsumed",
+          "expression": "loxRover.totalEnergyConsumed <= 5 [kW*h]",
+          "variable": "loxRover.totalEnergyConsumed",
           "path": "LSP1.LOXRover.totalEnergyConsumed",
           "target": "LSP1.LOXRover",
           "attribute": "totalEnergyConsumed",
           "operator": "<=",
+          "unit": "kW*h",
           "value": 5,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Keeps each trip within the rover battery and recharge budget"
+        }
+      },
       "modules": [
         "LOXRover"
       ],
@@ -1473,7 +1824,9 @@
       ],
       "verified_by": [
         "LOXRoverEnergyTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_3_4",
@@ -1482,7 +1835,7 @@
       "level": 1,
       "parent": "LSP1_3",
       "children": [],
-      "text": "The velocity of the rover shall be at least of 8 km/h.",
+      "text": "The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km.",
       "subject": {
         "alias": "loxRover",
         "target": "LSP1.LOXRover"
@@ -1490,14 +1843,14 @@
       "attributes": [],
       "constraints": [
         {
-          "expression": "loxRover.hoursPerKm >= 8 [km/h]",
+          "expression": "loxRover.hoursPerKm <= 0.125 [h/km]",
           "variable": "loxRover.hoursPerKm",
           "path": "LSP1.LOXRover.hoursPerKm",
           "target": "LSP1.LOXRover",
           "attribute": "hoursPerKm",
-          "operator": ">=",
-          "unit": "km/h",
-          "value": 8,
+          "operator": "<=",
+          "unit": "h/km",
+          "value": 0.125,
           "model_value": 5
         }
       ],
@@ -1506,6 +1859,9 @@
         "StatusInfo": {
           "originator": "Arthur",
           "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Limits the transit time between the plant and the depot"
         }
       },
       "modules": [
@@ -1519,7 +1875,9 @@
       ],
       "verified_by": [
         "LOXRover_LSP1_3_4_Verification"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_4",
@@ -1539,9 +1897,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Buffers the LOX production for the visiting spacecraft"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_003"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_4_1",
@@ -1551,15 +1922,54 @@
       "parent": "LSP1_4",
       "children": [],
       "text": "The propellant depot shall maintain liquid oxygen storage capacity greater than or equal to 50000 kg.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No explicit capacity attribute in part \u2192 missing"
+      "subject": {
+        "alias": "propellantDepot",
+        "target": "LSP1.PropellantDepot"
+      },
+      "attributes": [
+        {
+          "name": "loxStorageCapacity",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "loxStorageCapacity >= 50000 [kg]",
+          "variable": "loxStorageCapacity",
+          "path": "loxStorageCapacity",
+          "target": null,
+          "attribute": "loxStorageCapacity",
+          "operator": ">=",
+          "unit": "kg",
+          "value": 50000,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Design value: no capacity attribute in PropellantDepot yet (review)"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Holds the LOX needed for a lander refuelling"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "PropellantDepot",
+          "test": "propellantDepot_LSP1_4_1_Test"
+        }
+      ],
+      "verified_by": [
+        "PropellantDepot_LSP1_4_1_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_4_2",
@@ -1569,15 +1979,54 @@
       "parent": "LSP1_4",
       "children": [],
       "text": "The propellant depot shall store at least 10 kg of delivered liquid oxygen during a mission simulation.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No LOXStored attribute in PropellantDepot"
+      "subject": {
+        "alias": "propellantDepot",
+        "target": "LSP1.PropellantDepot"
+      },
+      "attributes": [
+        {
+          "name": "loxStored",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "loxStored >= 10 [kg]",
+          "variable": "loxStored",
+          "path": "loxStored",
+          "target": null,
+          "attribute": "loxStored",
+          "operator": ">=",
+          "unit": "kg",
+          "value": 10,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Measured by the DES: LOX stored in the depot"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Demonstrates that delivered LOX actually reaches the depot"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "PropellantDepot",
+          "test": "propellantDepot_LSP1_4_2_Test"
+        }
+      ],
+      "verified_by": [
+        "PropellantDepot_LSP1_4_2_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_5",
@@ -1597,9 +2046,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Source of the feedstock for the ISRU plant"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_5_1",
@@ -1609,15 +2071,54 @@
       "parent": "LSP1_5",
       "children": [],
       "text": "The excavation system shall deliver at least 4000 kg of regolith to the ISRU plant during a mission simulation.",
-      "subject": null,
-      "attributes": [],
-      "constraints": [],
-      "notes": [
-        "No attribute"
+      "subject": {
+        "alias": "isruExcavation",
+        "target": "LSP1.ISRUExcavation"
+      },
+      "attributes": [
+        {
+          "name": "regolithDelivered",
+          "type": null,
+          "value": null
+        }
       ],
+      "constraints": [
+        {
+          "expression": "regolithDelivered >= 4000 [kg]",
+          "variable": "regolithDelivered",
+          "path": "regolithDelivered",
+          "target": null,
+          "attribute": "regolithDelivered",
+          "operator": ">=",
+          "unit": "kg",
+          "value": 4000,
+          "model_value": null
+        }
+      ],
+      "notes": [
+        "Measured by the DES: regolith delivered to the ISRU plants"
+      ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Feeds at least one full plant batch"
+        }
+      },
       "modules": [],
-      "satisfied_by": [],
-      "verified_by": []
+      "satisfied_by": [
+        {
+          "part": "ISRUExcavation",
+          "test": "isruExcavation_LSP1_5_1_Test"
+        }
+      ],
+      "verified_by": [
+        "ISRUExcavation_LSP1_5_1_Verification"
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_5_2",
@@ -1627,21 +2128,34 @@
       "parent": "LSP1_5",
       "children": [],
       "text": "The excavation system shall maintain an excavation energy coefficient less than or equal to 6.5e-06 kWh per kg.",
-      "subject": null,
+      "subject": {
+        "alias": "isruExcavation",
+        "target": "LSP1.ISRUExcavation"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.ISRUExcavation.excavationEnergyCoeff <= 6.5E-6",
-          "variable": "lsp1.ISRUExcavation.excavationEnergyCoeff",
+          "expression": "isruExcavation.excavationEnergyCoeff <= 6.5E-6 [kW*h/kg]",
+          "variable": "isruExcavation.excavationEnergyCoeff",
           "path": "LSP1.ISRUExcavation.excavationEnergyCoeff",
           "target": "LSP1.ISRUExcavation",
           "attribute": "excavationEnergyCoeff",
           "operator": "<=",
+          "unit": "kW*h/kg",
           "value": 6.5e-06,
           "model_value": 6.5e-06
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Keeps excavation a small share of the energy budget"
+        }
+      },
       "modules": [
         "ISRUExcavation"
       ],
@@ -1653,7 +2167,9 @@
       ],
       "verified_by": [
         "ISRUExcavationEnergyCoeffTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_6",
@@ -1674,9 +2190,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Supplies the electrical power of every surface element"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_6_1",
@@ -1686,21 +2215,34 @@
       "parent": "LSP1_6",
       "children": [],
       "text": "The solar power generation system shall produce electrical power greater than or equal to 100 kW during operations.",
-      "subject": null,
+      "subject": {
+        "alias": "solarPowerSystem",
+        "target": "LSP1.SolarPowerSystem"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.SolarPowerSystem.powerOutput >= 100",
-          "variable": "lsp1.SolarPowerSystem.powerOutput",
+          "expression": "solarPowerSystem.powerOutput >= 100 [kW]",
+          "variable": "solarPowerSystem.powerOutput",
           "path": "LSP1.SolarPowerSystem.powerOutput",
           "target": "LSP1.SolarPowerSystem",
           "attribute": "powerOutput",
           "operator": ">=",
+          "unit": "kW",
           "value": 100,
           "model_value": 100
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Covers the combined load of the plant, the habitat and the site"
+        }
+      },
       "modules": [
         "SolarPowerSystem"
       ],
@@ -1712,7 +2254,9 @@
       ],
       "verified_by": [
         "SolarPowerOutputTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_6_2",
@@ -1722,21 +2266,34 @@
       "parent": "LSP1_6",
       "children": [],
       "text": "The solar power system shall maintain battery storage capacity greater than or equal to 500 kWh.",
-      "subject": null,
+      "subject": {
+        "alias": "solarPowerSystem",
+        "target": "LSP1.SolarPowerSystem"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.SolarPowerSystem.batteryCapacity >= 500",
-          "variable": "lsp1.SolarPowerSystem.batteryCapacity",
+          "expression": "solarPowerSystem.batteryCapacity >= 500 [kW*h]",
+          "variable": "solarPowerSystem.batteryCapacity",
           "path": "LSP1.SolarPowerSystem.batteryCapacity",
           "target": "LSP1.SolarPowerSystem",
           "attribute": "batteryCapacity",
           "operator": ">=",
+          "unit": "kW*h",
           "value": 500,
           "model_value": 500
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Bridges periods without sunlight"
+        }
+      },
       "modules": [
         "SolarPowerSystem"
       ],
@@ -1748,7 +2305,9 @@
       ],
       "verified_by": [
         "SolarBatteryCapacityTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_6_3",
@@ -1758,21 +2317,34 @@
       "parent": "LSP1_6",
       "children": [],
       "text": "The solar power system shall generate at least 500 kWh of electrical energy during a mission simulation.",
-      "subject": null,
+      "subject": {
+        "alias": "solarPowerSystem",
+        "target": "LSP1.SolarPowerSystem"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.SolarPowerSystem.totalEnergyGenerated >= 500",
-          "variable": "lsp1.SolarPowerSystem.totalEnergyGenerated",
+          "expression": "solarPowerSystem.totalEnergyGenerated >= 500 [kW*h]",
+          "variable": "solarPowerSystem.totalEnergyGenerated",
           "path": "LSP1.SolarPowerSystem.totalEnergyGenerated",
           "target": "LSP1.SolarPowerSystem",
           "attribute": "totalEnergyGenerated",
           "operator": ">=",
+          "unit": "kW*h",
           "value": 500,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Energy the operations consume over the simulated mission"
+        }
+      },
       "modules": [
         "SolarPowerSystem"
       ],
@@ -1784,7 +2356,9 @@
       ],
       "verified_by": [
         "SolarEnergyGenerationTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_7",
@@ -1803,9 +2377,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Where the visiting spacecraft land, refuel and launch"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_004"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_7_1",
@@ -1815,21 +2402,34 @@
       "parent": "LSP1_7",
       "children": [],
       "text": "The landing and launch site shall maintain utility power consumption less than or equal to 3 kW during operations.",
-      "subject": null,
+      "subject": {
+        "alias": "launchLandingZone",
+        "target": "LSP1.LaunchLandingZone"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.LaunchLandingZone.utilitiesPowerRate <= 3",
-          "variable": "lsp1.LaunchLandingZone.utilitiesPowerRate",
+          "expression": "launchLandingZone.utilitiesPowerRate <= 3 [kW]",
+          "variable": "launchLandingZone.utilitiesPowerRate",
           "path": "LSP1.LaunchLandingZone.utilitiesPowerRate",
           "target": "LSP1.LaunchLandingZone",
           "attribute": "utilitiesPowerRate",
           "operator": "<=",
+          "unit": "kW",
           "value": 3,
           "model_value": 3
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Share of the power budget for site lighting and utilities"
+        }
+      },
       "modules": [
         "LaunchLandingZone"
       ],
@@ -1841,7 +2441,9 @@
       ],
       "verified_by": [
         "LaunchZonePowerTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_8",
@@ -1861,9 +2463,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Supports the crew that operates the spaceport"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_8_1",
@@ -1873,21 +2488,34 @@
       "parent": "LSP1_8",
       "children": [],
       "text": "The habitation module shall maintain continuous electrical power consumption less than or equal to 5 kW.",
-      "subject": null,
+      "subject": {
+        "alias": "habitationModule",
+        "target": "LSP1.HabitationModule"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.HabitationModule.constantPowerRate <= 5",
-          "variable": "lsp1.HabitationModule.constantPowerRate",
+          "expression": "habitationModule.constantPowerRate <= 5 [kW]",
+          "variable": "habitationModule.constantPowerRate",
           "path": "LSP1.HabitationModule.constantPowerRate",
           "target": "LSP1.HabitationModule",
           "attribute": "constantPowerRate",
           "operator": "<=",
+          "unit": "kW",
           "value": 5,
           "model_value": 5
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Habitat share of the power budget"
+        }
+      },
       "modules": [
         "HabitationModule"
       ],
@@ -1899,7 +2527,9 @@
       ],
       "verified_by": [
         "HabitatPowerTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_8_2",
@@ -1909,21 +2539,34 @@
       "parent": "LSP1_8",
       "children": [],
       "text": "The habitation module shall not consume more than 50 kWh of energy during a 10 hour mission period.",
-      "subject": null,
+      "subject": {
+        "alias": "habitationModule",
+        "target": "LSP1.HabitationModule"
+      },
       "attributes": [],
       "constraints": [
         {
-          "expression": "lsp1.HabitationModule.totalEnergyConsumed <= 50",
-          "variable": "lsp1.HabitationModule.totalEnergyConsumed",
+          "expression": "habitationModule.totalEnergyConsumed <= 50 [kW*h]",
+          "variable": "habitationModule.totalEnergyConsumed",
           "path": "LSP1.HabitationModule.totalEnergyConsumed",
           "target": "LSP1.HabitationModule",
           "attribute": "totalEnergyConsumed",
           "operator": "<=",
+          "unit": "kW*h",
           "value": 50,
           "model_value": 0
         }
       ],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Habitat share of the energy budget over a work period"
+        }
+      },
       "modules": [
         "HabitationModule"
       ],
@@ -1935,7 +2578,9 @@
       ],
       "verified_by": [
         "HabitatEnergyTest"
-      ]
+      ],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_9",
@@ -1955,9 +2600,22 @@
       "attributes": [],
       "constraints": [],
       "notes": [],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Keeps surface elements and Earth in contact"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": []
     },
     {
       "id": "LSP1_9_1",
@@ -1968,14 +2626,43 @@
       "children": [],
       "text": "The communications module shall maintain continuous electrical power consumption less than or equal to 2 kW.",
       "subject": null,
-      "attributes": [],
-      "constraints": [],
+      "attributes": [
+        {
+          "name": "powerConsumption",
+          "type": null,
+          "value": null
+        }
+      ],
+      "constraints": [
+        {
+          "expression": "powerConsumption <= 2 [kW]",
+          "variable": "powerConsumption",
+          "path": "powerConsumption",
+          "target": null,
+          "attribute": "powerConsumption",
+          "operator": "<=",
+          "unit": "kW",
+          "value": 2,
+          "model_value": null
+        }
+      ],
       "notes": [
         "No communications module in model"
       ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Communications share of the power budget"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [],
+      "derives": []
     },
     {
       "id": "LSP1_9_2",
@@ -1986,14 +2673,43 @@
       "children": [],
       "text": "The communications module shall not consume more than 20 kWh of energy during a 10 hour mission period.",
       "subject": null,
-      "attributes": [],
-      "constraints": [],
+      "attributes": [
+        {
+          "name": "energyConsumed",
+          "type": null,
+          "value": null
+        }
+      ],
+      "constraints": [
+        {
+          "expression": "energyConsumed <= 20 [kW*h]",
+          "variable": "energyConsumed",
+          "path": "energyConsumed",
+          "target": null,
+          "attribute": "energyConsumed",
+          "operator": "<=",
+          "unit": "kW*h",
+          "value": 20,
+          "model_value": null
+        }
+      ],
       "notes": [
         "No communications module in model"
       ],
+      "metadata": {
+        "StatusInfo": {
+          "originator": "NASA",
+          "status": "ModelingMetadata::StatusKind::open"
+        },
+        "Rationale": {
+          "text": "DRAFT - to confirm: Communications share of the energy budget over a work period"
+        }
+      },
       "modules": [],
       "satisfied_by": [],
-      "verified_by": []
+      "verified_by": [],
+      "derived_from": [],
+      "derives": []
     }
   ]
 }

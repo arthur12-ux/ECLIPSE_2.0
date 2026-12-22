@@ -2632,7 +2632,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
                     </select>
                     <input id="rqfValue" type="number" step="any" placeholder="value" aria-label="Value">
                     <input id="rqfUnit" maxlength="20" placeholder="unit" aria-label="Unit">
-                    <datalist id="rqUnitList"><option value="kW"><option value="kWh"><option value="kg"><option value="kg/h"><option value="m"><option value="km"><option value="h"><option value="day"><option value="%"></datalist>
+                    <datalist id="rqUnitList"><option value="kW"><option value="kW*h"><option value="kg"><option value="kg/h"><option value="m"><option value="km"><option value="h"><option value="d"><option value="°"><option value="%"></datalist>
                   </div>
                   <small id="rqfAttrNote">Choose the module responsible to list its attributes.</small>
                 </fieldset>
@@ -3477,8 +3477,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           unit: !leaf ? ['na', byChildren] : !cons.length ? ['missing', 'Needs a measurable criterion first']
             : cons.every(c => constraintHasUnit(c, attrs)) ? ['ok']
             : ['missing', 'Write the value with its unit, e.g. <= 5 [kW], or type the attribute (PowerValue…)'],
-          trace: levelOf(req) === 1 ? ['na', 'Top of the hierarchy (mission level)'] : req.parent ? ['ok']
-            : ['missing', 'No link to the mission requirement it comes from (derive)'],
+          trace: levelOf(req) === 1 ? ['na', 'Top of the hierarchy (mission level)'] : req.parent || (req.derived_from || []).length ? ['ok']
+            : ['missing', 'No link to the mission requirement it comes from (#derivation connection)'],
           allocation: !leaf ? ['na', byChildren] : isLinked(req) ? ['ok']
             : ['missing', `Add satisfy requirement … :> ${ref}; in the part of the module responsible`],
           verification: !leaf ? ['na', byChildren]
@@ -3872,6 +3872,14 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         if (state.view === 'trace') renderTrace(host, vis);
       }
 
+      // Requirement derivation links (#derivation connection) shown as clickable chips.
+      function chipList(title, keys) {
+        const reqs = (keys || []).map(k => state.byKey.get(k)).filter(Boolean);
+        if (!reqs.length) return '';
+        return `<div class="rq-detail-sub">${esc(title)}</div><div class="rq-detail-links lvl-${levelOf(reqs[0])}">${reqs.map(r =>
+          `<button type="button" class="rq-chip-btn" data-select="${esc(keyOf(r))}" title="${esc(r.name)}">${esc(r.id || r.name)}</button>`).join('')}</div>`;
+      }
+
       function renderDetail() {
         const el = $('rqDetail');
         if (!el) return;
@@ -3892,6 +3900,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <div class="rq-detail-sub">Completeness · ${scoreOf(req).met}/${scoreOf(req).total}</div>
           ${checklistHtml(req)}
           ${parent ? `<div class="rq-detail-sub">Parent</div><div class="rq-detail-links lvl-${levelOf(parent)}"><button type="button" class="rq-chip-btn" data-select="${esc(keyOf(parent))}">${esc(parent.id || parent.name)}</button></div>` : ''}
+          ${chipList('Derived from (mission)', req.derived_from)}
+          ${chipList('Derives (subsystem requirements)', req.derives)}
           ${kids.length ? `<div class="rq-detail-sub">Detailed requirements</div><div class="rq-detail-links lvl-3">${kids.map(k => `<button type="button" class="rq-chip-btn" data-select="${esc(keyOf(k))}" title="${esc(k.name)}">${esc(k.id || k.name)}</button>`).join('')}</div>` : ''}
         </div>`;
       }

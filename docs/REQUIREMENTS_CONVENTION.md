@@ -47,7 +47,7 @@ Each part of a requirement has its place in the model:
 | ID and name | `requirement <ID> 'Name'`. IDs are `M_LSP1_nnn` (mission), `LSP1_n` (subsystem) and `LSP1_n_m` (detailed). |
 | Statement | `doc /* … */`, the exact sentence from section 1 |
 | Subject | `subject x :> LSP1.<Module>;` (or `:> LSP1` for the whole system) |
-| Criterion and unit | `require constraint { x.<attribute> <op> <value> [unit] }` on an **attribute that exists in the module** |
+| Criterion and unit | `require constraint { x.<attribute> <op> <value> [unit] }` on an **attribute that exists in the module**. Units use the symbols of the SysML v2 SI library: `kW`, `kW*h` (not kWh), `kg`, `kg/h`, `km`, `h`, `d` (day), `'°'` (quoted). |
 | Condition (optional) | `assume constraint { … }` |
 | Parent | Nest the detailed requirement in its subsystem requirement. Link a subsystem requirement to the mission requirement it comes from with a `#derivation connection`. |
 | Allocation | `satisfy requirement <test> :> <Parent>::<ID>;` in the responsible part |
@@ -63,7 +63,7 @@ Each part of a requirement has its place in the model:
 
 | Method | Evidence | Example |
 |---|---|---|
-| Inspection / analysis of a design value | the value the DES ran with | `batteryCapacity >= 100 [kWh]` |
+| Inspection / analysis of a design value | the value the DES ran with | `batteryCapacity >= 100 [kW*h]` |
 | Analysis or test by simulation | a DES result | energy per trip, distance, LOX produced |
 | Demonstration / review | a person's signed-off review | landing site location |
 

@@ -193,7 +193,7 @@ def validate(req: Dict[str, Any]) -> Dict[str, Any]:
             raise RequirementError("The constraint value must be a finite number.")
         unit = _clean_text(cons.get("unit"), 20)
         if unit and not re.fullmatch(r"[A-Za-z0-9/*^%°·.\-]+", unit):
-            raise RequirementError(f"Invalid unit: {unit!r} (use e.g. kW, kWh, kg, m, h).")
+            raise RequirementError(f"Invalid unit: {unit!r} (use SI symbols, e.g. kW, kW*h, kg, km, h, d).")
         out["constraint"] = {"attribute": attribute, "operator": operator,
                              "value": int(value) if value.is_integer() else value, "unit": unit or None}
     else:
@@ -219,6 +219,13 @@ def _subject(req: Dict[str, Any]) -> Tuple[str, str]:
     return _alias(req["system"]), req["system"]
 
 
+def _sysml_unit(unit: str) -> str:
+    """SysML v2 SI library symbols: kWh is written kW*h, a day d, and symbols such as ° or °C are quoted."""
+    unit = {"kWh": "kW*h", "Wh": "W*h", "day": "d", "days": "d", "hr": "h"}.get(unit, unit)
+    unit = re.sub(r"\bkWh\b", "kW*h", unit)
+    return f"'{unit}'" if re.search(r"[^A-Za-z0-9/*^.\-]", unit) else unit
+
+
 def render_requirement(req: Dict[str, Any], req_id: str, indent: str) -> str:
     i1 = indent + "    "
     lines = [f"{indent}requirement <{req_id}> '{req['name']}' {{",
@@ -228,7 +235,7 @@ def render_requirement(req: Dict[str, Any], req_id: str, indent: str) -> str:
         lines.append(f"{i1}subject {alias} :> {target};")
     if req["constraint"]:
         c = req["constraint"]
-        unit = f" [{c['unit']}]" if c["unit"] else ""
+        unit = f" [{_sysml_unit(c['unit'])}]" if c["unit"] else ""
         lines += [f"{i1}require constraint {{",
                   f"{i1}    {alias}.{c['attribute']} {c['operator']} {c['value']}{unit}",
                   f"{i1}}}"]
@@ -335,6 +342,14 @@ def add_to_sysml(text: str, req: Dict[str, Any]) -> Tuple[str, str, List[str]]:
     text = text[:anchor] + "\n" + block + text[anchor:]
 
     # 3. satisfy + verification case, when a module is responsible.
+    return add_links(text, req, req_id, notes)
+
+
+def add_links(text: str, req: Dict[str, Any], req_id: str,
+              notes: Optional[List[str]] = None) -> Tuple[str, str, List[str]]:
+    """Add the `satisfy` line in the responsible part and a verification case for a requirement
+    already in the model (req needs parent, name, system and module)."""
+    notes = [] if notes is None else notes
     module = req["module"]
     if module:
         main = _block(text, r"part\s+" + re.escape(req["system"]) + r"\b")

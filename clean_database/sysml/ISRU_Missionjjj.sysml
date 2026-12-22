@@ -108,6 +108,8 @@ package ECLIPSE_LSP1 {
             satisfy requirement isruProcessingRateTest :> LSP1_1::LSP1_1_1;
             satisfy requirement loxProductionTest :> LSP1_1::LSP1_1_3;
             satisfy requirement energyConsumptionTest :> LSP1_1::LSP1_1_4;
+            satisfy requirement isruPlant_LSP1_1_2_Test :> LSP1_1::LSP1_1_2;
+            satisfy requirement isruPlant_LSP1_1_5_Test :> LSP1_1::LSP1_1_5;
             port ISRU_RegolithPortIn {
                 in item RegolithIn;
             }
@@ -230,6 +232,8 @@ package ECLIPSE_LSP1 {
             attribute cadVolumeStatus = "mesh_not_watertight";
             // END AUTO CAD METADATA: PropellantDepot
 
+            satisfy requirement propellantDepot_LSP1_4_1_Test :> LSP1_4::LSP1_4_1;
+            satisfy requirement propellantDepot_LSP1_4_2_Test :> LSP1_4::LSP1_4_2;
         }
         part LOXRover {
             part LOXRover_dims {
@@ -379,6 +383,7 @@ package ECLIPSE_LSP1 {
             satisfy requirement regolithRoverEnergyTest :> LSP1_2::LSP1_2_3;
             satisfy requirement regolithRoverBatteryTest :> LSP1_2::LSP1_2_4;
             satisfy requirement regolithRoverRangeTest :> LSP1_2::LSP1_2_5;
+            satisfy requirement regolithRover_LSP1_2_2_Test :> LSP1_2::LSP1_2_2;
 
             // BEGIN AUTO CAD METADATA: RegolithRover
             attribute cadAreaScaleFactor = 1.49943568337;
@@ -434,6 +439,7 @@ package ECLIPSE_LSP1 {
                 out item RegolithOut;
             }
             satisfy requirement excavationEnergyCoeffTest :> LSP1_5::LSP1_5_2;
+            satisfy requirement isruExcavation_LSP1_5_1_Test :> LSP1_5::LSP1_5_1;
 
             // BEGIN AUTO CAD METADATA: ISRUExcavation
             attribute cadAreaScaleFactor = 0.374614236272;
@@ -755,6 +761,72 @@ package ECLIPSE_LSP1 {
         }
         return verdict : VerdictKind = PassIf(lsp1_3_4Obj());
     }
+    verification ISRUPlant_LSP1_1_2_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.ISRUPlant = LSP1.ISRUPlant;
+        objective lsp1_1_2Obj {
+            verify LSP1_1::LSP1_1_2 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_1_2Obj());
+    }
+    verification ISRUPlant_LSP1_1_5_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.ISRUPlant = LSP1.ISRUPlant;
+        objective lsp1_1_5Obj {
+            verify LSP1_1::LSP1_1_5 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_1_5Obj());
+    }
+    verification RegolithRover_LSP1_2_2_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.RegolithRover = LSP1.RegolithRover;
+        objective lsp1_2_2Obj {
+            verify LSP1_2::LSP1_2_2 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_2_2Obj());
+    }
+    verification PropellantDepot_LSP1_4_1_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.PropellantDepot = LSP1.PropellantDepot;
+        objective lsp1_4_1Obj {
+            verify LSP1_4::LSP1_4_1 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_4_1Obj());
+    }
+    verification PropellantDepot_LSP1_4_2_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.PropellantDepot = LSP1.PropellantDepot;
+        objective lsp1_4_2Obj {
+            verify LSP1_4::LSP1_4_2 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_4_2Obj());
+    }
+    verification ISRUExcavation_LSP1_5_1_Verification {
+        private import VerificationCases::*;
+        private import SubsystemRequirements::*;
+        subject target :> LSP1.ISRUExcavation = LSP1.ISRUExcavation;
+        objective lsp1_5_1Obj {
+            verify LSP1_5::LSP1_5_1 {
+                subject a = target;
+            }
+        }
+        return verdict : VerdictKind = PassIf(lsp1_5_1Obj());
+    }
     view ECLIPSE_LSP1_Interfaces : DS_Views::SymbolicViews::iv;
     view ECLIPSE_LSP1_General : DS_Views::SymbolicViews::gv;
     interface connect LSP1::SolarPowerSystem.Power_PowerPortOutToISRUExcavation to LSP1::ISRUExcavation.Excavation_PowerPortIn;
@@ -777,33 +849,43 @@ package MissionRequirements {
         doc /* Lunar Spaceport-1 architecture shall support a lunar surface mission of 10 days duration. */
         subject lsp1 :> LSP1;
         require constraint {
-            lsp1.missionDuration >= 10
+            lsp1.missionDuration >= 10 [d]
         }
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Length of the surface campaign that the architecture must sustain"; }
     }
-     requirement <M_LSP1_002> 'ISRU Production Rate' {
+    requirement <M_LSP1_002> 'ISRU Production Rate' {
         doc /* Lunar Spaceport-1 architecture shall support in-situ resource utilization capable of generating 1000 kg of LOX per hour. */
         subject isruPlant :> LSP1.ISRUPlant;
         require constraint {
-            isruPlant.processingRate >= 1000
+            isruPlant.processingRate >= 1000 [kg/h]
         }
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Propellant production rate needed to refuel the visiting landers"; }
     }
     requirement <M_LSP1_003> 'LOX Delivery Rate' {
         doc /* Lunar Spaceport-1 architecture shall provide 1000 kg of LOX to the propellant depot per hour. */
-        attribute loxDeliveredActual : MassValue;
-        attribute loxDeliveredRequired : MassValue;
+        subject lsp1 :> LSP1;
+        attribute loxDeliveryRate;
         require constraint {
-            loxDeliveredActual >= loxDeliveredRequired
+            loxDeliveryRate >= 1000 [kg/h]
         }
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: LOX flow the depot needs to serve landers between launches"; }
     }
     requirement <M_LSP1_004> 'Landing Site Location' {
         doc /* Lunar Spaceport-1 architecture shall support a landing at <89.796°S, 54.9375°E>. */
-        attribute landingLatitudeActual : Real;
-        attribute landingLongitudeActual : Real;
-        attribute landingLatitudeRequired : Real;
-        attribute landingLongitudeRequired : Real;
+        subject lsp1 :> LSP1;
+        attribute landingLatitude;
+        attribute landingLongitude;
         require constraint {
-            landingLatitudeActual == landingLatitudeRequired and landingLongitudeActual == landingLongitudeRequired
+            landingLatitude == -89.796 ['°']
         }
+        require constraint {
+            landingLongitude == 54.9375 ['°']
+        }
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: South-polar site chosen for illumination and access to volatiles"; }
     }
     view MissionRequirementsTable : DS_Views::TabularViews::rt {
         expose MissionRequirements::**;
@@ -815,203 +897,333 @@ package SubsystemRequirements {
     private import ISQBase::*;
     private import ScalarValues::*;
     private import ECLIPSE_LSP1::*;
+    private import RequirementDerivation::*;
     requirement <LSP1_1> 'ISRU Plant' {
-        doc /* Lunar Spaceport-1 architecture shall have an ISRU processing plant to convert lunar regolith and extracted volatiles into usable propellants and consumables.*/
-
+        doc /* Lunar Spaceport-1 architecture shall have an ISRU processing plant to convert lunar regolith and extracted volatiles into usable propellants and consumables. */
+        subject lsp1 :> LSP1;
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Converts regolith into the propellant the spaceport delivers"; }
         requirement <LSP1_1_1> 'Minimum Processing Rate' {
-            doc /* The ISRU processing plant shall maintain a regolith processing rate greater than or equal to 1600 kg/hr.*/
+            doc /* The ISRU processing plant shall maintain a regolith processing rate greater than or equal to 1600 kg/hr. */
             subject isruPlant :> LSP1.ISRUPlant;
             require constraint {
-                isruPlant.processingRate >= 1600
+                isruPlant.processingRate >= 1600 [kg/h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Regolith throughput needed to reach the mission LOX production rate"; }
         }
         requirement <LSP1_1_2> 'Minimum Regolith Intake' {
-            doc /* The ISRU processing plant shall receive at least 4000 kg of regolith during a mission simulation.*/
-            // No direct attribute → needs simulation variable
+            doc /* The ISRU processing plant shall receive at least 4000 kg of regolith during a mission simulation. */
+            subject isruPlant :> LSP1.ISRUPlant;
+            attribute regolithReceived;
+            require constraint {
+                regolithReceived >= 4000 [kg]
+            }
+            // Measured by the DES: regolith received by the plant
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Minimum feedstock for the plant to complete its processing batches"; }
         }
         requirement <LSP1_1_3> 'Minimum LOX Production' {
-            doc /* The ISRU processing plant shall produce at least 10 kg of liquid oxygen during a mission simulation.*/
+            doc /* The ISRU processing plant shall produce at least 10 kg of liquid oxygen during a mission simulation. */
             subject isruPlant :> LSP1.ISRUPlant;
             require constraint {
-                isruPlant.LOXStored >= 10
+                isruPlant.LOXStored >= 10 [kg]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Demonstrates a usable LOX output over the simulated mission"; }
         }
         requirement <LSP1_1_4> 'Maximum Plant Energy Consumption' {
-            doc /* The ISRU processing plant shall not consume more than 300 kWh of energy during a single regolith processing cycle.*/
+            doc /* The ISRU processing plant shall not consume more than 300 kWh of energy during a single regolith processing cycle. */
             subject isruPlant :> LSP1.ISRUPlant;
             require constraint {
-                isruPlant.totalEnergyConsumed <= 300
+                isruPlant.totalEnergyConsumed <= 300 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps each processing cycle within the energy the power system can supply"; }
         }
         requirement <LSP1_1_5> 'Minimum Plant Processing Uptime' {
-            doc /* The ISRU processing plant shall maintain at least 2 hours of processing uptime during a mission simulation.*/
-            // No uptime attribute → simulation-derived
+            doc /* The ISRU processing plant shall maintain at least 2 hours of processing uptime during a mission simulation. */
+            subject isruPlant :> LSP1.ISRUPlant;
+            attribute processingUptime;
+            require constraint {
+                processingUptime >= 2 [h]
+            }
+            // Measured by the DES: plant operational hours
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Ensures the plant actually operates during the simulated mission"; }
         }
     }
     requirement <LSP1_2> 'Regolith Rover' {
-        doc /* Lunar Spaceport-1 architecture shall have a regolith rover to transport excavated regolith from the ISRU excavation site to the ISRU processing plant.*/
+        doc /* Lunar Spaceport-1 architecture shall have a regolith rover to transport excavated regolith from the ISRU excavation site to the ISRU processing plant. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Links the excavation site to the ISRU plant"; }
         requirement <LSP1_2_1> 'Minimum Cargo Capacity' {
-            doc /* The regolith rover shall support a cargo capacity greater than or equal to 5000 kg.*/
+            doc /* The regolith rover shall support a cargo capacity greater than or equal to 5000 kg. */
+            subject regolithRover :> LSP1.RegolithRover;
             require constraint {
-                lsp1.RegolithRover.maxCapacity >= 5000
+                regolithRover.maxCapacity >= 5000 [kg]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Load per trip needed to keep the ISRU plant supplied"; }
         }
         requirement <LSP1_2_2> 'Minimum Regolith Delivery Load' {
-            doc /* The regolith rover shall transport at least 4000 kg of regolith per delivery mission.*/
-            // No direct attribute
+            doc /* The regolith rover shall transport at least 4000 kg of regolith per delivery mission. */
+            subject regolithRover :> LSP1.RegolithRover;
+            attribute loadPerDelivery;
+            require constraint {
+                loadPerDelivery >= 4000 [kg]
+            }
+            // Per delivery trip: not measured by the DES yet
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Matches one plant batch per delivery"; }
         }
         requirement <LSP1_2_3> 'Maximum Rover Energy Consumption' {
-            doc /* The regolith rover shall not consume more than 5 kWh of energy per transport mission.*/
+            doc /* The regolith rover shall not consume more than 5 kWh of energy per transport mission. */
+            subject regolithRover :> LSP1.RegolithRover;
             require constraint {
-                lsp1.RegolithRover.totalEnergyConsumed <= 5
+                regolithRover.totalEnergyConsumed <= 5 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps each trip within the rover battery and recharge budget"; }
         }
         requirement <LSP1_2_4> 'Minimum Rover Battery Capacity' {
-            doc /* The regolith rover shall maintain a battery capacity greater than or equal to 100 kWh.*/
+            doc /* The regolith rover shall maintain a battery capacity greater than or equal to 100 kWh. */
+            subject regolithRover :> LSP1.RegolithRover;
             require constraint {
-                lsp1.RegolithRover.batteryCapacity >= 100
+                regolithRover.batteryCapacity >= 100 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Energy reserve for several trips between recharges"; }
         }
         requirement <LSP1_2_5> 'Minimum Rover Range Capability' {
-            doc /* The regolith rover shall travel at least 2 km during a mission simulation.*/
+            doc /* The regolith rover shall travel at least 2 km during a mission simulation. */
+            subject regolithRover :> LSP1.RegolithRover;
             require constraint {
-                lsp1.RegolithRover.totalDistanceTraveled >= 2
+                regolithRover.totalDistanceTraveled >= 2 [km]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Covers the distance between the excavation site and the plant"; }
         }
     }
-
     requirement <LSP1_3> 'LOX Rover' {
-        doc /* Lunar Spaceport-1 architecture shall have a LOX rover to transport produced liquid oxygen from the ISRU processing plant to the propellant depot or landing and launch site.*/
+        doc /* Lunar Spaceport-1 architecture shall have a LOX rover to transport produced liquid oxygen from the ISRU processing plant to the propellant depot or landing and launch site. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Links the ISRU plant to the depot and the launch site"; }
         requirement <LSP1_3_1> 'Minimum LOX Rover Cargo Capacity' {
-            doc /* The LOX rover shall support a cargo capacity greater than or equal to 5000 kg.*/
-            require constraint {
-                lsp1.LOXRover.maxCapacity >= 5000
-            }
-        }
-        requirement <LSP1_3_2> 'Minimum Rover Battery Capacity' {
-            doc /* The LOX rover shall maintain a battery capacity greater than or equal to 100 kWh.*/
-            require constraint {
-                lsp1.LOXRover.batteryCapacity >= 100
-            }
-        }
-        requirement <LSP1_3_3> 'Maximum Rover Energy Consumption' {
-            doc /* The LOX rover shall not consume more than 5 kWh of energy per transport mission.*/
-            require constraint {
-                lsp1.LOXRover.totalEnergyConsumed <= 5
-            }
-        }
-        requirement <LSP1_3_4> 'Velocity' {
-            doc /* The velocity of the rover shall be at least of 8 km/h. */
+            doc /* The LOX rover shall support a cargo capacity greater than or equal to 5000 kg. */
             subject loxRover :> LSP1.LOXRover;
             require constraint {
-                loxRover.hoursPerKm >= 8 [km/h]
+                loxRover.maxCapacity >= 5000 [kg]
+            }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Load per trip needed to move the plant output to the depot"; }
+        }
+        requirement <LSP1_3_2> 'Minimum Rover Battery Capacity' {
+            doc /* The LOX rover shall maintain a battery capacity greater than or equal to 100 kWh. */
+            subject loxRover :> LSP1.LOXRover;
+            require constraint {
+                loxRover.batteryCapacity >= 100 [kW*h]
+            }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Energy reserve for several trips between recharges"; }
+        }
+        requirement <LSP1_3_3> 'Maximum Rover Energy Consumption' {
+            doc /* The LOX rover shall not consume more than 5 kWh of energy per transport mission. */
+            subject loxRover :> LSP1.LOXRover;
+            require constraint {
+                loxRover.totalEnergyConsumed <= 5 [kW*h]
+            }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps each trip within the rover battery and recharge budget"; }
+        }
+        requirement <LSP1_3_4> 'Velocity' {
+            doc /* The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km. */
+            subject loxRover :> LSP1.LOXRover;
+            require constraint {
+                loxRover.hoursPerKm <= 0.125 [h/km]
             }
             @ModelingMetadata::StatusInfo { originator = "Arthur"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Limits the transit time between the plant and the depot"; }
         }
     }
-
     requirement <LSP1_4> 'Propellant Depot' {
-        doc /* Lunar Spaceport-1 architecture shall have a propellant depot to store produced propellants for use by visiting spacecraft.*/
+        doc /* Lunar Spaceport-1 architecture shall have a propellant depot to store produced propellants for use by visiting spacecraft. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Buffers the LOX production for the visiting spacecraft"; }
         requirement <LSP1_4_1> 'Minimum LOX Storage Capacity' {
-            doc /* The propellant depot shall maintain liquid oxygen storage capacity greater than or equal to 50000 kg.*/
-            // No explicit capacity attribute in part → missing
+            doc /* The propellant depot shall maintain liquid oxygen storage capacity greater than or equal to 50000 kg. */
+            subject propellantDepot :> LSP1.PropellantDepot;
+            attribute loxStorageCapacity;
+            require constraint {
+                loxStorageCapacity >= 50000 [kg]
+            }
+            // Design value: no capacity attribute in PropellantDepot yet (review)
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Holds the LOX needed for a lander refuelling"; }
         }
         requirement <LSP1_4_2> 'Minimum LOX Inventory Capability' {
-            doc /* The propellant depot shall store at least 10 kg of delivered liquid oxygen during a mission simulation.*/
-            // No LOXStored attribute in PropellantDepot
+            doc /* The propellant depot shall store at least 10 kg of delivered liquid oxygen during a mission simulation. */
+            subject propellantDepot :> LSP1.PropellantDepot;
+            attribute loxStored;
+            require constraint {
+                loxStored >= 10 [kg]
+            }
+            // Measured by the DES: LOX stored in the depot
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Demonstrates that delivered LOX actually reaches the depot"; }
         }
     }
-
     requirement <LSP1_5> 'ISRU Excavation' {
-        doc /* Lunar Spaceport-1 architecture shall have an ISRU excavation site to extract regolith or volatile-bearing material for processing.*/
+        doc /* Lunar Spaceport-1 architecture shall have an ISRU excavation site to extract regolith or volatile-bearing material for processing. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Source of the feedstock for the ISRU plant"; }
         requirement <LSP1_5_1> 'Minimum Excavation Delivery Mass' {
-            doc /* The excavation system shall deliver at least 4000 kg of regolith to the ISRU plant during a mission simulation.*/
-            // No attribute
+            doc /* The excavation system shall deliver at least 4000 kg of regolith to the ISRU plant during a mission simulation. */
+            subject isruExcavation :> LSP1.ISRUExcavation;
+            attribute regolithDelivered;
+            require constraint {
+                regolithDelivered >= 4000 [kg]
+            }
+            // Measured by the DES: regolith delivered to the ISRU plants
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Feeds at least one full plant batch"; }
         }
         requirement <LSP1_5_2> 'Maximum Excavation Energy Coefficient' {
-            doc /* The excavation system shall maintain an excavation energy coefficient less than or equal to 6.5e-06 kWh per kg.*/
+            doc /* The excavation system shall maintain an excavation energy coefficient less than or equal to 6.5e-06 kWh per kg. */
+            subject isruExcavation :> LSP1.ISRUExcavation;
             require constraint {
-                lsp1.ISRUExcavation.excavationEnergyCoeff <= 6.5E-6
+                isruExcavation.excavationEnergyCoeff <= 6.5E-6 [kW*h/kg]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps excavation a small share of the energy budget"; }
         }
     }
-
     requirement <LSP1_6> 'Power Generation' {
-        doc /* Lunar Spaceport-1 architecture shall have a solar power generation system to provide electrical power to surface infrastructure and operations.*/
+        doc /* Lunar Spaceport-1 architecture shall have a solar power generation system to provide electrical power to surface infrastructure and operations. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Supplies the electrical power of every surface element"; }
         requirement <LSP1_6_1> 'Minimum Solar Power Output' {
-            doc /* The solar power generation system shall produce electrical power greater than or equal to 100 kW during operations.*/
+            doc /* The solar power generation system shall produce electrical power greater than or equal to 100 kW during operations. */
+            subject solarPowerSystem :> LSP1.SolarPowerSystem;
             require constraint {
-                lsp1.SolarPowerSystem.powerOutput >= 100
+                solarPowerSystem.powerOutput >= 100 [kW]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Covers the combined load of the plant, the habitat and the site"; }
         }
         requirement <LSP1_6_2> 'Minimum Battery Storage Capacity' {
-            doc /* The solar power system shall maintain battery storage capacity greater than or equal to 500 kWh.*/
+            doc /* The solar power system shall maintain battery storage capacity greater than or equal to 500 kWh. */
+            subject solarPowerSystem :> LSP1.SolarPowerSystem;
             require constraint {
-                lsp1.SolarPowerSystem.batteryCapacity >= 500
+                solarPowerSystem.batteryCapacity >= 500 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Bridges periods without sunlight"; }
         }
         requirement <LSP1_6_3> 'Minimum Energy Generation' {
-            doc /* The solar power system shall generate at least 500 kWh of electrical energy during a mission simulation.*/
+            doc /* The solar power system shall generate at least 500 kWh of electrical energy during a mission simulation. */
+            subject solarPowerSystem :> LSP1.SolarPowerSystem;
             require constraint {
-                lsp1.SolarPowerSystem.totalEnergyGenerated >= 500
+                solarPowerSystem.totalEnergyGenerated >= 500 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Energy the operations consume over the simulated mission"; }
         }
     }
-
     requirement <LSP1_7> 'Launch and Landing Site' {
-        doc /* Lunar Spaceport-1 architecture shall have a landing and launch site to support spacecraft landing, refueling, and launch operations.*/
+        doc /* Lunar Spaceport-1 architecture shall have a landing and launch site to support spacecraft landing, refueling, and launch operations. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Where the visiting spacecraft land, refuel and launch"; }
         requirement <LSP1_7_1> 'Maximum Utility Power Consumption' {
-            doc /* The landing and launch site shall maintain utility power consumption less than or equal to 3 kW during operations.*/
+            doc /* The landing and launch site shall maintain utility power consumption less than or equal to 3 kW during operations. */
+            subject launchLandingZone :> LSP1.LaunchLandingZone;
             require constraint {
-                lsp1.LaunchLandingZone.utilitiesPowerRate <= 3
+                launchLandingZone.utilitiesPowerRate <= 3 [kW]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Share of the power budget for site lighting and utilities"; }
         }
     }
-
     requirement <LSP1_8> 'Habitation Module' {
-        doc /* Lunar Spaceport-1 architecture shall have a habitation module to support crew living and operational activities during lunar surface missions.*/
+        doc /* Lunar Spaceport-1 architecture shall have a habitation module to support crew living and operational activities during lunar surface missions. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Supports the crew that operates the spaceport"; }
         requirement <LSP1_8_1> 'Maximum Habitat Continuous Power' {
-            doc /* The habitation module shall maintain continuous electrical power consumption less than or equal to 5 kW.*/
+            doc /* The habitation module shall maintain continuous electrical power consumption less than or equal to 5 kW. */
+            subject habitationModule :> LSP1.HabitationModule;
             require constraint {
-                lsp1.HabitationModule.constantPowerRate <= 5
+                habitationModule.constantPowerRate <= 5 [kW]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Habitat share of the power budget"; }
         }
         requirement <LSP1_8_2> 'Maximum Habitat Energy Consumption' {
-            doc /* The habitation module shall not consume more than 50 kWh of energy during a 10 hour mission period.*/
+            doc /* The habitation module shall not consume more than 50 kWh of energy during a 10 hour mission period. */
+            subject habitationModule :> LSP1.HabitationModule;
             require constraint {
-                lsp1.HabitationModule.totalEnergyConsumed <= 50
+                habitationModule.totalEnergyConsumed <= 50 [kW*h]
             }
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Habitat share of the energy budget over a work period"; }
         }
     }
-
     requirement <LSP1_9> 'Communications Module' {
-        doc /* Lunar Spaceport-1 architecture shall have a communications system to support lunar surface communications and telemetry.*/
+        doc /* Lunar Spaceport-1 architecture shall have a communications system to support lunar surface communications and telemetry. */
         subject lsp1 :> LSP1;
-
+        @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+        @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps surface elements and Earth in contact"; }
         requirement <LSP1_9_1> 'Maximum Communications Power Consumption' {
-            doc /* The communications module shall maintain continuous electrical power consumption less than or equal to 2 kW.*/
+            doc /* The communications module shall maintain continuous electrical power consumption less than or equal to 2 kW. */
+            attribute powerConsumption;
+            require constraint {
+                powerConsumption <= 2 [kW]
+            }
             // No communications module in model
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Communications share of the power budget"; }
         }
         requirement <LSP1_9_2> 'Maximum Communications Energy Consumption' {
-            doc /* The communications module shall not consume more than 20 kWh of energy during a 10 hour mission period.*/
+            doc /* The communications module shall not consume more than 20 kWh of energy during a 10 hour mission period. */
+            attribute energyConsumed;
+            require constraint {
+                energyConsumed <= 20 [kW*h]
+            }
             // No communications module in model
+            @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
+            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Communications share of the energy budget over a work period"; }
         }
+    }
+    // Requirement derivation: mission requirement (original) -> subsystem requirements (derive)
+    #derivation connection {
+        end #original ::> MissionRequirements::'Mission Duration';
+        end #derive ::> LSP1_6;
+        end #derive ::> LSP1_8;
+        end #derive ::> LSP1_9;
+    }
+    #derivation connection {
+        end #original ::> MissionRequirements::'ISRU Production Rate';
+        end #derive ::> LSP1_1;
+        end #derive ::> LSP1_2;
+        end #derive ::> LSP1_5;
+    }
+    #derivation connection {
+        end #original ::> MissionRequirements::'LOX Delivery Rate';
+        end #derive ::> LSP1_3;
+        end #derive ::> LSP1_4;
+    }
+    #derivation connection {
+        end #original ::> MissionRequirements::'Landing Site Location';
+        end #derive ::> LSP1_7;
     }
     view SubsystemRequirementsTable : DS_Views::TabularViews::rt {
         expose SubsystemRequirements::**;
     }
 }
+
