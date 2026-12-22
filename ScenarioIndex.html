@@ -2924,6 +2924,15 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqx-kids > li:last-child::before { bottom: 50%; }
       #MBSE .rqx-kids > li:only-child::before { display: none; }
       #MBSE .rqx-kids > li::after { content: ''; position: absolute; left: 0; top: 50%; width: 22px; border-top: 1px solid var(--line); }
+      #MBSE .rqx-kids > li.is-derived::after { border-top-style: dashed; border-top-color: rgba(255,209,102,0.7); }
+      #MBSE .rqx-rel {
+        position: absolute; left: -2px; top: -15px; padding: 0 5px; border-radius: 4px;
+        font: 600 9px/14px var(--mono); color: #ffd166; background: rgba(255,209,102,0.08); border: 1px dashed rgba(255,209,102,0.45);
+      }
+      #MBSE .rqx-legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 0 4px 12px; font-size: 11px; color: var(--text3); }
+      #MBSE .rqx-legend span { display: inline-flex; align-items: center; gap: 7px; }
+      #MBSE .rqx-legend i { display: inline-block; width: 26px; border-top: 1px solid rgba(169,184,212,0.7); }
+      #MBSE .rqx-legend i.is-dashed { border-top: 1px dashed rgba(255,209,102,0.8); }
       #MBSE .rqx-kids::before { content: ''; position: absolute; left: -34px; top: 50%; width: 34px; border-top: 1px solid rgba(255,255,255,0.18); }
       #MBSE .rqx-node { position: relative; display: flex; align-items: center; flex: none; }
       #MBSE .rqx-node .rqd-box { width: 230px; }
@@ -3330,7 +3339,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0,
         modules: [], system: null, view: 'list', selected: null, traceFocus: null, scores: new Map(),
         sourceFilter: '', partAttrs: new Map(), newKey: null,
-        diagramOpen: new Set(['@pkg:all']), // diagram nodes unfolded ('@pkg:<package>' for a package)
+        diagramOpen: new Set(['@pkg:all', '@l1:all']), // diagram nodes unfolded ('@pkg:…' groups, '@l1:all' = every mission requirement)
       };
       try { const saved = localStorage.getItem('rqView'); if (VIEWS.includes(saved)) state.view = saved; } catch (e) { /* private mode */ }
       const OPS = { '>=': '≥', '<=': '≤', '==': '=', '!=': '≠', '>': '>', '<': '<' };
@@ -3675,17 +3684,40 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         </button>`;
       }
 
-      // Requirement tree, left to right: package (L1 mission / L2 subsystems) → requirement → detailed
-      // requirements. Every node with children folds and unfolds; a search unfolds the branches of its hits.
+      // Requirement tree, left to right. With #derivation links: mission requirement (L1) → the subsystem
+      // requirements derived from it (L2, dashed «derive» link) → their detailed requirements (L3).
+      // Subsystem requirements derived from no mission requirement get their own group.
+      // Without derivation links: one branch per package. Every node with children folds and unfolds;
+      // a search unfolds the branches of its hits.
       const pkgKey = pkg => `@pkg:${pkg}`;
+      const UNDERIVED = '@pkg:underived';
+      const hasDerivations = () => state.reqs.some(r => (r.derives || []).length);
+      const derivedKids = req => (req.derives || []).map(k => state.byKey.get(k)).filter(Boolean);
+      const treeKids = req => childrenOf(req).concat(hasDerivations() ? derivedKids(req) : []);
+      function diagramGroups() {
+        if (!hasDerivations()) {
+          return packages().map(pkg => {
+            const top = state.reqs.filter(r => r.package === pkg && !r.parent);
+            return { key: pkgKey(pkg), level: levelOf(top[0]), title: packageTitle(pkg), reqs: top };
+          });
+        }
+        const missions = state.reqs.filter(r => !r.parent && levelOf(r) === 1);
+        const underived = state.reqs.filter(r => !r.parent && levelOf(r) === 2 && !(r.derived_from || []).length);
+        const groups = [];
+        if (missions.length) groups.push({ key: pkgKey(missions[0].package), level: 1, title: packageTitle(missions[0].package), reqs: missions });
+        if (underived.length) groups.push({ key: UNDERIVED, level: 2, title: 'Not derived from a mission requirement', reqs: underived });
+        return groups;
+      }
       function diagramExpandable() {
-        const keys = packages().map(pkgKey);
-        state.reqs.forEach(r => { if (!isLeaf(r)) keys.push(keyOf(r)); });
+        const keys = diagramGroups().map(g => g.key);
+        state.reqs.forEach(r => { if (treeKids(r).length) keys.push(keyOf(r)); });
         return keys;
       }
+      // Defaults: groups open, mission requirements open (L1 → L2 visible), subsystems folded.
       function diagramIsOpen(key, forced) {
         if (forced.has(key)) return true;
         if (state.diagramOpen.has('@pkg:all') && key.startsWith('@pkg:')) return true;
+        if (state.diagramOpen.has('@l1:all') && levelOf(state.byKey.get(key) || {}) === 1) return true;
         return state.diagramOpen.has(key);
       }
       function toggleHtml(key, open, count, label) {
@@ -3693,37 +3725,56 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           title="${open ? 'Fold' : 'Unfold'} ${esc(label)}"><span class="rqx-sign" aria-hidden="true">${open ? '−' : '+'}</span>${count}</button>`;
       }
       function renderDiagram(host, vis) {
-        // While searching, the branches holding a hit are unfolded.
+        const derived = hasDerivations();
+        // While searching, the branches holding a hit are unfolded (nesting and derivation alike).
         const forced = new Set();
         vis.hits.forEach(key => {
           let r = state.byKey.get(key);
-          if (r) forced.add(pkgKey(r.package));
-          while (r && r.parent) { forced.add(r.parent); r = state.byKey.get(r.parent); }
+          const seen = new Set();
+          const up = req => {
+            if (!req || seen.has(keyOf(req))) return;
+            seen.add(keyOf(req));
+            forced.add(pkgKey(req.package));
+            if (req.parent) { forced.add(req.parent); up(state.byKey.get(req.parent)); }
+            if (derived) {
+              if (levelOf(req) === 2 && !req.parent && !(req.derived_from || []).length) forced.add(UNDERIVED);
+              (req.derived_from || []).forEach(k => { forced.add(k); up(state.byKey.get(k)); });
+            }
+          };
+          up(r);
         });
-        const nodeHtml = req => {
+        const nodeHtml = (req, viaDerive = false) => {
           const key = keyOf(req);
-          const kids = childrenOf(req);
-          const open = kids.length && diagramIsOpen(key, forced);
-          return `<li class="lvl-${levelOf(req)}${kids.length ? ' has-kids' : ''}${open ? ' is-open' : ''}">
-            <div class="rqx-node">${diagramBoxHtml(req, vis, {compact: true})}${kids.length ? toggleHtml(key, !!open, kids.length, req.id || req.name) : ''}</div>
-            ${open ? `<ul class="rqx-kids">${kids.map(nodeHtml).join('')}</ul>` : ''}
+          const nested = childrenOf(req);
+          const derivedFrom = derived ? derivedKids(req) : [];
+          const count = nested.length + derivedFrom.length;
+          const open = count && diagramIsOpen(key, forced);
+          const kids = open ? nested.map(k => nodeHtml(k)).concat(derivedFrom.map(k => nodeHtml(k, true))) : [];
+          return `<li class="lvl-${levelOf(req)}${count ? ' has-kids' : ''}${open ? ' is-open' : ''}${viaDerive ? ' is-derived' : ''}">
+            <div class="rqx-node">${viaDerive ? '<span class="rqx-rel" title="Derived from the mission requirement on the left">«derive»</span>' : ''}${diagramBoxHtml(req, vis, {compact: true})}${count ? toggleHtml(key, !!open, count, req.id || req.name) : ''}</div>
+            ${open ? `<ul class="rqx-kids">${kids.join('')}</ul>` : ''}
           </li>`;
         };
-        host.innerHTML = `<div class="rqx-wrap"><ul class="rqx">${packages().map(pkg => {
-          const top = state.reqs.filter(r => r.package === pkg && !r.parent);
-          const level = levelOf(top[0]);
-          const open = diagramIsOpen(pkgKey(pkg), forced);
-          return `<li class="lvl-${level} has-kids${open ? ' is-open' : ''}">
-            <div class="rqx-node"><div class="rqx-pkg"><span class="rqx-pkg-level">L${level}</span>${esc(packageTitle(pkg))}<small>${top.length} requirement${top.length > 1 ? 's' : ''}</small></div>
-              ${toggleHtml(pkgKey(pkg), open, top.length, packageTitle(pkg))}</div>
-            ${open ? `<ul class="rqx-kids">${top.map(nodeHtml).join('')}</ul>` : ''}
+        const legend = derived
+          ? `<div class="rqx-legend"><span><i class="is-solid"></i>contains (detailed requirement)</span><span><i class="is-dashed"></i>«derive» (subsystem requirement derived from a mission requirement)</span></div>`
+          : '';
+        host.innerHTML = `${legend}<div class="rqx-wrap"><ul class="rqx">${diagramGroups().map(g => {
+          const open = diagramIsOpen(g.key, forced);
+          return `<li class="lvl-${g.level} has-kids${open ? ' is-open' : ''}">
+            <div class="rqx-node"><div class="rqx-pkg"><span class="rqx-pkg-level">L${g.level}</span>${esc(g.title)}<small>${g.reqs.length} requirement${g.reqs.length > 1 ? 's' : ''}</small></div>
+              ${toggleHtml(g.key, open, g.reqs.length, g.title)}</div>
+            ${open ? `<ul class="rqx-kids">${g.reqs.map(r => nodeHtml(r)).join('')}</ul>` : ''}
           </li>`;
         }).join('')}</ul></div>`;
       }
       function toggleDiagram(key) {
         if (state.diagramOpen.has('@pkg:all') && key.startsWith('@pkg:')) {
           state.diagramOpen.delete('@pkg:all');
-          packages().forEach(pkg => state.diagramOpen.add(pkgKey(pkg)));
+          diagramGroups().forEach(g => state.diagramOpen.add(g.key));
+        }
+        if (state.diagramOpen.has('@l1:all') && levelOf(state.byKey.get(key) || {}) === 1) {
+          state.diagramOpen.delete('@l1:all');
+          state.reqs.filter(r => levelOf(r) === 1 && treeKids(r).length).forEach(r => state.diagramOpen.add(keyOf(r)));
         }
         if (state.diagramOpen.has(key)) state.diagramOpen.delete(key); else state.diagramOpen.add(key);
         renderSchema();

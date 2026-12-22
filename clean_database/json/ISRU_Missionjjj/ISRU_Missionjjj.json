@@ -856,6 +856,7 @@
       "derived_from": [],
       "derives": [
         "LSP1_6",
+        "LSP1_7",
         "LSP1_8",
         "LSP1_9"
       ]
@@ -1028,9 +1029,7 @@
       "satisfied_by": [],
       "verified_by": [],
       "derived_from": [],
-      "derives": [
-        "LSP1_7"
-      ]
+      "derives": []
     },
     {
       "id": "LSP1_1",
@@ -2388,7 +2387,7 @@
       "satisfied_by": [],
       "verified_by": [],
       "derived_from": [
-        "M_LSP1_004"
+        "M_LSP1_001"
       ],
       "derives": []
     },

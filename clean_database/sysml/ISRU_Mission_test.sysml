@@ -1210,6 +1210,7 @@ package SubsystemRequirements {
     #derivation connection {
         end #original ::> MissionRequirements::'Mission Duration';
         end #derive ::> LSP1_6;
+        end #derive ::> LSP1_7;
         end #derive ::> LSP1_8;
         end #derive ::> LSP1_9;
     }
@@ -1223,10 +1224,6 @@ package SubsystemRequirements {
         end #original ::> MissionRequirements::'LOX Delivery Rate';
         end #derive ::> LSP1_3;
         end #derive ::> LSP1_4;
-    }
-    #derivation connection {
-        end #original ::> MissionRequirements::'Landing Site Location';
-        end #derive ::> LSP1_7;
     }
     view SubsystemRequirementsTable : DS_Views::TabularViews::rt {
         expose SubsystemRequirements::**;
