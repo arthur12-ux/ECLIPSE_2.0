@@ -1,31 +1,43 @@
 {
   "schema_version": 1,
   "scenario": "ECLIPSE_Project",
-  "checked_at": "2026-12-23T08:26:59+00:00",
+  "checked_at": "2026-12-23T09:06:11+00:00",
   "des_results": "outputs/scenarios/ECLIPSE_Project/des_results.json",
   "des_written_at": 1788275915821,
   "des_status": "success",
   "active_modules": [
     "HabitationModule",
+    "ISRUExcavation",
     "ISRUPlant",
     "LOXRover",
     "LaunchLandingZone",
+    "PropellantDepot",
     "RegolithRover",
     "SolarPowerSystem"
   ],
   "summary": {
-    "pass": 17,
+    "pass": 20,
     "fail": 5,
-    "inconclusive": 2,
-    "not_applicable": 6,
+    "inconclusive": 3,
+    "not_applicable": 2,
     "no_criterion": 9,
-    "checked": 22
+    "checked": 25
   },
   "requirements": [
     {
       "id": "M_LSP1_001",
       "name": "Mission Duration",
       "level": 1,
+      "text": "Lunar Spaceport-1 architecture shall support a lunar surface mission of 10 days duration.",
+      "parent": null,
+      "children": [],
+      "derived_from": [],
+      "derives": [
+        "LSP1_6",
+        "LSP1_7",
+        "LSP1_8",
+        "LSP1_9"
+      ],
       "status": "fail",
       "rollup": "fail",
       "constraints": [
@@ -60,6 +72,15 @@
       "id": "M_LSP1_002",
       "name": "ISRU Production Rate",
       "level": 1,
+      "text": "Lunar Spaceport-1 architecture shall support in-situ resource utilization capable of generating 1000 kg of LOX per hour.",
+      "parent": null,
+      "children": [],
+      "derived_from": [],
+      "derives": [
+        "LSP1_1",
+        "LSP1_2",
+        "LSP1_5"
+      ],
       "status": "pass",
       "rollup": "fail",
       "constraints": [
@@ -94,6 +115,14 @@
       "id": "M_LSP1_003",
       "name": "LOX Delivery Rate",
       "level": 1,
+      "text": "Lunar Spaceport-1 architecture shall provide 1000 kg of LOX to the propellant depot per hour.",
+      "parent": null,
+      "children": [],
+      "derived_from": [],
+      "derives": [
+        "LSP1_3",
+        "LSP1_4"
+      ],
       "status": "fail",
       "rollup": "fail",
       "constraints": [
@@ -128,6 +157,11 @@
       "id": "M_LSP1_004",
       "name": "Landing Site Location",
       "level": 1,
+      "text": "Lunar Spaceport-1 architecture shall support a landing at <89.796°S, 54.9375°E>.",
+      "parent": null,
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "inconclusive",
       "rollup": "inconclusive",
       "constraints": [
@@ -173,6 +207,19 @@
       "id": "LSP1_1",
       "name": "ISRU Plant",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have an ISRU processing plant to convert lunar regolith and extracted volatiles into usable propellants and consumables.",
+      "parent": null,
+      "children": [
+        "LSP1_1_1",
+        "LSP1_1_2",
+        "LSP1_1_3",
+        "LSP1_1_4",
+        "LSP1_1_5"
+      ],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "pass",
       "constraints": []
@@ -181,6 +228,11 @@
       "id": "LSP1_1_1",
       "name": "Minimum Processing Rate",
       "level": 3,
+      "text": "The ISRU processing plant shall maintain a regolith processing rate greater than or equal to 1600 kg/hr.",
+      "parent": "LSP1_1",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -215,6 +267,11 @@
       "id": "LSP1_1_2",
       "name": "Minimum Regolith Intake",
       "level": 3,
+      "text": "The ISRU processing plant shall receive at least 4000 kg of regolith during a mission simulation.",
+      "parent": "LSP1_1",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -249,6 +306,11 @@
       "id": "LSP1_1_3",
       "name": "Minimum LOX Production",
       "level": 3,
+      "text": "The ISRU processing plant shall produce at least 10 kg of liquid oxygen during a mission simulation.",
+      "parent": "LSP1_1",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -283,6 +345,11 @@
       "id": "LSP1_1_4",
       "name": "Maximum Plant Energy Consumption",
       "level": 3,
+      "text": "The ISRU processing plant shall not consume more than 300 kWh of energy during a single regolith processing cycle.",
+      "parent": "LSP1_1",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -317,6 +384,11 @@
       "id": "LSP1_1_5",
       "name": "Minimum Plant Processing Uptime",
       "level": 3,
+      "text": "The ISRU processing plant shall maintain at least 2 hours of processing uptime during a mission simulation.",
+      "parent": "LSP1_1",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -351,6 +423,19 @@
       "id": "LSP1_2",
       "name": "Regolith Rover",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a regolith rover to transport excavated regolith from the ISRU excavation site to the ISRU processing plant.",
+      "parent": null,
+      "children": [
+        "LSP1_2_1",
+        "LSP1_2_2",
+        "LSP1_2_3",
+        "LSP1_2_4",
+        "LSP1_2_5"
+      ],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "fail",
       "constraints": []
@@ -359,6 +444,11 @@
       "id": "LSP1_2_1",
       "name": "Minimum Cargo Capacity",
       "level": 3,
+      "text": "The regolith rover shall support a cargo capacity greater than or equal to 5000 kg.",
+      "parent": "LSP1_2",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "fail",
       "rollup": "fail",
       "constraints": [
@@ -393,6 +483,11 @@
       "id": "LSP1_2_2",
       "name": "Minimum Regolith Delivery Load",
       "level": 3,
+      "text": "The regolith rover shall transport at least 4000 kg of regolith per delivery mission.",
+      "parent": "LSP1_2",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -427,6 +522,11 @@
       "id": "LSP1_2_3",
       "name": "Maximum Rover Energy Consumption",
       "level": 3,
+      "text": "The regolith rover shall not consume more than 5 kWh of energy per transport mission.",
+      "parent": "LSP1_2",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -461,6 +561,11 @@
       "id": "LSP1_2_4",
       "name": "Minimum Rover Battery Capacity",
       "level": 3,
+      "text": "The regolith rover shall maintain a battery capacity greater than or equal to 100 kWh.",
+      "parent": "LSP1_2",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -495,6 +600,11 @@
       "id": "LSP1_2_5",
       "name": "Minimum Rover Range Capability",
       "level": 3,
+      "text": "The regolith rover shall travel at least 2 km during a mission simulation.",
+      "parent": "LSP1_2",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -529,6 +639,18 @@
       "id": "LSP1_3",
       "name": "LOX Rover",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a LOX rover to transport produced liquid oxygen from the ISRU processing plant to the propellant depot or landing and launch site.",
+      "parent": null,
+      "children": [
+        "LSP1_3_1",
+        "LSP1_3_2",
+        "LSP1_3_3",
+        "LSP1_3_4"
+      ],
+      "derived_from": [
+        "M_LSP1_003"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "fail",
       "constraints": []
@@ -537,6 +659,11 @@
       "id": "LSP1_3_1",
       "name": "Minimum LOX Rover Cargo Capacity",
       "level": 3,
+      "text": "The LOX rover shall support a cargo capacity greater than or equal to 5000 kg.",
+      "parent": "LSP1_3",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "fail",
       "rollup": "fail",
       "constraints": [
@@ -571,6 +698,11 @@
       "id": "LSP1_3_2",
       "name": "Minimum Rover Battery Capacity",
       "level": 3,
+      "text": "The LOX rover shall maintain a battery capacity greater than or equal to 100 kWh.",
+      "parent": "LSP1_3",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -605,6 +737,11 @@
       "id": "LSP1_3_3",
       "name": "Maximum Rover Energy Consumption",
       "level": 3,
+      "text": "The LOX rover shall not consume more than 5 kWh of energy per transport mission.",
+      "parent": "LSP1_3",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -639,6 +776,11 @@
       "id": "LSP1_3_4",
       "name": "Velocity",
       "level": 3,
+      "text": "The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km.",
+      "parent": "LSP1_3",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "fail",
       "rollup": "fail",
       "constraints": [
@@ -673,16 +815,31 @@
       "id": "LSP1_4",
       "name": "Propellant Depot",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a propellant depot to store produced propellants for use by visiting spacecraft.",
+      "parent": null,
+      "children": [
+        "LSP1_4_1",
+        "LSP1_4_2"
+      ],
+      "derived_from": [
+        "M_LSP1_003"
+      ],
+      "derives": [],
       "status": "no_criterion",
-      "rollup": "not_applicable",
+      "rollup": "inconclusive",
       "constraints": []
     },
     {
       "id": "LSP1_4_1",
       "name": "Minimum LOX Storage Capacity",
       "level": 3,
-      "status": "not_applicable",
-      "rollup": "not_applicable",
+      "text": "The propellant depot shall maintain liquid oxygen storage capacity greater than or equal to 50000 kg.",
+      "parent": "LSP1_4",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
+      "status": "inconclusive",
+      "rollup": "inconclusive",
       "constraints": [
         {
           "expression": "loxStorageCapacity >= 50000 [kg]",
@@ -699,8 +856,8 @@
           "value": null,
           "margin": null,
           "margin_pct": null,
-          "status": "not_applicable",
-          "note": "PropellantDepot is not active in this scenario."
+          "status": "inconclusive",
+          "note": "Design value not modelled in the DES: needs a review."
         }
       ]
     },
@@ -708,8 +865,13 @@
       "id": "LSP1_4_2",
       "name": "Minimum LOX Inventory Capability",
       "level": 3,
-      "status": "not_applicable",
-      "rollup": "not_applicable",
+      "text": "The propellant depot shall store at least 10 kg of delivered liquid oxygen during a mission simulation.",
+      "parent": "LSP1_4",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
+      "status": "pass",
+      "rollup": "pass",
       "constraints": [
         {
           "expression": "loxStored >= 10 [kg]",
@@ -718,16 +880,23 @@
           "operator": ">=",
           "target": 10,
           "unit": "kg",
-          "source": null,
-          "evidence": null,
-          "evidence_path": null,
-          "basis": null,
-          "instances": [],
-          "value": null,
-          "margin": null,
-          "margin_pct": null,
-          "status": "not_applicable",
-          "note": "PropellantDepot is not active in this scenario."
+          "source": "des",
+          "evidence": "LOX stored in the depot",
+          "evidence_path": "Propellant_Depots.<depot>.LOX_Stored_kg",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "PropellantDepot",
+              "value": 101.12,
+              "status": "pass",
+              "margin": 91.12
+            }
+          ],
+          "value": 101.12,
+          "margin": 91.12,
+          "margin_pct": 911.2,
+          "status": "pass",
+          "note": ""
         }
       ]
     },
@@ -735,16 +904,31 @@
       "id": "LSP1_5",
       "name": "ISRU Excavation",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have an ISRU excavation site to extract regolith or volatile-bearing material for processing.",
+      "parent": null,
+      "children": [
+        "LSP1_5_1",
+        "LSP1_5_2"
+      ],
+      "derived_from": [
+        "M_LSP1_002"
+      ],
+      "derives": [],
       "status": "no_criterion",
-      "rollup": "not_applicable",
+      "rollup": "pass",
       "constraints": []
     },
     {
       "id": "LSP1_5_1",
       "name": "Minimum Excavation Delivery Mass",
       "level": 3,
-      "status": "not_applicable",
-      "rollup": "not_applicable",
+      "text": "The excavation system shall deliver at least 4000 kg of regolith to the ISRU plant during a mission simulation.",
+      "parent": "LSP1_5",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
+      "status": "pass",
+      "rollup": "pass",
       "constraints": [
         {
           "expression": "regolithDelivered >= 4000 [kg]",
@@ -753,16 +937,23 @@
           "operator": ">=",
           "target": 4000,
           "unit": "kg",
-          "source": null,
-          "evidence": null,
-          "evidence_path": null,
-          "basis": null,
-          "instances": [],
-          "value": null,
-          "margin": null,
-          "margin_pct": null,
-          "status": "not_applicable",
-          "note": "ISRUExcavation is not active in this scenario."
+          "source": "des",
+          "evidence": "Regolith delivered to the plants",
+          "evidence_path": "MoEs.Total_Regolith_Received_kg",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "ISRUExcavation",
+              "value": 64000.0,
+              "status": "pass",
+              "margin": 60000.0
+            }
+          ],
+          "value": 64000.0,
+          "margin": 60000.0,
+          "margin_pct": 1500.0,
+          "status": "pass",
+          "note": ""
         }
       ]
     },
@@ -770,8 +961,13 @@
       "id": "LSP1_5_2",
       "name": "Maximum Excavation Energy Coefficient",
       "level": 3,
-      "status": "not_applicable",
-      "rollup": "not_applicable",
+      "text": "The excavation system shall maintain an excavation energy coefficient less than or equal to 6.5e-06 kWh per kg.",
+      "parent": "LSP1_5",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
+      "status": "pass",
+      "rollup": "pass",
       "constraints": [
         {
           "expression": "isruExcavation.excavationEnergyCoeff <= 6.5E-6 [kW*h/kg]",
@@ -780,16 +976,23 @@
           "operator": "<=",
           "target": 6.5e-06,
           "unit": "kW*h/kg",
-          "source": null,
-          "evidence": null,
-          "evidence_path": null,
-          "basis": null,
-          "instances": [],
-          "value": null,
-          "margin": null,
-          "margin_pct": null,
-          "status": "not_applicable",
-          "note": "ISRUExcavation is not active in this scenario."
+          "source": "model",
+          "evidence": "Value in the SysML model",
+          "evidence_path": "ISRUExcavation.excavationEnergyCoeff",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "ISRUExcavation",
+              "value": 6e-06,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 6e-06,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
         }
       ]
     },
@@ -797,6 +1000,17 @@
       "id": "LSP1_6",
       "name": "Power Generation",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a solar power generation system to provide electrical power to surface infrastructure and operations.",
+      "parent": null,
+      "children": [
+        "LSP1_6_1",
+        "LSP1_6_2",
+        "LSP1_6_3"
+      ],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "inconclusive",
       "constraints": []
@@ -805,6 +1019,11 @@
       "id": "LSP1_6_1",
       "name": "Minimum Solar Power Output",
       "level": 3,
+      "text": "The solar power generation system shall produce electrical power greater than or equal to 100 kW during operations.",
+      "parent": "LSP1_6",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -839,6 +1058,11 @@
       "id": "LSP1_6_2",
       "name": "Minimum Battery Storage Capacity",
       "level": 3,
+      "text": "The solar power system shall maintain battery storage capacity greater than or equal to 500 kWh.",
+      "parent": "LSP1_6",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -873,6 +1097,11 @@
       "id": "LSP1_6_3",
       "name": "Minimum Energy Generation",
       "level": 3,
+      "text": "The solar power system shall generate at least 500 kWh of electrical energy during a mission simulation.",
+      "parent": "LSP1_6",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "inconclusive",
       "rollup": "inconclusive",
       "constraints": [
@@ -900,6 +1129,15 @@
       "id": "LSP1_7",
       "name": "Launch and Landing Site",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a landing and launch site to support spacecraft landing, refueling, and launch operations.",
+      "parent": null,
+      "children": [
+        "LSP1_7_1"
+      ],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "pass",
       "constraints": []
@@ -908,6 +1146,11 @@
       "id": "LSP1_7_1",
       "name": "Maximum Utility Power Consumption",
       "level": 3,
+      "text": "The landing and launch site shall maintain utility power consumption less than or equal to 3 kW during operations.",
+      "parent": "LSP1_7",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -942,6 +1185,16 @@
       "id": "LSP1_8",
       "name": "Habitation Module",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a habitation module to support crew living and operational activities during lunar surface missions.",
+      "parent": null,
+      "children": [
+        "LSP1_8_1",
+        "LSP1_8_2"
+      ],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "pass",
       "constraints": []
@@ -950,6 +1203,11 @@
       "id": "LSP1_8_1",
       "name": "Maximum Habitat Continuous Power",
       "level": 3,
+      "text": "The habitation module shall maintain continuous electrical power consumption less than or equal to 5 kW.",
+      "parent": "LSP1_8",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -984,6 +1242,11 @@
       "id": "LSP1_8_2",
       "name": "Maximum Habitat Energy Consumption",
       "level": 3,
+      "text": "The habitation module shall not consume more than 50 kWh of energy during a 10 hour mission period.",
+      "parent": "LSP1_8",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "pass",
       "rollup": "pass",
       "constraints": [
@@ -1018,6 +1281,16 @@
       "id": "LSP1_9",
       "name": "Communications Module",
       "level": 2,
+      "text": "Lunar Spaceport-1 architecture shall have a communications system to support lunar surface communications and telemetry.",
+      "parent": null,
+      "children": [
+        "LSP1_9_1",
+        "LSP1_9_2"
+      ],
+      "derived_from": [
+        "M_LSP1_001"
+      ],
+      "derives": [],
       "status": "no_criterion",
       "rollup": "not_applicable",
       "constraints": []
@@ -1026,6 +1299,11 @@
       "id": "LSP1_9_1",
       "name": "Maximum Communications Power Consumption",
       "level": 3,
+      "text": "The communications module shall maintain continuous electrical power consumption less than or equal to 2 kW.",
+      "parent": "LSP1_9",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "not_applicable",
       "rollup": "not_applicable",
       "constraints": [
@@ -1053,6 +1331,11 @@
       "id": "LSP1_9_2",
       "name": "Maximum Communications Energy Consumption",
       "level": 3,
+      "text": "The communications module shall not consume more than 20 kWh of energy during a 10 hour mission period.",
+      "parent": "LSP1_9",
+      "children": [],
+      "derived_from": [],
+      "derives": [],
       "status": "not_applicable",
       "rollup": "not_applicable",
       "constraints": [

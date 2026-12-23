@@ -308,9 +308,24 @@ def _level(req: Dict[str, Any]) -> int:
     return min(base + int(req.get("level") or 0), 3)
 
 
+def _active_modules(des: Dict[str, Any]) -> List[str]:
+    """Modules the DES run simulated.
+
+    Sim_Metrics.Active_Nodes only lists the modules the DES toggles itself (ISRU plant, rovers,
+    power, habitat, landing zone). Modules such as the propellant depot are built from the
+    placed instances of the scenario builder, so those are added too.
+    """
+    results = des.get("results") or {}
+    active = set(_dig(results, "Sim_Metrics.Active_Nodes") or des.get("des_active_nodes") or [])
+    instances = _dig(results, "Scenario_Config.scenario_builder.instances") or []
+    active.update(i.get("type") for i in instances
+                  if isinstance(i, dict) and i.get("type") and i.get("placed", True))
+    return sorted(active)
+
+
 def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, Any]:
     results = des.get("results") or {}
-    active = list(_dig(results, "Sim_Metrics.Active_Nodes") or des.get("des_active_nodes") or [])
+    active = _active_modules(des)
     entries: Dict[str, Dict[str, Any]] = {}
     order: List[str] = []
     for req in requirements:
@@ -318,6 +333,9 @@ def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, 
         constraints = [check_constraint(c, req, results, active) for c in req.get("constraints") or []]
         status = _combine([c["status"] for c in constraints]) if constraints else NO_CRITERION
         entries[key] = {"id": req.get("id"), "name": req.get("name"), "level": _level(req),
+                        "text": req.get("text") or "",
+                        "parent": req.get("parent"), "children": list(req.get("children") or []),
+                        "derived_from": list(req.get("derived_from") or []), "derives": list(req.get("derives") or []),
                         "status": status, "rollup": None, "constraints": constraints,
                         "_kids": list(req.get("children") or []) + list(req.get("derives") or [])}
         order.append(key)
