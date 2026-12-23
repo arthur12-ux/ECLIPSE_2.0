@@ -212,6 +212,8 @@ package ECLIPSE_LSP1 {
                 in item PowerIn;
             }
 
+            satisfy requirement propellantDepot_LSP1_4_1_Test :> LSP1_4::LSP1_4_1;
+            satisfy requirement propellantDepot_LSP1_4_2_Test :> LSP1_4::LSP1_4_2;
             // BEGIN AUTO CAD METADATA: PropellantDepot
             attribute cadAreaScaleFactor = 59.1437042219;
             attribute cadCenterOfMassXM = 0.0441818826344;
@@ -232,8 +234,6 @@ package ECLIPSE_LSP1 {
             attribute cadVolumeStatus = "mesh_not_watertight";
             // END AUTO CAD METADATA: PropellantDepot
 
-            satisfy requirement propellantDepot_LSP1_4_1_Test :> LSP1_4::LSP1_4_1;
-            satisfy requirement propellantDepot_LSP1_4_2_Test :> LSP1_4::LSP1_4_2;
         }
         part LOXRover {
             part LOXRover_dims {

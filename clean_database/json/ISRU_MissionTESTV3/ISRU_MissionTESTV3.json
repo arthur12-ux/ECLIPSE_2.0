@@ -65,14 +65,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          0.0,
-          0.0
+          -220,
+          229.92,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -129,14 +129,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          0.0,
-          0.0
+          850,
+          814.92,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -230,14 +230,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          0.0,
-          0.0
+          610,
+          309.92,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -301,14 +301,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          5.0,
-          0.0
+          -590,
+          -240.08,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -446,14 +446,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          0.0,
-          0.0
+          125,
+          -410.08,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -629,14 +629,14 @@
       },
       "transform": {
         "position_m": [
-          0.0,
-          5.0,
-          0.0
+          590,
+          -165.08,
+          0
         ],
         "rotation_deg": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ]
       },
       "attributes": {
@@ -689,7 +689,7 @@
   ],
   "connections": [
     {
-      "name": "ISRUPlantToRover",
+      "name": "ISRUPlantToLaunchLandingZone",
       "type": "LOXMovement",
       "flow": "LOX",
       "from": {
@@ -699,10 +699,80 @@
       "to": {
         "part": "ISRUPlant",
         "port": "ISRU_LOXPortOut"
+      },
+      "path": {
+        "waypoints_m": [
+          [
+            865,
+            830,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -585,
+            -230,
+            0
+          ]
+        ],
+        "distance_km": 2.868
       }
     },
     {
-      "name": "RoverToPropellantDepot",
+      "name": "ISRUPlantToPropellantDepot",
       "type": "LOXMovement",
       "flow": "LOX",
       "from": {
@@ -712,6 +782,126 @@
       "to": {
         "part": "PropellantDepot",
         "port": "Propellant_LOXPortIn"
+      },
+      "path": {
+        "waypoints_m": [
+          [
+            865,
+            830,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -585,
+            -230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ]
+        ],
+        "distance_km": 5.152
       }
     },
     {
@@ -767,7 +957,7 @@
       }
     },
     {
-      "name": "ISRUExcavationToRegolithRover",
+      "name": "ISRUExcavationToISRUPlant",
       "type": "RegolithMovement",
       "flow": "Regolith",
       "from": {
@@ -777,19 +967,36 @@
       "to": {
         "part": "RegolithRover",
         "port": "RegolithRover_RegolithPortInOut"
-      }
-    },
-    {
-      "name": "RegolithRoverToISRUPlant",
-      "type": "RegolithMovement",
-      "flow": "Regolith",
-      "from": {
-        "part": "RegolithRover",
-        "port": "RegolithRover_RegolithPortInOut"
       },
-      "to": {
-        "part": "ISRUPlant",
-        "port": "ISRU_RegolithPortIn"
+      "path": {
+        "waypoints_m": [
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            865,
+            830,
+            0
+          ]
+        ],
+        "distance_km": 1.045
       }
     },
     {
@@ -803,6 +1010,132 @@
       "to": {
         "part": "ISRUExcavation",
         "port": "Excavation_PowerPortIn"
+      }
+    },
+    {
+      "name": "ISRUExcavationToISRUPlant_Regolith",
+      "type": "OperationalRoute",
+      "flow": "Regolith",
+      "from": {
+        "part": "ISRUExcavation"
+      },
+      "to": {
+        "part": "ISRUPlant"
+      },
+      "rover_id": "RegolithRover",
+      "stops": [],
+      "path": {
+        "waypoints_m": [
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            865,
+            830,
+            0
+          ]
+        ],
+        "distance_km": 1.045
+      }
+    },
+    {
+      "name": "ISRUPlantToPropellantDepot_LOX",
+      "type": "OperationalRoute",
+      "flow": "LOX",
+      "from": {
+        "part": "ISRUPlant"
+      },
+      "to": {
+        "part": "PropellantDepot"
+      },
+      "rover_id": "LOXRover",
+      "stops": [],
+      "path": {
+        "waypoints_m": [
+          [
+            865,
+            830,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -585,
+            -230,
+            0
+          ]
+        ],
+        "distance_km": 2.868
       }
     }
   ],
@@ -2710,5 +3043,587 @@
       "derived_from": [],
       "derives": []
     }
-  ]
+  ],
+  "urban_planning": {
+    "site": "MMA",
+    "site_name": "Malapert Massif",
+    "site_lat": -85.9,
+    "site_lon": -0.5,
+    "map_frame_m": {
+      "center_m": [
+        0,
+        0,
+        0
+      ],
+      "x_min": -1395,
+      "x_max": 1395,
+      "y_min": -1395,
+      "y_max": 1395,
+      "width_m": 2790,
+      "height_m": 2790,
+      "meters_per_pixel": 5,
+      "frame_px": {
+        "x": 139,
+        "y": 0,
+        "size": 558
+      }
+    },
+    "module_instances": {
+      "HabitationModule": {
+        "type": "HabitationModule",
+        "position_m": [
+          -220,
+          229.92,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ISRUPlant": {
+        "type": "ISRUPlant",
+        "position_m": [
+          850,
+          814.92,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "LaunchLandingZone": {
+        "type": "LaunchLandingZone",
+        "position_m": [
+          610,
+          309.92,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "PropellantDepot": {
+        "type": "PropellantDepot",
+        "position_m": [
+          -590,
+          -240.08,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "SolarPowerSystem": {
+        "type": "SolarPowerSystem",
+        "position_m": [
+          125,
+          -410.08,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ISRUExcavation": {
+        "type": "ISRUExcavation",
+        "position_m": [
+          590,
+          -165.08,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "routes": [
+      {
+        "from": "HabitationModule",
+        "to": "PropellantDepot",
+        "key": "HabitationModuleToPropellantDepot",
+        "flow": "LOX",
+        "distance_km": 0.581
+      },
+      {
+        "from": "HabitationModule",
+        "to": "SolarPowerSystem",
+        "key": "HabitationModuleToSolarPowerSystem",
+        "flow": "Power",
+        "distance_km": 0.736
+      },
+      {
+        "from": "SolarPowerSystem",
+        "to": "ISRUExcavation",
+        "key": "SolarPowerSystemToISRUExcavation",
+        "flow": "Regolith",
+        "distance_km": 0.506
+      },
+      {
+        "from": "ISRUExcavation",
+        "to": "LaunchLandingZone",
+        "key": "ISRUExcavationToLaunchLandingZone",
+        "flow": "Regolith",
+        "distance_km": 0.461
+      },
+      {
+        "from": "LaunchLandingZone",
+        "to": "ISRUPlant",
+        "key": "LaunchLandingZoneToISRUPlant",
+        "flow": "LOX",
+        "distance_km": 0.584
+      }
+    ],
+    "route_geometry": {
+      "HabitationModuleToPropellantDepot": {
+        "flow": "LOX",
+        "waypoints_m": [
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -585,
+            -230,
+            0
+          ]
+        ],
+        "distance_km": 0.581
+      },
+      "HabitationModuleToSolarPowerSystem": {
+        "flow": "Power",
+        "waypoints_m": [
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ]
+        ],
+        "distance_km": 0.736
+      },
+      "SolarPowerSystemToISRUExcavation": {
+        "flow": "Regolith",
+        "waypoints_m": [
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ]
+        ],
+        "distance_km": 0.506
+      },
+      "ISRUExcavationToLaunchLandingZone": {
+        "flow": "Regolith",
+        "waypoints_m": [
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ]
+        ],
+        "distance_km": 0.461
+      },
+      "LaunchLandingZoneToISRUPlant": {
+        "flow": "LOX",
+        "waypoints_m": [
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            865,
+            830,
+            0
+          ]
+        ],
+        "distance_km": 0.584
+      },
+      "ISRUExcavationToISRUPlant_Regolith": {
+        "waypoints_m": [
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            865,
+            830,
+            0
+          ]
+        ],
+        "distance_km": 1.045,
+        "flow": "Regolith"
+      },
+      "ISRUPlantToPropellantDepot_LOX": {
+        "waypoints_m": [
+          [
+            865,
+            830,
+            0
+          ],
+          [
+            742.5,
+            565,
+            0
+          ],
+          [
+            620,
+            300,
+            0
+          ],
+          [
+            602.5,
+            70,
+            0
+          ],
+          [
+            585,
+            -160,
+            0
+          ],
+          [
+            355,
+            -265,
+            0
+          ],
+          [
+            125,
+            -370,
+            0
+          ],
+          [
+            160,
+            -335,
+            0
+          ],
+          [
+            30,
+            -146.67,
+            0
+          ],
+          [
+            -100,
+            41.67,
+            0
+          ],
+          [
+            -230,
+            230,
+            0
+          ],
+          [
+            -407.5,
+            0,
+            0
+          ],
+          [
+            -585,
+            -230,
+            0
+          ]
+        ],
+        "distance_km": 2.868,
+        "flow": "LOX"
+      }
+    }
+  },
+  "scenario_logic": {
+    "scenario_mode": "isru",
+    "instances": [
+      {
+        "id": "HabitationModule",
+        "type": "HabitationModule",
+        "placed": true,
+        "position_canvas": {
+          "cx": 374,
+          "cy": 233.015625
+        },
+        "orientation_deg": 0
+      },
+      {
+        "id": "ISRUPlant",
+        "type": "ISRUPlant",
+        "placed": true,
+        "position_canvas": {
+          "cx": 588,
+          "cy": 116.015625
+        },
+        "orientation_deg": 0
+      },
+      {
+        "id": "LaunchLandingZone",
+        "type": "LaunchLandingZone",
+        "placed": true,
+        "position_canvas": {
+          "cx": 540,
+          "cy": 217.015625
+        },
+        "orientation_deg": 0
+      },
+      {
+        "id": "PropellantDepot",
+        "type": "PropellantDepot",
+        "placed": true,
+        "position_canvas": {
+          "cx": 300,
+          "cy": 327.015625
+        },
+        "orientation_deg": 0
+      },
+      {
+        "id": "SolarPowerSystem",
+        "type": "SolarPowerSystem",
+        "placed": true,
+        "position_canvas": {
+          "cx": 443,
+          "cy": 361.015625
+        },
+        "orientation_deg": 0
+      },
+      {
+        "id": "ISRUExcavation",
+        "type": "ISRUExcavation",
+        "placed": true,
+        "position_canvas": {
+          "cx": 536,
+          "cy": 312.015625
+        },
+        "orientation_deg": 0
+      }
+    ],
+    "rover_counts": {
+      "regolith": 1,
+      "lox": 1
+    },
+    "rover_payloads_kg": {
+      "regolith": 4000,
+      "lox": 4000
+    },
+    "module_classes": {
+      "HabitationModule": "Consumer",
+      "ISRUPlant": "Processor",
+      "LaunchLandingZone": "Consumer",
+      "PropellantDepot": "Consumer",
+      "LOXRover": "Transporter",
+      "SolarPowerSystem": "PowerGenerator",
+      "RegolithRover": "Transporter",
+      "ISRUExcavation": "Source"
+    },
+    "power_mode": "power_constrained",
+    "ignore_power": false,
+    "sysml_interfaces": [
+      {
+        "id": "sysml_interface_1",
+        "from_type": "SolarPowerSystem",
+        "to_type": "PropellantDepot",
+        "flow": "Power",
+        "from_port": "Power_PowerPortOutToPropellantDepot",
+        "to_port": "Propellant_PowerPortIn",
+        "from_instances": [
+          "SolarPowerSystem"
+        ],
+        "to_instances": [
+          "PropellantDepot"
+        ]
+      },
+      {
+        "id": "sysml_interface_2",
+        "from_type": "SolarPowerSystem",
+        "to_type": "ISRUPlant",
+        "flow": "Power",
+        "from_port": "Power_PowerPortOutToISRUPlant",
+        "to_port": "ISRU_PowerPortIn",
+        "from_instances": [
+          "SolarPowerSystem"
+        ],
+        "to_instances": [
+          "ISRUPlant"
+        ]
+      },
+      {
+        "id": "sysml_interface_3",
+        "from_type": "SolarPowerSystem",
+        "to_type": "HabitationModule",
+        "flow": "Power",
+        "from_port": "Power_PowerPortOutToHabitationModule",
+        "to_port": "Habitation_PowerPortIn",
+        "from_instances": [
+          "SolarPowerSystem"
+        ],
+        "to_instances": [
+          "HabitationModule"
+        ]
+      },
+      {
+        "id": "sysml_interface_4",
+        "from_type": "SolarPowerSystem",
+        "to_type": "LaunchLandingZone",
+        "flow": "Power",
+        "from_port": "Power_PowerPortOutToLaunchLandingZone",
+        "to_port": "LaunchZone_PowerPortIn",
+        "from_instances": [
+          "SolarPowerSystem"
+        ],
+        "to_instances": [
+          "LaunchLandingZone"
+        ]
+      },
+      {
+        "id": "sysml_interface_5",
+        "from_type": "SolarPowerSystem",
+        "to_type": "ISRUExcavation",
+        "flow": "Power",
+        "from_port": "Power_PowerPortOutToISRUExcavation",
+        "to_port": "Excavation_PowerPortIn",
+        "from_instances": [
+          "SolarPowerSystem"
+        ],
+        "to_instances": [
+          "ISRUExcavation"
+        ]
+      }
+    ],
+    "transport_links": [
+      {
+        "id": "ISRUPlantToRover_RoverToPropellantDepot",
+        "flow": "LOX",
+        "from_type": "ISRUPlant",
+        "to_type": "PropellantDepot",
+        "rover_type": "LOXRover",
+        "from_instances": [
+          "ISRUPlant"
+        ],
+        "to_instances": [
+          "PropellantDepot"
+        ]
+      },
+      {
+        "id": "ISRUExcavationToRegolithRover_RegolithRoverToISRUPlant",
+        "flow": "Regolith",
+        "from_type": "ISRUExcavation",
+        "to_type": "ISRUPlant",
+        "rover_type": "RegolithRover",
+        "from_instances": [
+          "ISRUExcavation"
+        ],
+        "to_instances": [
+          "ISRUPlant"
+        ]
+      }
+    ],
+    "resource_routes": [
+      {
+        "id": "Regolith_1798014607658_0",
+        "flow": "Regolith",
+        "rover_type": "RegolithRover",
+        "rover_id": "RegolithRover",
+        "from": "ISRUExcavation",
+        "to": "ISRUPlant",
+        "stops": [],
+        "distance_km": 1.029,
+        "mean_slope_deg": 12.495,
+        "max_slope_deg": 14.632
+      },
+      {
+        "id": "LOX_1798014606120_0",
+        "flow": "LOX",
+        "rover_type": "LOXRover",
+        "rover_id": "LOXRover",
+        "from": "ISRUPlant",
+        "to": "PropellantDepot",
+        "stops": [],
+        "distance_km": 1.796,
+        "mean_slope_deg": 9.137,
+        "max_slope_deg": 12.801
+      }
+    ],
+    "module_equations": {
+      "ISRUExcavation": "RegolithOut = RequestedRegolith\nEnergyConsumed = excavationEnergyCoeff * RegolithOut\nPowerOut = 0",
+      "RegolithRover": "RegolithOut = min(RegolithIn, RoverCapacity)\nTravelTime = Distance * hoursPerKm\nEnergyConsumed = Distance * CargoMass * energyPerKmPerKg\nPowerOut = 0",
+      "ISRUPlant": "LOXOut = RegolithIn * conversionEfficiency\nProcessingTime = RegolithIn / processingRate\nBeneficiatedIlmenite = RegolithIn * ilmeniteRecoveryFraction * regHeadGrade\nBeneficiatedRegolith = BeneficiatedIlmenite / (beneficiationRegolithMultiplier * regHeadGrade)\nGangueMass = RegolithIn - BeneficiatedRegolith\nWaterMass = BeneficiatedIlmenite * waterRecoveryFraction * waterMolarMass / ilmeniteMolarMass\nOxygenMass = WaterMass * oxygenMolarMass / (2 * waterMolarMass)\nExcavationEnergy = excavationEnergyCoeff * RegolithIn\nTransportEnergy = transportEnergyCoeff * RegolithIn * transportDist\nBeneficiationEnergy = RegolithIn * lunarGravity * liftHeight / joulesPerKWh + GangueMass * gangueTransportEnergyCoeff * gangueTransportDist\nReactorEnergy = reactorEnergyCoeff * BeneficiatedRegolith\nElectrolysisEnergy = electrolysisEnergyCoeff * WaterMass\nLiquefactionEnergy = liquefactionEnergyCoeff * OxygenMass\nEnergyConsumed = ExcavationEnergy + TransportEnergy + BeneficiationEnergy + ReactorEnergy + ElectrolysisEnergy + LiquefactionEnergy\nPowerOut = 0",
+      "LOXRover": "LOXOut = min(LOXIn, RoverCapacity)\nTravelTime = Distance * hoursPerKm\nEnergyConsumed = Distance * CargoMass * energyPerKmPerKg\nPowerOut = 0",
+      "PropellantDepot": "LOXStored = LOXStored + LOXIn\nPowerIn = 0\nPowerOut = 0",
+      "SolarPowerSystem": "PowerOut = powerOutput\nPowerIn = 0",
+      "HabitationModule": "PowerIn = constantPowerRate\nPowerOut = 0",
+      "LaunchLandingZone": "PowerIn = utilitiesPowerRate + LOXStored * chillingPowerPerKgLox\nPowerOut = 0"
+    }
+  }
 }
