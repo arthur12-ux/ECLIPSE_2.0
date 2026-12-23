@@ -1,0 +1,1141 @@
+{
+  "schema_version": 1,
+  "scenario": "ISRU_Mission",
+  "checked_at": "2026-12-23T08:26:59+00:00",
+  "des_results": "outputs/scenarios/ISRU_Mission/des_results.json",
+  "des_written_at": 1790956320017,
+  "des_status": "success",
+  "active_modules": [
+    "HabitationModule",
+    "ISRUPlant",
+    "LOXRover",
+    "LaunchLandingZone",
+    "RegolithRover",
+    "SolarPowerSystem"
+  ],
+  "summary": {
+    "pass": 16,
+    "fail": 6,
+    "inconclusive": 2,
+    "not_applicable": 6,
+    "no_criterion": 9,
+    "checked": 22
+  },
+  "requirements": [
+    {
+      "id": "M_LSP1_001",
+      "name": "Mission Duration",
+      "level": 1,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "lsp1.missionDuration >= 10 [d]",
+          "module": "LSP1",
+          "attribute": "missionDuration",
+          "operator": ">=",
+          "target": 10,
+          "unit": "d",
+          "source": "des",
+          "evidence": "Simulated duration",
+          "evidence_path": "Sim_Metrics.Simulation_Duration_hr",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LSP1",
+              "value": 2.5,
+              "status": "fail",
+              "margin": -7.5
+            }
+          ],
+          "value": 2.5,
+          "margin": -7.5,
+          "margin_pct": -75.0,
+          "status": "fail",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "M_LSP1_002",
+      "name": "ISRU Production Rate",
+      "level": 1,
+      "status": "pass",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "isruPlant.processingRate >= 1000 [kg/h]",
+          "module": "ISRUPlant",
+          "attribute": "processingRate",
+          "operator": ">=",
+          "target": 1000,
+          "unit": "kg/h",
+          "source": "config",
+          "evidence": "Processing rate the DES ran with",
+          "evidence_path": "Scenario_Config.isru.processing_rate_kg_hr",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "ISRUPlant",
+              "value": 1600.0,
+              "status": "pass",
+              "margin": 600.0
+            }
+          ],
+          "value": 1600.0,
+          "margin": 600.0,
+          "margin_pct": 60.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "M_LSP1_003",
+      "name": "LOX Delivery Rate",
+      "level": 1,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "loxDeliveryRate >= 1000 [kg/h]",
+          "module": "LSP1",
+          "attribute": "loxDeliveryRate",
+          "operator": ">=",
+          "target": 1000,
+          "unit": "kg/h",
+          "source": "des",
+          "evidence": "LOX delivered / simulated hours",
+          "evidence_path": "MoEs.Total_LOX_Delivered_kg / Sim_Metrics.Simulation_Duration_hr",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LSP1",
+              "value": 6.741,
+              "status": "fail",
+              "margin": -993.259
+            }
+          ],
+          "value": 6.741,
+          "margin": -993.259,
+          "margin_pct": -99.33,
+          "status": "fail",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "M_LSP1_004",
+      "name": "Landing Site Location",
+      "level": 1,
+      "status": "inconclusive",
+      "rollup": "inconclusive",
+      "constraints": [
+        {
+          "expression": "landingLatitude == -89.796 ['°']",
+          "module": "LSP1",
+          "attribute": "landingLatitude",
+          "operator": "==",
+          "target": -89.796,
+          "unit": "°",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "inconclusive",
+          "note": "The landing site is chosen in Urban Planning: it is not in the DES results."
+        },
+        {
+          "expression": "landingLongitude == 54.9375 ['°']",
+          "module": "LSP1",
+          "attribute": "landingLongitude",
+          "operator": "==",
+          "target": 54.9375,
+          "unit": "°",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "inconclusive",
+          "note": "The landing site is chosen in Urban Planning: it is not in the DES results."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1",
+      "name": "ISRU Plant",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "pass",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_1_1",
+      "name": "Minimum Processing Rate",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "isruPlant.processingRate >= 1600 [kg/h]",
+          "module": "ISRUPlant",
+          "attribute": "processingRate",
+          "operator": ">=",
+          "target": 1600,
+          "unit": "kg/h",
+          "source": "config",
+          "evidence": "Processing rate the DES ran with",
+          "evidence_path": "Scenario_Config.isru.processing_rate_kg_hr",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "ISRUPlant",
+              "value": 1600.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 1600.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_2",
+      "name": "Minimum Regolith Intake",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "regolithReceived >= 4000 [kg]",
+          "module": "ISRUPlant",
+          "attribute": "regolithReceived",
+          "operator": ">=",
+          "target": 4000,
+          "unit": "kg",
+          "source": "des",
+          "evidence": "Regolith received",
+          "evidence_path": "ISRU_Plants.<plant>.Regolith_Received_kg",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "ISRU_Plant_1",
+              "value": 84000.0,
+              "status": "pass",
+              "margin": 80000.0
+            },
+            {
+              "name": "ISRU_Plant_2",
+              "value": 96000.0,
+              "status": "pass",
+              "margin": 92000.0
+            }
+          ],
+          "value": 84000.0,
+          "margin": 80000.0,
+          "margin_pct": 2000.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_3",
+      "name": "Minimum LOX Production",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "isruPlant.LOXStored >= 10 [kg]",
+          "module": "ISRUPlant",
+          "attribute": "LOXStored",
+          "operator": ">=",
+          "target": 10,
+          "unit": "kg",
+          "source": "des",
+          "evidence": "LOX produced",
+          "evidence_path": "ISRU_Plants.<plant>.Total_LOX_Production_kg",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "ISRU_Plant_1",
+              "value": 212.34,
+              "status": "pass",
+              "margin": 202.34
+            },
+            {
+              "name": "ISRU_Plant_2",
+              "value": 242.68,
+              "status": "pass",
+              "margin": 232.68
+            }
+          ],
+          "value": 212.34,
+          "margin": 202.34,
+          "margin_pct": 2023.4,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_4",
+      "name": "Maximum Plant Energy Consumption",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "isruPlant.totalEnergyConsumed <= 300 [kW*h]",
+          "module": "ISRUPlant",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "target": 300,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Energy per processing cycle",
+          "evidence_path": "ISRU_Plants.<plant>.Equation_Outputs.EnergyConsumed",
+          "basis": "cycle",
+          "instances": [
+            {
+              "name": "ISRU_Plant_1",
+              "value": 237.240674,
+              "status": "pass",
+              "margin": 62.759326
+            },
+            {
+              "name": "ISRU_Plant_2",
+              "value": 237.240674,
+              "status": "pass",
+              "margin": 62.759326
+            }
+          ],
+          "value": 237.240674,
+          "margin": 62.759326,
+          "margin_pct": 20.92,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_1_5",
+      "name": "Minimum Plant Processing Uptime",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "processingUptime >= 2 [h]",
+          "module": "ISRUPlant",
+          "attribute": "processingUptime",
+          "operator": ">=",
+          "target": 2,
+          "unit": "h",
+          "source": "des",
+          "evidence": "Operational hours",
+          "evidence_path": "ISRU_Plants.<plant>.Total_Operational_Hours",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "ISRU_Plant_1",
+              "value": 52.5,
+              "status": "pass",
+              "margin": 50.5
+            },
+            {
+              "name": "ISRU_Plant_2",
+              "value": 60.0,
+              "status": "pass",
+              "margin": 58.0
+            }
+          ],
+          "value": 52.5,
+          "margin": 50.5,
+          "margin_pct": 2525.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2",
+      "name": "Regolith Rover",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "fail",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_2_1",
+      "name": "Minimum Cargo Capacity",
+      "level": 3,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "regolithRover.maxCapacity >= 5000 [kg]",
+          "module": "RegolithRover",
+          "attribute": "maxCapacity",
+          "operator": ">=",
+          "target": 5000,
+          "unit": "kg",
+          "source": "config",
+          "evidence": "Cargo capacity the DES ran with",
+          "evidence_path": "Scenario_Config.rovers.regolith.max_capacity_kg",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "RegolithRover",
+              "value": 4000.0,
+              "status": "fail",
+              "margin": -1000.0
+            }
+          ],
+          "value": 4000.0,
+          "margin": -1000.0,
+          "margin_pct": -20.0,
+          "status": "fail",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_2",
+      "name": "Minimum Regolith Delivery Load",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "loadPerDelivery >= 4000 [kg]",
+          "module": "RegolithRover",
+          "attribute": "loadPerDelivery",
+          "operator": ">=",
+          "target": 4000,
+          "unit": "kg",
+          "source": "config",
+          "evidence": "Load per trip the DES ran with",
+          "evidence_path": "Scenario_Config.regolith.rover_load_kg",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "RegolithRover",
+              "value": 4000.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 4000.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_3",
+      "name": "Maximum Rover Energy Consumption",
+      "level": 3,
+      "status": "inconclusive",
+      "rollup": "inconclusive",
+      "constraints": [
+        {
+          "expression": "regolithRover.totalEnergyConsumed <= 5 [kW*h]",
+          "module": "RegolithRover",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "target": 5,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Energy consumed over the run",
+          "evidence_path": "Regolith_Cargo_Rovers.<rover>.Energy_Consumed_kWh",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "Regolith Cargo Rover 1",
+              "value": 85.21,
+              "status": "inconclusive",
+              "margin": -80.21
+            },
+            {
+              "name": "Regolith Cargo Rover 2",
+              "value": 81.82,
+              "status": "inconclusive",
+              "margin": -76.82
+            }
+          ],
+          "value": 85.21,
+          "margin": -80.21,
+          "margin_pct": -1604.2,
+          "status": "inconclusive",
+          "note": "The requirement is per trip; the DES gives a total over the run."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_4",
+      "name": "Minimum Rover Battery Capacity",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "regolithRover.batteryCapacity >= 100 [kW*h]",
+          "module": "RegolithRover",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "target": 100,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Battery capacity",
+          "evidence_path": "Regolith_Cargo_Rovers.<rover>.Battery_Capacity_kWh",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "Regolith Cargo Rover 1",
+              "value": 100.0,
+              "status": "pass",
+              "margin": 0.0
+            },
+            {
+              "name": "Regolith Cargo Rover 2",
+              "value": 100.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 100.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_2_5",
+      "name": "Minimum Rover Range Capability",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "regolithRover.totalDistanceTraveled >= 2 [km]",
+          "module": "RegolithRover",
+          "attribute": "totalDistanceTraveled",
+          "operator": ">=",
+          "target": 2,
+          "unit": "km",
+          "source": "des",
+          "evidence": "Distance travelled",
+          "evidence_path": "Regolith_Cargo_Rovers.<rover>.Total_Distance_km",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "Regolith Cargo Rover 1",
+              "value": 122.46,
+              "status": "pass",
+              "margin": 120.46
+            },
+            {
+              "name": "Regolith Cargo Rover 2",
+              "value": 120.33,
+              "status": "pass",
+              "margin": 118.33
+            }
+          ],
+          "value": 120.33,
+          "margin": 118.33,
+          "margin_pct": 5916.5,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3",
+      "name": "LOX Rover",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "fail",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_3_1",
+      "name": "Minimum LOX Rover Cargo Capacity",
+      "level": 3,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "loxRover.maxCapacity >= 5000 [kg]",
+          "module": "LOXRover",
+          "attribute": "maxCapacity",
+          "operator": ">=",
+          "target": 5000,
+          "unit": "kg",
+          "source": "config",
+          "evidence": "Cargo capacity the DES ran with",
+          "evidence_path": "Scenario_Config.rovers.lox.max_capacity_kg",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LOXRover",
+              "value": 4000.0,
+              "status": "fail",
+              "margin": -1000.0
+            }
+          ],
+          "value": 4000.0,
+          "margin": -1000.0,
+          "margin_pct": -20.0,
+          "status": "fail",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3_2",
+      "name": "Minimum Rover Battery Capacity",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "loxRover.batteryCapacity >= 100 [kW*h]",
+          "module": "LOXRover",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "target": 100,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Battery capacity",
+          "evidence_path": "LOX_Cargo_Rovers.<rover>.Battery_Capacity_kWh",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LOX Cargo Rover 1",
+              "value": 100.0,
+              "status": "pass",
+              "margin": 0.0
+            },
+            {
+              "name": "LOX Cargo Rover 2",
+              "value": 100.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 100.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3_3",
+      "name": "Maximum Rover Energy Consumption",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "loxRover.totalEnergyConsumed <= 5 [kW*h]",
+          "module": "LOXRover",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "target": 5,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Energy consumed over the run",
+          "evidence_path": "LOX_Cargo_Rovers.<rover>.Energy_Consumed_kWh",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "LOX Cargo Rover 1",
+              "value": 0.05,
+              "status": "pass",
+              "margin": 4.95
+            },
+            {
+              "name": "LOX Cargo Rover 2",
+              "value": 0.12,
+              "status": "pass",
+              "margin": 4.88
+            }
+          ],
+          "value": 0.12,
+          "margin": 4.88,
+          "margin_pct": 97.6,
+          "status": "pass",
+          "note": "The requirement is per trip; the DES gives a total over the run."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_3_4",
+      "name": "Velocity",
+      "level": 3,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "loxRover.hoursPerKm <= 0.125 [h/km]",
+          "module": "LOXRover",
+          "attribute": "hoursPerKm",
+          "operator": "<=",
+          "target": 0.125,
+          "unit": "h/km",
+          "source": "config",
+          "evidence": "Travel time per km the DES ran with",
+          "evidence_path": "Scenario_Config.rovers.travel_time_hr_per_km",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LOXRover",
+              "value": 0.5,
+              "status": "fail",
+              "margin": -0.375
+            }
+          ],
+          "value": 0.5,
+          "margin": -0.375,
+          "margin_pct": -300.0,
+          "status": "fail",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_4",
+      "name": "Propellant Depot",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "not_applicable",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_4_1",
+      "name": "Minimum LOX Storage Capacity",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "loxStorageCapacity >= 50000 [kg]",
+          "module": "PropellantDepot",
+          "attribute": "loxStorageCapacity",
+          "operator": ">=",
+          "target": 50000,
+          "unit": "kg",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "PropellantDepot is not active in this scenario."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_4_2",
+      "name": "Minimum LOX Inventory Capability",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "loxStored >= 10 [kg]",
+          "module": "PropellantDepot",
+          "attribute": "loxStored",
+          "operator": ">=",
+          "target": 10,
+          "unit": "kg",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "PropellantDepot is not active in this scenario."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_5",
+      "name": "ISRU Excavation",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "not_applicable",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_5_1",
+      "name": "Minimum Excavation Delivery Mass",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "regolithDelivered >= 4000 [kg]",
+          "module": "ISRUExcavation",
+          "attribute": "regolithDelivered",
+          "operator": ">=",
+          "target": 4000,
+          "unit": "kg",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "ISRUExcavation is not active in this scenario."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_5_2",
+      "name": "Maximum Excavation Energy Coefficient",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "isruExcavation.excavationEnergyCoeff <= 6.5E-6 [kW*h/kg]",
+          "module": "ISRUExcavation",
+          "attribute": "excavationEnergyCoeff",
+          "operator": "<=",
+          "target": 6.5e-06,
+          "unit": "kW*h/kg",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "ISRUExcavation is not active in this scenario."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6",
+      "name": "Power Generation",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "pass",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_6_1",
+      "name": "Minimum Solar Power Output",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "solarPowerSystem.powerOutput >= 100 [kW]",
+          "module": "SolarPowerSystem",
+          "attribute": "powerOutput",
+          "operator": ">=",
+          "target": 100,
+          "unit": "kW",
+          "source": "config",
+          "evidence": "Power output the DES ran with",
+          "evidence_path": "Scenario_Config.power.supply.power_output_kw",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "SolarPowerSystem",
+              "value": 100000.0,
+              "status": "pass",
+              "margin": 99900.0
+            }
+          ],
+          "value": 100000.0,
+          "margin": 99900.0,
+          "margin_pct": 99900.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6_2",
+      "name": "Minimum Battery Storage Capacity",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "solarPowerSystem.batteryCapacity >= 500 [kW*h]",
+          "module": "SolarPowerSystem",
+          "attribute": "batteryCapacity",
+          "operator": ">=",
+          "target": 500,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Battery capacity",
+          "evidence_path": "Solar_Power_System.Battery_Capacity_kWh",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "SolarPowerSystem",
+              "value": 500000.0,
+              "status": "pass",
+              "margin": 499500.0
+            }
+          ],
+          "value": 500000.0,
+          "margin": 499500.0,
+          "margin_pct": 99900.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_6_3",
+      "name": "Minimum Energy Generation",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "solarPowerSystem.totalEnergyGenerated >= 500 [kW*h]",
+          "module": "SolarPowerSystem",
+          "attribute": "totalEnergyGenerated",
+          "operator": ">=",
+          "target": 500,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Energy generated",
+          "evidence_path": "Solar_Power_System.Total_Generated_kWh",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "SolarPowerSystem",
+              "value": 5900000.0,
+              "status": "pass",
+              "margin": 5899500.0
+            }
+          ],
+          "value": 5900000.0,
+          "margin": 5899500.0,
+          "margin_pct": 1179900.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_7",
+      "name": "Launch and Landing Site",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "pass",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_7_1",
+      "name": "Maximum Utility Power Consumption",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "launchLandingZone.utilitiesPowerRate <= 3 [kW]",
+          "module": "LaunchLandingZone",
+          "attribute": "utilitiesPowerRate",
+          "operator": "<=",
+          "target": 3,
+          "unit": "kW",
+          "source": "config",
+          "evidence": "Utility power the DES ran with",
+          "evidence_path": "Scenario_Config.power.module_models.LaunchLandingZone.average_kw",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "LaunchLandingZone",
+              "value": 3.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 3.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_8",
+      "name": "Habitation Module",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "fail",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_8_1",
+      "name": "Maximum Habitat Continuous Power",
+      "level": 3,
+      "status": "pass",
+      "rollup": "pass",
+      "constraints": [
+        {
+          "expression": "habitationModule.constantPowerRate <= 5 [kW]",
+          "module": "HabitationModule",
+          "attribute": "constantPowerRate",
+          "operator": "<=",
+          "target": 5,
+          "unit": "kW",
+          "source": "config",
+          "evidence": "Continuous power the DES ran with",
+          "evidence_path": "Scenario_Config.power.module_models.HabitationModule.average_kw",
+          "basis": "design",
+          "instances": [
+            {
+              "name": "HabitationModule",
+              "value": 5.0,
+              "status": "pass",
+              "margin": 0.0
+            }
+          ],
+          "value": 5.0,
+          "margin": 0.0,
+          "margin_pct": 0.0,
+          "status": "pass",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "LSP1_8_2",
+      "name": "Maximum Habitat Energy Consumption",
+      "level": 3,
+      "status": "fail",
+      "rollup": "fail",
+      "constraints": [
+        {
+          "expression": "habitationModule.totalEnergyConsumed <= 50 [kW*h]",
+          "module": "HabitationModule",
+          "attribute": "totalEnergyConsumed",
+          "operator": "<=",
+          "target": 50,
+          "unit": "kW*h",
+          "source": "des",
+          "evidence": "Energy consumed over the run",
+          "evidence_path": "Habitat.Energy_Consumed_kWh",
+          "basis": "run",
+          "instances": [
+            {
+              "name": "HabitationModule",
+              "value": 52.5,
+              "status": "fail",
+              "margin": -2.5
+            }
+          ],
+          "value": 52.5,
+          "margin": -2.5,
+          "margin_pct": -5.0,
+          "status": "fail",
+          "note": "Average per 10 h over the 60 h run."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_9",
+      "name": "Communications Module",
+      "level": 2,
+      "status": "no_criterion",
+      "rollup": "not_applicable",
+      "constraints": []
+    },
+    {
+      "id": "LSP1_9_1",
+      "name": "Maximum Communications Power Consumption",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "powerConsumption <= 2 [kW]",
+          "module": "LSP1",
+          "attribute": "powerConsumption",
+          "operator": "<=",
+          "target": 2,
+          "unit": "kW",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "No module carries this requirement in the model (no subject)."
+        }
+      ]
+    },
+    {
+      "id": "LSP1_9_2",
+      "name": "Maximum Communications Energy Consumption",
+      "level": 3,
+      "status": "not_applicable",
+      "rollup": "not_applicable",
+      "constraints": [
+        {
+          "expression": "energyConsumed <= 20 [kW*h]",
+          "module": "LSP1",
+          "attribute": "energyConsumed",
+          "operator": "<=",
+          "target": 20,
+          "unit": "kW*h",
+          "source": null,
+          "evidence": null,
+          "evidence_path": null,
+          "basis": null,
+          "instances": [],
+          "value": null,
+          "margin": null,
+          "margin_pct": null,
+          "status": "not_applicable",
+          "note": "No module carries this requirement in the model (no subject)."
+        }
+      ]
+    }
+  ]
+}

@@ -2685,6 +2685,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <button type="button" class="rq-filter" data-filter="unlinked" aria-pressed="false" title="No module satisfies it yet">Not linked</button>
             <button type="button" class="rq-filter" data-filter="noconstraint" aria-pressed="false" title="No verifiable constraint in the SysML">No constraint</button>
             <button type="button" class="rq-filter" data-filter="lowscore" aria-pressed="false" title="Fewer than half of the completeness criteria are met">Low completeness</button>
+            <button type="button" class="rq-filter rq-filter-violated" data-filter="violated" aria-pressed="false" title="Failed on the last DES run of this scenario">Violated</button>
           </div>
           <select id="rqSourceSel" class="rq-select" aria-label="Filter by source"><option value="">All sources</option></select>
           <div class="rq-expand">
@@ -2816,6 +2817,37 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       }
       #MBSE .rq-pill.is-constraint { font-family: var(--mono); color: #cfe9ff; border-color: rgba(0,212,255,0.28); background: rgba(0,212,255,0.06); }
       #MBSE .rq-pill.is-module { color: #b9f5d8; border-color: rgba(126,224,177,0.3); background: rgba(126,224,177,0.07); }
+      #MBSE .rq-verdict { font-weight: 700; }
+      #MBSE .vd-pass, .des-req-check .vd-pass { --vd: #7ee0b1; --vd-rgb: 126,224,177; }
+      #MBSE .vd-fail, .des-req-check .vd-fail { --vd: #ff7a8a; --vd-rgb: 255,122,138; }
+      #MBSE .vd-inconclusive, .des-req-check .vd-inconclusive { --vd: #a9b8d4; --vd-rgb: 169,184,212; }
+      #MBSE .vd-not_applicable, .des-req-check .vd-not_applicable { --vd: #6f7d95; --vd-rgb: 111,125,149; }
+      #MBSE .rq-pill.rq-verdict { color: var(--vd); border-color: rgba(var(--vd-rgb),0.45); background: rgba(var(--vd-rgb),0.1); }
+      #MBSE .rqd-verdict { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font: 800 9px/1 var(--mono); color: #0b1220; background: var(--vd); }
+      #MBSE .rq-stat-check b.vd-pass, #MBSE .rq-stat-check b.vd-fail, #MBSE .rq-stat-check b.vd-inconclusive { color: var(--vd); }
+      #MBSE .rq-filter-violated.is-active { background: rgba(255,122,138,0.18); border-color: rgba(255,122,138,0.6); color: #ffb3bd; }
+      #MBSE .rq-check { margin: 6px 0; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(var(--vd-rgb),0.35); background: rgba(var(--vd-rgb),0.06); font-size: 11px; color: var(--text2); }
+      #MBSE .rq-check-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      #MBSE .rq-check-head b { color: var(--vd); }
+      #MBSE .rq-check-head code, #MBSE .rq-check code { font-family: var(--mono); font-size: 10px; color: #cfe9ff; overflow-wrap: anywhere; }
+      #MBSE .rq-verdict-mark { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 800 10px/1 var(--mono); color: #0b1220; background: var(--vd); }
+      #MBSE .rq-check-line { margin-top: 3px; line-height: 1.45; }
+      #MBSE .rq-check-branch { display: flex; align-items: center; gap: 7px; margin: 4px 0 6px; font-size: 11px; color: var(--text2); }
+      #MBSE .rq-check-copies { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font: 10px var(--mono); }
+      #MBSE .rq-check-copies span { color: var(--vd); }
+      .des-req-check { border-top: 1px solid var(--border); padding: 12px 14px; font-size: 11px; color: var(--text2); }
+      .des-req-check .dq-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }
+      .des-req-check .dq-head b { font-size: 12px; color: var(--text1, #fff); margin-right: 4px; }
+      .des-req-check .dq-count { padding: 2px 8px; border-radius: 999px; font-weight: 700; color: var(--vd); border: 1px solid rgba(var(--vd-rgb),0.45); background: rgba(var(--vd-rgb),0.1); }
+      .des-req-check .dq-muted { color: var(--text3); font-size: 10px; }
+      .des-req-check .dq-warn { color: #ffd36e; margin-bottom: 6px; }
+      .des-req-check .dq-open { margin-left: auto; padding: 5px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 700; color: #cfe9ff; background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.35); }
+      .des-req-check .dq-open:hover { background: rgba(0,212,255,0.16); }
+      .des-req-check .dq-table { width: 100%; border-collapse: collapse; }
+      .des-req-check .dq-table th { text-align: left; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      .des-req-check .dq-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top; }
+      .des-req-check .dq-table tr td:nth-child(2) { color: var(--vd); font-weight: 700; white-space: nowrap; }
+      .des-req-check .dq-table code { font-family: var(--mono); font-size: 10px; color: #cfe9ff; }
       #MBSE .rq-pill.is-warn { color: var(--warn); border-color: rgba(255,179,71,0.35); background: rgba(255,179,71,0.07); }
       #MBSE .rq-pill.is-count { font-family: var(--mono); }
 
@@ -3339,6 +3371,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         reqs: [], byKey: new Map(), filter: 'all', query: '', source: null, requestId: 0,
         modules: [], system: null, view: 'list', selected: null, traceFocus: null, scores: new Map(),
         sourceFilter: '', partAttrs: new Map(), newKey: null,
+        check: null, // last requirements check (outputs/scenarios/<slug>/requirements_check.json)
         diagramOpen: new Set(['@pkg:all', '@l1:all']), // diagram nodes unfolded ('@pkg:…' groups, '@l1:all' = every mission requirement)
       };
       try { const saved = localStorage.getItem('rqView'); if (VIEWS.includes(saved)) state.view = saved; } catch (e) { /* private mode */ }
@@ -3346,6 +3379,54 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const LEVEL_NAMES = { 1: 'Mission', 2: 'Subsystem', 3: 'Detailed' };
       const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const keyOf = req => req.id || req.name;
+      // ---------- requirements check (verdicts of the last DES run) ----------
+      const VERDICTS = {
+        pass: { icon: '✓', label: 'Pass' }, fail: { icon: '✗', label: 'Fail' },
+        inconclusive: { icon: '?', label: 'Inconclusive' }, not_applicable: { icon: '–', label: 'Not applicable' },
+      };
+      const verdictOf = req => state.check?.byKey.get(keyOf(req)) || null;
+      // The requirement's own verdict, or the verdict of its branch when it has no criterion itself.
+      function shownVerdict(req) {
+        const v = verdictOf(req);
+        if (!v) return null;
+        if (v.status !== 'no_criterion') return { status: v.status, branch: false };
+        return VERDICTS[v.rollup] ? { status: v.rollup, branch: true } : null;
+      }
+      function verdictPillHtml(req) {
+        const v = shownVerdict(req);
+        if (!v) return '';
+        const d = VERDICTS[v.status];
+        const title = v.branch ? `Its detailed and derived requirements: ${d.label.toLowerCase()} (last DES run)` : `${d.label} on the last DES run`;
+        return `<span class="rq-pill rq-verdict vd-${v.status}" title="${esc(title)}">${d.icon} ${v.branch ? 'Branch: ' : ''}${d.label}</span>`;
+      }
+      function checkValueHtml(c) {
+        if (c.value === null || c.value === undefined) return '<span class="rq-muted">no value</span>';
+        return `<code>${esc(formatNumber(c.value))}${c.unit ? ' ' + esc(c.unit) : ''}</code>`;
+      }
+      function verificationHtml(req) {
+        const v = verdictOf(req);
+        if (!v) return '';
+        const when = state.check.when ? ` · ${esc(state.check.when)}` : '';
+        if (!v.constraints.length) {
+          return `<div class="rq-detail-sub">Verification (last DES run${when})</div>
+            <div class="rq-check-branch ${VERDICTS[v.rollup] ? 'vd-' + v.rollup : ''}">${VERDICTS[v.rollup] ? `<span class="rq-verdict-mark">${VERDICTS[v.rollup].icon}</span> Branch ${VERDICTS[v.rollup].label.toLowerCase()}: verdict of its detailed and derived requirements.` : 'No criterion to check.'}</div>`;
+        }
+        const sources = { config: 'DES configuration', des: 'DES result', model: 'SysML model' };
+        return `<div class="rq-detail-sub">Verification (last DES run${when})</div>` + v.constraints.map(c => {
+          const d = VERDICTS[c.status] || VERDICTS.inconclusive;
+          const copies = (c.instances || []).length > 1
+            ? `<div class="rq-check-copies">${c.instances.map(i => `<span class="vd-${i.status}">${esc(i.name)}: ${esc(formatNumber(i.value))}</span>`).join('')}</div>` : '';
+          const margin = c.margin !== null && c.margin !== undefined && c.status !== 'not_applicable'
+            ? ` · margin ${esc(formatNumber(c.margin))}${c.unit ? ' ' + esc(c.unit) : ''}${c.margin_pct !== null && c.margin_pct !== undefined ? ` (${esc(formatNumber(c.margin_pct))} %)` : ''}` : '';
+          return `<div class="rq-check vd-${c.status}">
+            <div class="rq-check-head"><span class="rq-verdict-mark">${d.icon}</span><b>${d.label}</b><code>${esc(c.expression || '')}</code></div>
+            <div class="rq-check-line">Obtained ${checkValueHtml(c)}${margin}</div>
+            ${copies}
+            ${c.source ? `<div class="rq-check-line rq-muted">${esc(sources[c.source] || c.source)}: ${esc(c.evidence || '')}${c.evidence_path ? ` <code>${esc(c.evidence_path)}</code>` : ''}</div>` : ''}
+            ${c.note ? `<div class="rq-check-line rq-muted">${esc(c.note)}</div>` : ''}
+          </div>`;
+        }).join('');
+      }
       // A requirement states an obligation. Accepted: shall, must, has/have to, is/are required to, need(s) to
       // (negative forms included). "should", "may", "will"… are recommendations or intentions, not requirements.
       const BINDING_WORDS = /\b(shall|must|ha(?:s|ve) to|(?:is|are) required to|needs? to)\b/i;
@@ -3390,6 +3471,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         if (state.filter === 'linked') return isLinked(req);
         if (state.filter === 'unlinked') return !isLinked(req);
         if (state.filter === 'noconstraint') return !hasConstraint(req);
+        if (state.filter === 'violated') return verdictOf(req)?.status === 'fail';
         return true;
       }
       function matchesSource(req) {
@@ -3528,6 +3610,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // ---------- shared pieces ----------
       function pillsHtml(req) {
         const pills = [];
+        const verdict = verdictPillHtml(req);
+        if (verdict) pills.push(verdict);
         const source = sourceOf(req);
         if (source) pills.push(`<span class="rq-pill is-source" title="Source: ${esc(source)}">${esc(source)}</span>`);
         if (!isLeaf(req)) {
@@ -3586,7 +3670,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           ${parts.length ? `<div>Satisfied by ${parts.map(esc).join(', ')}</div>` : ''}
           ${!isLeaf(req) ? `<div class="rq-muted">${req.children.length} detailed requirements</div>` : ''}
           <div class="rq-muted">${sourceOf(req) ? `Source: ${esc(sourceOf(req))} · ` : ''}Completeness ${scoreOf(req).met}/${scoreOf(req).total}</div>
-          ${warn ? `<div class="rq-tip-warn">! ${warn}</div>` : ''}`;
+          ${warn ? `<div class="rq-tip-warn">! ${warn}</div>` : ''}
+          ${shownVerdict(req) ? `<div>Last DES run: ${VERDICTS[shownVerdict(req).status].icon} ${shownVerdict(req).branch ? 'branch ' : ''}${VERDICTS[shownVerdict(req).status].label.toLowerCase()}</div>` : ''}`;
       }
 
       function moduleTipHtml(name) {
@@ -3611,6 +3696,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <div class="rq-body">
             ${req.text ? `<p class="rq-text">${esc(req.text)}</p>` : ''}
             ${factsHtml(req)}
+            ${verificationHtml(req)}
             ${completenessHtml(req)}
             ${children.length ? `<div class="rq-children">${children.map(nodeHtml).join('')}</div>` : ''}
           </div>
@@ -3675,7 +3761,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const parts = partsOf(req);
         const flag = needsAttention(req) ? '<span class="rq-flag" aria-label="Needs attention">!</span>' : '';
         return `<button type="button" class="${cls.join(' ')}" data-key="${esc(keyOf(req))}">
-          <span class="rqd-head"><span>«requirement» ${esc(req.id || '')}</span><span class="rqd-tail"><span class="rqd-score" title="Completeness"><b>${scoreOf(req).met}</b>/${scoreOf(req).total}</span>${flag}</span></span>
+          <span class="rqd-head"><span>«requirement» ${esc(req.id || '')}</span><span class="rqd-tail">${shownVerdict(req) ? `<span class="rqd-verdict vd-${shownVerdict(req).status}" title="Last DES run: ${esc(VERDICTS[shownVerdict(req).status].label)}${shownVerdict(req).branch ? ' (branch)' : ''}">${VERDICTS[shownVerdict(req).status].icon}</span>` : ''}<span class="rqd-score" title="Completeness"><b>${scoreOf(req).met}</b>/${scoreOf(req).total}</span>${flag}</span></span>
           <span class="rqd-name">${esc(req.name)}</span>
           ${!compact && req.text ? `<span class="rqd-text">${esc(req.text)}</span>` : ''}
           ${cons}
@@ -3948,6 +4034,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <div class="rq-pills">${pillsHtml(req)}</div>
           ${req.text ? `<p class="rq-text">${esc(req.text)}</p>` : ''}
           ${factsHtml(req)}
+          ${verificationHtml(req)}
           <div class="rq-detail-sub">Completeness · ${scoreOf(req).met}/${scoreOf(req).total}</div>
           ${checklistHtml(req)}
           ${parent ? `<div class="rq-detail-sub">Parent</div><div class="rq-detail-links lvl-${levelOf(parent)}"><button type="button" class="rq-chip-btn" data-select="${esc(keyOf(parent))}">${esc(parent.id || parent.name)}</button></div>` : ''}
@@ -4026,7 +4113,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <span class="${unlinked ? 'is-warn' : ''}"><b>${unlinked}</b>not linked</span>
           <span class="${noConstraint ? 'is-warn' : ''}"><b>${noConstraint}</b>without constraint</span>
           <span title="Criteria met out of those that apply, averaged over all requirements"><b>${averageCompleteness(reqs)} %</b>average completeness</span>
-          <span><b>${reqs.filter(r => scoreOf(r).ratio === 1).length}</b>fully defined</span>` : '';
+          <span><b>${reqs.filter(r => scoreOf(r).ratio === 1).length}</b>fully defined</span>
+          ${state.check ? `<span class="rq-stat-check" title="Requirements check of the last DES run of ${esc(state.check.slug)}${state.check.when ? ' (' + esc(state.check.when) + ')' : ''}">
+            Last DES run: <b class="vd-pass">${state.check.summary.pass}</b>pass · <b class="vd-fail">${state.check.summary.fail}</b>fail · <b class="vd-inconclusive">${state.check.summary.inconclusive}</b>inconclusive</span>` : ''}` : '';
       }
 
       function renderSource() {
@@ -4069,6 +4158,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         renderList();
         applyView();
         if (typeof refreshAddForm === 'function') refreshAddForm();
+        if (state.check && state.check.slug !== source?.slug) state.check = null;
+        if (source?.slug) loadRequirementsCheck(source.slug);
       }
 
       function renderSourceFilter() {
@@ -4131,6 +4222,91 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           ? `The scenario JSON files on branch "${typeof GH_REF !== 'undefined' ? GH_REF : 'main'}" have no requirements yet. Open the page on the branch that has them (?branch=<name>) or run Run Graph to extract them.`
           : 'Could not read the scenario JSON files: check the GitHub token, or serve the page from the repository folder (python3 -m http.server).'}, null);
       }
+
+      // ---------- requirements check: load and show ----------
+      async function readRepoJson(path) {
+        try {
+          if (typeof getGithubContent === 'function') {
+            const meta = await getGithubContent(path);
+            if (meta?.content) return JSON.parse(githubContentToText(meta));
+          }
+        } catch (error) {
+          console.warn(`[REQUIREMENTS] GitHub read failed for ${path}; trying the local copy.`, error);
+        }
+        try {
+          const response = await fetch(`${path}?ts=${Date.now()}`, {cache: 'no-store'});
+          if (response.ok) return await response.json();
+        } catch (error) { /* no local copy */ }
+        return null;
+      }
+      function checkWhen(check) {
+        const t = check?.des_written_at || check?.checked_at;
+        const d = t ? new Date(t) : null;
+        return d && !Number.isNaN(d.getTime()) ? d.toLocaleString() : '';
+      }
+      function setCheck(check, slug) {
+        state.check = check && Array.isArray(check.requirements)
+          ? { slug, when: checkWhen(check), summary: check.summary || {}, byKey: new Map(check.requirements.map(r => [r.id || r.name, r])), raw: check }
+          : null;
+        renderStats();
+        renderList();
+        applyView();
+      }
+      let checkRequest = 0;
+      async function loadRequirementsCheck(slug) {
+        const request = ++checkRequest;
+        const check = slug ? await readRepoJson(`outputs/scenarios/${encodeURIComponent(slug)}/requirements_check.json`) : null;
+        if (request !== checkRequest) return null;
+        // Only show verdicts for the scenario whose requirements are on screen.
+        setCheck(state.source?.slug === slug ? check : null, slug);
+        return check;
+      }
+
+      // Section 5: "Requirements compliance" panel under the DES results. `data` is the DES result
+      // on screen; the check is read from the same scenario folder.
+      window.renderDesRequirementsCheck = async function (data) {
+        const host = document.getElementById('desReqCheck');
+        if (!host) return;
+        const slug = data?.scenario_slug || (typeof currentScenarioSlug !== 'undefined' ? currentScenarioSlug : null);
+        if (!data || data.status === 'error' || !slug) { host.hidden = true; host.innerHTML = ''; return; }
+        host.hidden = false;
+        host.innerHTML = '<div class="dq-head"><b>Requirements compliance</b><span class="dq-muted">Reading the requirements check…</span></div>';
+        const check = await readRepoJson(`outputs/scenarios/${encodeURIComponent(slug)}/requirements_check.json`);
+        if (state.source?.slug === slug) setCheck(check, slug);
+        if (!check || !Array.isArray(check.requirements)) {
+          host.innerHTML = `<div class="dq-head"><b>Requirements compliance</b><span class="dq-muted">No requirements check for ${esc(slug)} yet: it is written by the next DES run.</span></div>`;
+          return;
+        }
+        const stale = data.written_at && check.des_written_at && data.written_at !== check.des_written_at;
+        const s = check.summary || {};
+        const rows = check.requirements.filter(r => r.status === 'fail' || r.status === 'inconclusive');
+        const order = { fail: 0, inconclusive: 1 };
+        rows.sort((a, b) => order[a.status] - order[b.status]);
+        host.innerHTML = `<div class="dq-head"><b>Requirements compliance</b>
+            <span class="dq-count vd-pass">✓ ${s.pass || 0} pass</span><span class="dq-count vd-fail">✗ ${s.fail || 0} fail</span>
+            <span class="dq-count vd-inconclusive">? ${s.inconclusive || 0} inconclusive</span><span class="dq-count vd-not_applicable">– ${s.not_applicable || 0} not applicable</span>
+            <button type="button" class="dq-open" data-open-requirements>Open in Requirements ↗</button></div>
+          ${stale ? '<div class="dq-muted dq-warn">This check comes from another DES run than the results on screen.</div>' : ''}
+          ${rows.length ? `<table class="dq-table"><thead><tr><th>Requirement</th><th>Verdict</th><th>Obtained</th><th>Criterion</th></tr></thead><tbody>${rows.map(r => {
+            const c = r.constraints.find(x => x.status === r.status) || r.constraints[0] || {};
+            return `<tr class="vd-${r.status}"><td><b>${esc(r.id || '')}</b> ${esc(r.name || '')}</td><td>${VERDICTS[r.status].icon} ${VERDICTS[r.status].label}</td>
+              <td>${checkValueHtml(c)}</td><td><code>${esc(c.expression || '')}</code>${c.note ? `<div class="dq-muted">${esc(c.note)}</div>` : ''}</td></tr>`;
+          }).join('')}</tbody></table>` : '<div class="dq-muted">Every checked requirement passes.</div>'}`;
+        host.querySelector('[data-open-requirements]')?.addEventListener('click', () => {
+          state.filter = 'violated';
+          document.querySelectorAll('#MBSE .rq-filter').forEach(b => {
+            const on = b.dataset.filter === 'violated';
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', String(on));
+          });
+          onFiltersChanged();
+          document.getElementById('MBSE')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        });
+      };
+      window.clearDesRequirementsCheck = function () {
+        const host = document.getElementById('desReqCheck');
+        if (host) { host.hidden = true; host.innerHTML = ''; }
+      };
 
       // Called with the scenario JSON the page has just loaded, to avoid a second download.
       window.updateRequirementsFromScenarioModel = function (model, slug) {
@@ -11900,6 +12076,7 @@ let up42MoonImg = null;
       <div id="desMetricsWrap" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:0;">
         <div style="color:var(--text3);font-size:11px;text-align:center;margin-top:40px;">Run the simulation to see results.</div>
       </div>
+      <div id="desReqCheck" class="des-req-check" hidden></div>
       <div id="desTimeSeriesSection" style="display:none;border-top:1px solid var(--border);padding:12px 14px;">
         <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:3px;">Mission Time Histories</div>
         <div style="font-size:9px;color:var(--text3);margin-bottom:10px;">Full-duration DES trends. The vertical marker follows the selected simulation time.</div>
@@ -18012,6 +18189,7 @@ let up42MoonImg = null;
     const timeSeriesWrap = document.getElementById('desTimeSeriesWrap');
     if (timeSeriesSection) timeSeriesSection.style.display = 'none';
     if (timeSeriesWrap) timeSeriesWrap.innerHTML = '';
+    window.clearDesRequirementsCheck?.();
     const sliderPanel = document.getElementById('desTimeSliderPanel');
     if (sliderPanel) sliderPanel.style.display = 'none';
     const warnings = document.getElementById('desWarningsWrap');
@@ -18393,6 +18571,7 @@ let up42MoonImg = null;
       renderFinalMetrics(data.results);
       renderDesTimeSeries(null, data.results, null);
     }
+    window.renderDesRequirementsCheck?.(data);
   }
 
   function onDesTimeSlider(t) {

@@ -816,6 +816,14 @@ jobs:
           python extensions/lsp1.pipeline/build_omniverse_manifest.py
           echo "[OMNI] Manifest build complete."
 
+      # Verdict of every requirement against the results above (S24/sysml/requirements_check.py).
+      # Never blocks the run: if it fails, the DES results are still committed.
+      - name: Check requirements against the DES results
+        continue-on-error: true
+        env:
+          SCENARIO_SLUG: ${{ github.event.inputs.scenario_slug || 'ECLIPSE_Project' }}
+        run: python -m S24.sysml.requirements_check --scenario "${SCENARIO_SLUG}"
+
       - name: Commit results
         env:
           SCENARIO_SLUG: ${{ github.event.inputs.scenario_slug || 'ECLIPSE_Project' }}
@@ -828,6 +836,7 @@ jobs:
           echo "$STASHED" | grep -q "No local changes" || git stash pop
           git add outputs/des_results.json
           git add "outputs/scenarios/${SCENARIO_SLUG}/des_results.json"
+          git add "outputs/scenarios/${SCENARIO_SLUG}/requirements_check.json" || true
           git add "${SYSML_FILE}" || true
           git add "clean_database/json/${SCENARIO_SLUG}/${SCENARIO_SLUG}.json"
           git add "clean_database/json/${SCENARIO_SLUG}/assets/"*.json || true
