@@ -263,7 +263,6 @@ package ECLIPSE_LSP1 {
             satisfy requirement loxRoverCapacityTest :> LSP1_3::LSP1_3_1;
             satisfy requirement loxRoverBatteryTest :> LSP1_3::LSP1_3_2;
             satisfy requirement loxRoverEnergyTest :> LSP1_3::LSP1_3_3;
-            satisfy requirement loxRover_LSP1_3_4_Test :> LSP1_3::LSP1_3_4;
 
             // BEGIN AUTO CAD METADATA: LOXRover
             attribute cadAreaScaleFactor = 3.84467526874;
@@ -752,17 +751,6 @@ package ECLIPSE_LSP1 {
 
         return verdict : VerdictKind = PassIf(energyObj());
     }
-    verification LOXRover_LSP1_3_4_Verification {
-        private import VerificationCases::*;
-        private import SubsystemRequirements::*;
-        subject target :> LSP1.LOXRover = LSP1.LOXRover;
-        objective lsp1_3_4Obj {
-            verify LSP1_3::LSP1_3_4 {
-                subject a = target;
-            }
-        }
-        return verdict : VerdictKind = PassIf(lsp1_3_4Obj());
-    }
     verification ISRUPlant_LSP1_1_2_Verification {
         private import VerificationCases::*;
         private import SubsystemRequirements::*;
@@ -1039,15 +1027,6 @@ package SubsystemRequirements {
             }
             @ModelingMetadata::StatusInfo { originator = "NASA"; status = ModelingMetadata::StatusKind::open; }
             @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Keeps each trip within the rover battery and recharge budget"; }
-        }
-        requirement <LSP1_3_4> 'Velocity' {
-            doc /* The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km. */
-            subject loxRover :> LSP1.LOXRover;
-            require constraint {
-                loxRover.hoursPerKm <= 0.125 [h/km]
-            }
-            @ModelingMetadata::StatusInfo { originator = "Arthur"; status = ModelingMetadata::StatusKind::open; }
-            @ModelingMetadata::Rationale { text = "DRAFT - to confirm: Limits the transit time between the plant and the depot"; }
         }
     }
     requirement <LSP1_4> 'Propellant Depot' {

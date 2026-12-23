@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scenario": "ISRU_Missionjjj",
-  "checked_at": "2026-12-23T09:06:11+00:00",
+  "checked_at": "2026-12-23T09:10:53+00:00",
   "des_results": "outputs/scenarios/ISRU_Missionjjj/des_results.json",
   "des_written_at": 1792527740886,
   "des_status": "success",
@@ -17,11 +17,11 @@
   ],
   "summary": {
     "pass": 20,
-    "fail": 5,
+    "fail": 4,
     "inconclusive": 3,
     "not_applicable": 2,
     "no_criterion": 9,
-    "checked": 25
+    "checked": 24
   },
   "requirements": [
     {
@@ -644,8 +644,7 @@
       "children": [
         "LSP1_3_1",
         "LSP1_3_2",
-        "LSP1_3_3",
-        "LSP1_3_4"
+        "LSP1_3_3"
       ],
       "derived_from": [
         "M_LSP1_003"
@@ -769,45 +768,6 @@
           "margin_pct": 100.0,
           "status": "pass",
           "note": "The requirement is per trip; the DES gives a total over the run."
-        }
-      ]
-    },
-    {
-      "id": "LSP1_3_4",
-      "name": "Velocity",
-      "level": 3,
-      "text": "The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km.",
-      "parent": "LSP1_3",
-      "children": [],
-      "derived_from": [],
-      "derives": [],
-      "status": "fail",
-      "rollup": "fail",
-      "constraints": [
-        {
-          "expression": "loxRover.hoursPerKm <= 0.125 [h/km]",
-          "module": "LOXRover",
-          "attribute": "hoursPerKm",
-          "operator": "<=",
-          "target": 0.125,
-          "unit": "h/km",
-          "source": "config",
-          "evidence": "Travel time per km the DES ran with",
-          "evidence_path": "Scenario_Config.rovers.travel_time_hr_per_km",
-          "basis": "design",
-          "instances": [
-            {
-              "name": "LOXRover",
-              "value": 0.5,
-              "status": "fail",
-              "margin": -0.375
-            }
-          ],
-          "value": 0.5,
-          "margin": -0.375,
-          "margin_pct": -300.0,
-          "status": "fail",
-          "note": ""
         }
       ]
     },

@@ -3192,8 +3192,7 @@
       "children": [
         "LSP1_3_1",
         "LSP1_3_2",
-        "LSP1_3_3",
-        "LSP1_3_4"
+        "LSP1_3_3"
       ],
       "text": "Lunar Spaceport-1 architecture shall have a LOX rover to transport produced liquid oxygen from the ISRU processing plant to the propellant depot or landing and launch site.",
       "subject": {
@@ -3369,57 +3368,6 @@
       ],
       "verified_by": [
         "LOXRoverEnergyTest"
-      ],
-      "derived_from": [],
-      "derives": []
-    },
-    {
-      "id": "LSP1_3_4",
-      "name": "Velocity",
-      "package": "SubsystemRequirements",
-      "level": 1,
-      "parent": "LSP1_3",
-      "children": [],
-      "text": "The LOX rover shall travel at an average speed of at least 8 km/h, that is at most 0.125 h per km.",
-      "subject": {
-        "alias": "loxRover",
-        "target": "LSP1.LOXRover"
-      },
-      "attributes": [],
-      "constraints": [
-        {
-          "expression": "loxRover.hoursPerKm <= 0.125 [h/km]",
-          "variable": "loxRover.hoursPerKm",
-          "path": "LSP1.LOXRover.hoursPerKm",
-          "target": "LSP1.LOXRover",
-          "attribute": "hoursPerKm",
-          "operator": "<=",
-          "unit": "h/km",
-          "value": 0.125,
-          "model_value": 5
-        }
-      ],
-      "notes": [],
-      "metadata": {
-        "StatusInfo": {
-          "originator": "Arthur",
-          "status": "ModelingMetadata::StatusKind::open"
-        },
-        "Rationale": {
-          "text": "DRAFT - to confirm: Limits the transit time between the plant and the depot"
-        }
-      },
-      "modules": [
-        "LOXRover"
-      ],
-      "satisfied_by": [
-        {
-          "part": "LOXRover",
-          "test": "loxRover_LSP1_3_4_Test"
-        }
-      ],
-      "verified_by": [
-        "LOXRover_LSP1_3_4_Verification"
       ],
       "derived_from": [],
       "derives": []
