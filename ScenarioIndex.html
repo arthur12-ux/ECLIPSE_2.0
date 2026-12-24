@@ -4346,12 +4346,14 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // Views: verdicts per level, the requirement tree (mission → subsystem → detailed),
       // the distance of each checked value to its target, and the full table.
       const DQ_ORDER = ['pass', 'fail', 'inconclusive', 'not_applicable'];
-      const dqStatus = r => (r.status === 'no_criterion' ? r.rollup : r.status);
+      // A requirement is met only when its own criterion and every requirement below it are met.
+      const dqStatus = r => r.rollup || r.status;
       const dqFmt = v => (v === null || v === undefined ? '—' : formatNumber(Math.abs(v) >= 1000 || Number.isInteger(v) ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000));
       function dqTipHtml(r) {
         const st = dqStatus(r);
         const d = VERDICTS[st] || { icon: '·', label: 'No criterion' };
-        const own = r.status === 'no_criterion' ? '<div class="dq-tip-muted">No criterion of its own: verdict of its detailed and derived requirements.</div>' : '';
+        const own = r.status === 'no_criterion' ? '<div class="dq-tip-muted">No criterion of its own: verdict of its detailed and derived requirements.</div>'
+          : r.rollup && r.rollup !== r.status ? `<div class="dq-tip-muted">Its own criterion: ${esc((VERDICTS[r.status] || {}).label || r.status)}. A requirement below it is ${esc(((VERDICTS[r.rollup] || {}).label || r.rollup).toLowerCase())}.</div>` : '';
         const cons = (r.constraints || []).map(c => {
           const cd = VERDICTS[c.status] || VERDICTS.inconclusive;
           const copies = (c.instances || []).length > 1 ? `<div class="dq-tip-muted">${c.instances.map(i => `${esc(i.name)}: ${esc(dqFmt(i.value))}`).join(' · ')}</div>` : '';
@@ -4363,9 +4365,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       }
       function dqLevelBars(reqs) {
         const rows = [
-          ['Mission requirements', 'L1', reqs.filter(r => r.level === 1).map(r => r.status)],
+          ['Mission requirements', 'L1', reqs.filter(r => r.level === 1).map(dqStatus)],
           ['Subsystem branches', 'L2', reqs.filter(r => r.level === 2).map(r => r.rollup)],
-          ['Detailed requirements', 'L3', reqs.filter(r => r.level === 3).map(r => r.status)],
+          ['Detailed requirements', 'L3', reqs.filter(r => r.level === 3).map(dqStatus)],
         ];
         return rows.map(([title, lvl, statuses]) => {
           const total = statuses.length || 1;

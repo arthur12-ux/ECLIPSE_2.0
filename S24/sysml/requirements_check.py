@@ -17,9 +17,11 @@ when the DES has neither, the value written in the SysML model ("model"). Rules:
     is under the limit (each trip is then under it too), otherwise it is "inconclusive"; a limit
     "during an N hour period" is compared to the average energy per N hours.
 Verdicts: pass / fail / inconclusive / not_applicable (no_criterion for a requirement without a
-constraint). "rollup" adds the verdicts of the detailed requirements (nesting) and of the
-requirements derived from it (#derivation), so a mission requirement shows whether its whole
-branch holds.
+constraint). "status" is the verdict of the requirement's own criterion; "rollup" adds the
+verdicts of its detailed requirements (nesting) and of the requirements derived from it
+(#derivation). The rollup is the requirement's verdict: a requirement is met only when its own
+criterion and every requirement below it are met (fail > inconclusive > pass; a not-applicable
+requirement below it is left out).
 
 Usage:  python -m S24.sysml.requirements_check --scenario ISRU_MissionV3 [--root .]
 """
@@ -358,7 +360,8 @@ def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, 
 
     summary = {s: 0 for s in (PASS, FAIL, INCONCLUSIVE, NOT_APPLICABLE, NO_CRITERION)}
     for entry in reqs:
-        summary[entry["status"]] += 1
+        # Requirements with a criterion of their own, counted with the verdict of their branch.
+        summary[entry["rollup"] if entry["status"] != NO_CRITERION else NO_CRITERION] += 1
     summary["checked"] = summary[PASS] + summary[FAIL]
     return {"active_modules": active, "summary": summary, "requirements": reqs}
 

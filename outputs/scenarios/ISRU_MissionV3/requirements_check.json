@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scenario": "ISRU_MissionV3",
-  "checked_at": "2026-12-23T09:10:53+00:00",
+  "checked_at": "2026-12-23T09:16:27+00:00",
   "des_results": "outputs/scenarios/ISRU_MissionV3/des_results.json",
   "des_written_at": 1794667116235,
   "des_status": "success",
@@ -16,12 +16,12 @@
     "SolarPowerSystem"
   ],
   "summary": {
-    "pass": 21,
+    "pass": 20,
     "fail": 3,
-    "inconclusive": 3,
+    "inconclusive": 4,
     "not_applicable": 2,
     "no_criterion": 9,
-    "checked": 24
+    "checked": 23
   },
   "requirements": [
     {
