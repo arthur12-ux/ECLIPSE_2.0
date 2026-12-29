@@ -415,6 +415,20 @@
     padding-left: 14px;
   }
 
+  /* Section 3 (Model Submission): collapsed by default, opened by its title or the menu */
+  #assembly.is-collapsed > :not(.section-head) { display: none !important; }
+  .section-collapse-toggle {
+    all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
+  }
+  .section-collapse-toggle:focus-visible { outline: 2px solid var(--ice, #9ad7ff); outline-offset: 4px; border-radius: 8px; }
+  .section-collapse-toggle .section-title { grid-column: 1; grid-row: 1; }
+  .section-collapse-hint { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--muted-2, rgba(255,255,255,0.76)); }
+  .section-collapse-hint b { color: var(--ice, #9ad7ff); font-weight: 700; }
+  .section-collapse-chevron { grid-column: 2; grid-row: 1 / 3; font-size: 22px; color: var(--ice, #9ad7ff); transition: transform 160ms ease; }
+  #assembly:not(.is-collapsed) .section-collapse-chevron { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .section-collapse-chevron { transition: none; } }
+
   .section-title {
     font-size: 29px;
     font-weight: 800;
@@ -1093,6 +1107,9 @@
       <a href="#urban-planning" title="Urban Planning"><span class="nav-num">4</span>Urban Planning</a>
       <a href="#des" title="Mission Tradespace Selection (DES)"><span class="nav-num">5</span>Tradespace (DES)</a>
       <a href="#consquence" title="Simulator"><span class="nav-num">6</span>Simulator</a>
+      <button type="button" class="nav-library" id="libraryNavButton" title="Browse the model library (read-only)" aria-haspopup="dialog" aria-controls="libraryBrowser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1zM8 4h4v16H8zM14.5 5.2l3.4-.9 3.1 14.6-3.4.9z"/></svg>Library
+      </button>
     </nav>
     <a href="#scenario-entry" class="topbar-scenario" id="topbarScenario" hidden>
       <span class="topbar-scenario__dot" aria-hidden="true"></span>
@@ -2579,6 +2596,169 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
     Note: Instructions TBD
   </button>
 </div>
+
+<div id="librarySubmission" style="margin-top:18px;border:1px solid var(--border2);border-radius:10px;padding:14px 16px;background:rgba(255,255,255,0.02);">
+  <div style="font-size:13px;font-weight:800;color:var(--text1);">Submit a system to the library</div>
+  <div class="mini-note" style="margin-top:5px;line-height:1.55;">
+    Before building a scenario, put your system in the model library in one submission: the values of its SysML
+    attributes (CSV, Excel, JSON or YAML, with <code>provider</code>, <code>module_type</code> and <code>model_name</code>)
+    and, if you have it, its CAD file. With a CAD file, leave the Auto (CAD) attributes out (dimensions and
+    <code>cad…</code> values): they are computed from the CAD, once, for this model. Scenarios then choose the model in step 2.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:12px;font-size:10px;color:var(--text2);">
+    <label style="display:grid;gap:5px;">Attribute file
+      <input id="libSubmitAttributes" type="file" accept=".csv,.xlsx,.json,.yaml,.yml">
+    </label>
+    <label style="display:grid;gap:5px;">CAD file (optional)
+      <input id="libSubmitCad" type="file" accept=".step,.stp,.stl,.obj,.usd,.usda,.usdc,.usdz">
+    </label>
+    <label style="display:grid;gap:5px;">CAD up axis
+      <select id="libSubmitUp" style="background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;padding:5px;">
+        <option value="Z">Z</option><option value="Y">Y</option><option value="X">X</option>
+      </select>
+    </label>
+    <label style="display:grid;gap:5px;">CAD front axis
+      <select id="libSubmitFront" style="background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;padding:5px;">
+        <option value="+X">+X</option><option value="-X">-X</option><option value="+Y">+Y</option><option value="-Y">-Y</option>
+      </select>
+    </label>
+    <label style="display:grid;gap:5px;">STL / OBJ unit
+      <select id="libSubmitUnit" style="background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;padding:5px;">
+        <option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option>
+      </select>
+    </label>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
+    <button id="libSubmitBtn" type="button" class="btn btn-primary" style="padding:8px 14px;" onclick="submitSystemToLibrary()">Submit to the library</button>
+    <span class="mini-note">Runs the workflow <code>library_submit.yml</code> on the page's target branch (a few minutes with a STEP file).</span>
+  </div>
+  <div id="libSubmitStatus" aria-live="polite" style="margin-top:10px;font-size:10px;line-height:1.6;color:var(--text2);"></div>
+</div>
+<script>
+  // ── Step 1: submit a system to the library (attribute file + CAD) ──
+  // Uploads the files to clean_database/library/inbox/<request_id>/ on the page's target branch,
+  // starts library_submit.yml (S24/library/submit.py: gatekeeper, CAD conversion and measurement,
+  // new model version, index) and shows the result.json it writes there. GH_OWNER, GH_REPO,
+  // GH_REF, githubHeaders and getGithubContent are defined by the scripts further down the page.
+  const LIBRARY_SUBMIT_WORKFLOW = 'library_submit.yml';
+  const LIBRARY_SUBMIT_POLL_MS = 6000;
+  const LIBRARY_SUBMIT_MAX_POLLS = 150; // 15 minutes
+
+  function librarySubmitFileName(file) {
+    const cleaned = String(file?.name || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '');
+    return cleaned.slice(-120) || 'file';
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const bytes = new Uint8Array(reader.result);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        resolve(btoa(binary));
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  async function putGithubFile(path, base64, message, token) {
+    const response = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`, {
+      method: 'PUT',
+      headers: githubHeaders(token, true),
+      body: JSON.stringify({message, content: base64, branch: GH_REF}),
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(`GitHub ${response.status}: ${detail.message || `cannot write ${path}`}`);
+    }
+  }
+
+  function setLibrarySubmitStatus(html, color = 'var(--text2)') {
+    const box = document.getElementById('libSubmitStatus');
+    if (box) { box.style.color = color; box.innerHTML = html; }
+  }
+
+  function renderLibrarySubmitResult(result) {
+    const ok = result.status === 'stored' || result.status === 'unchanged';
+    const title = ok
+      ? `${result.status === 'stored' ? 'Stored' : 'Already in the library'}: <b>${escapeHtml(result.model_ref || '')}</b> (${escapeHtml(result.module_type || '')})`
+      : `${result.status === 'rejected' ? 'Refused by the gatekeeper' : 'Submission failed'}: nothing was stored.`;
+    const messages = (result.messages || []).map(message => `<div>• ${escapeHtml(message)}</div>`).join('');
+    const cad = result.cad_values || {};
+    const type = result.module_type || '';
+    const dims = ['length', 'width', 'height'].map(key => cad[`${type}_dims.${key}`]).filter(value => value !== undefined);
+    const cadLine = Object.keys(cad).length
+      ? `<div style="margin-top:6px;color:var(--text2);">CAD ${escapeHtml(result.cad_file || '')}: `
+        + `${dims.length === 3 ? `${dims.map(value => Number(value).toFixed(2)).join(' × ')} m` : 'no size'}`
+        + `${cad.cadVolumeAvailable ? `, volume ${Number(cad.cadVolumeM3).toFixed(3)} m³` : `, volume not available (${escapeHtml(cad.cadVolumeStatus || '')})`}`
+        + `${cad.cadSurfaceAreaM2 !== undefined ? `, surface ${Number(cad.cadSurfaceAreaM2).toFixed(2)} m²` : ''}.`
+        + ` ${Object.keys(cad).length} Auto (CAD) values stored with the model.</div>`
+      : '';
+    const next = ok ? `<div style="margin-top:6px;color:var(--text3);">Choose it in step 2, in the library model list of the ${escapeHtml(type)} card.</div>` : '';
+    setLibrarySubmitStatus(`<div style="font-weight:700;">${title}</div>${messages}${cadLine}${next}`, ok ? '#7ee0b1' : '#ff7a8a');
+  }
+
+  async function submitSystemToLibrary() {
+    const attributes = document.getElementById('libSubmitAttributes')?.files?.[0];
+    const cad = document.getElementById('libSubmitCad')?.files?.[0] || null;
+    const button = document.getElementById('libSubmitBtn');
+    if (!attributes) { setLibrarySubmitStatus('Choose the attribute file of the system first.', '#ff7a8a'); return; }
+    const token = sessionStorage.getItem('gh_pat');
+    if (!token) { setLibrarySubmitStatus('Connect to GitHub first (token).', '#ff7a8a'); return; }
+
+    const requestId = `lib_${Date.now()}`;
+    const inbox = `clean_database/library/inbox/${requestId}`;
+    const attributeName = librarySubmitFileName(attributes);
+    const cadName = cad ? librarySubmitFileName(cad) : '';
+    if (cad && cadName === attributeName) { setLibrarySubmitStatus('The two files must have different names.', '#ff7a8a'); return; }
+    if (button) button.disabled = true;
+    try {
+      setLibrarySubmitStatus(`Uploading ${escapeHtml(attributeName)}${cad ? ` and ${escapeHtml(cadName)}` : ''}…`);
+      await putGithubFile(`${inbox}/${attributeName}`, await readFileAsBase64(attributes),
+        `feat: library submission ${requestId} (attributes) [skip ci]`, token);
+      if (cad) {
+        await putGithubFile(`${inbox}/${cadName}`, await readFileAsBase64(cad),
+          `feat: library submission ${requestId} (CAD) [skip ci]`, token);
+      }
+      const dispatch = await fetch(
+        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${LIBRARY_SUBMIT_WORKFLOW}/dispatches`, {
+          method: 'POST',
+          headers: githubHeaders(token, true),
+          body: JSON.stringify({ref: GH_REF, inputs: {
+            request_id: requestId,
+            attribute_file: attributeName,
+            cad_file: cadName,
+            cad_up_axis: document.getElementById('libSubmitUp')?.value || 'Z',
+            cad_front_axis: document.getElementById('libSubmitFront')?.value || '+X',
+            mesh_unit: document.getElementById('libSubmitUnit')?.value || 'm',
+          }}),
+        });
+      if (dispatch.status !== 204) {
+        const detail = await dispatch.json().catch(() => ({}));
+        throw new Error(`cannot start ${LIBRARY_SUBMIT_WORKFLOW} (GitHub ${dispatch.status}${detail.message ? `: ${detail.message}` : ''})`);
+      }
+      for (let attempt = 1; attempt <= LIBRARY_SUBMIT_MAX_POLLS; attempt++) {
+        setLibrarySubmitStatus(`Checking${cad ? ', converting and measuring the CAD' : ''} and storing… (${Math.round(attempt * LIBRARY_SUBMIT_POLL_MS / 1000)} s)`);
+        await new Promise(resolve => setTimeout(resolve, LIBRARY_SUBMIT_POLL_MS));
+        const meta = await getGithubContent(`${inbox}/result.json`, token).catch(() => null);
+        if (!meta?.content) continue;
+        const result = JSON.parse(githubContentToText(meta));
+        renderLibrarySubmitResult(result);
+        if ((result.status === 'stored' || result.status === 'unchanged') && typeof loadLibraryIndex === 'function') {
+          loadLibraryIndex();
+        }
+        return;
+      }
+      setLibrarySubmitStatus(`No result after 15 minutes: see the ${LIBRARY_SUBMIT_WORKFLOW} run in the Actions tab.`, '#ffd166');
+    } catch (error) {
+      setLibrarySubmitStatus(`Submission failed: ${escapeHtml(error.message || String(error))}`, '#ff7a8a');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+</script>
     </section>
 
     <!-- ===================== 2. Mission Network Activation — visual layer ===================== -->
@@ -2671,6 +2851,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #activation .sys-title { grid-column: 2; grid-row: 1; }
       #activation .sys-class select { grid-column: 2; grid-row: 2; justify-self: start; }
       #activation .sys-card .toggle { grid-column: 3; grid-row: 1 / 3; }
+      /* library model picker, values and checks: a full-width row under the module */
+      #activation .sys-library { grid-column: 1 / -1; grid-row: 3; min-width: 0; overflow-wrap: anywhere; font-size: 9.5px; line-height: 1.45; color: var(--text3); }
+      #activation .sys-library:empty { display: none; }
       #activation .sys-meta { display: none; }
       #activation .sys-class > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       #activation .sys-icon {
@@ -2833,11 +3016,16 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       </div>
     </section>
 
-<section class="section" id="assembly">
+<section class="section is-collapsed" id="assembly">
   <div class="section-head">
-    <div>
-      <div class="section-title">3. Model Submission</div>
-    </div>
+    <!-- Collapsed by default: a system's CAD is now submitted with its model (step 1, "Submit a system to the library").
+         This section stays for models without CAD and for the look of the modules in the 3D scene. -->
+    <button type="button" class="section-collapse-toggle" id="assemblyToggle" aria-expanded="false"
+      aria-controls="assembly" onclick="toggleAssemblySection()">
+      <span class="section-title">3. Model Submission</span>
+      <span class="section-collapse-hint">CAD per scenario and 3D look. Optional: a system submitted with its CAD in step 1 does not need it. <b id="assemblyToggleLabel">Show</b></span>
+      <span class="section-collapse-chevron" aria-hidden="true">▸</span>
+    </button>
   </div>
 
   <div class="assembly-wrap">
@@ -3153,7 +3341,15 @@ let nodeCounter = 0;
   }
 
   function getSysmlPartData(nodeId) {
-    return sysmlPartsCache[nodeId] || window._lastGraphData?.parts?.[nodeId] || sysmlModuleCatalog.parts[nodeId] || {};
+    const part = sysmlPartsCache[nodeId] || window._lastGraphData?.parts?.[nodeId] || sysmlModuleCatalog.parts[nodeId] || {};
+    // A library model chosen in 4.2 Phase 0 (Model Selection) replaces the SysML values of its type.
+    const selected = typeof getSelectedLibraryModel === 'function' ? getSelectedLibraryModel(nodeId) : null;
+    if (!selected) return part;
+    return {
+      ...part,
+      attributes: {...(part.attributes || {}), ...getLibraryModelAttributes(selected.entry)},
+      metadata: {...(part.metadata || {}), libraryModel: selected.ref, libraryModelChosenInPage: true},
+    };
   }
 
   function getSystemDisplayName(nodeId) {
@@ -3327,6 +3523,7 @@ function buildAssemblyTreeFromActiveSystems() {
             ${SCENARIO_MODULE_CLASSES.map(className => `<option value="${className}" ${className === moduleClass ? 'selected' : ''}>${className}</option>`).join('')}
           </select>
         </label>
+        <div class="sys-library">${typeof renderLibraryModelSummary === 'function' ? renderLibraryModelSummary(sys.id) : ''}</div>
       `;
       wrap.appendChild(card);
     });
@@ -3343,6 +3540,7 @@ function buildAssemblyTreeFromActiveSystems() {
     }
     updatePowerModeStatus();
     updateTopMetrics();
+    if (typeof renderLibraryModelSelectionPanel === 'function') renderLibraryModelSelectionPanel();
   }
 
 function buildActiveGraphDataFromSystems(baseData = window._lastGraphData || {}) {
@@ -3836,6 +4034,25 @@ renderSystems();
 buildAssemblyTreeFromActiveSystems();
 generatePlans();
 </script>
+<script>
+  // Section 3 (Model Submission) is collapsed by default; its title and the "3" menu entry open it.
+  function toggleAssemblySection(open) {
+    const section = document.getElementById('assembly');
+    if (!section) return;
+    const willOpen = typeof open === 'boolean' ? open : section.classList.contains('is-collapsed');
+    section.classList.toggle('is-collapsed', !willOpen);
+    const toggle = document.getElementById('assemblyToggle');
+    if (toggle) toggle.setAttribute('aria-expanded', String(willOpen));
+    const label = document.getElementById('assemblyToggleLabel');
+    if (label) label.textContent = willOpen ? 'Hide' : 'Show';
+    // The 3D preview measures its container: let it resize now that it is visible.
+    if (willOpen) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+  document.querySelectorAll('a[href="#assembly"]').forEach(link => {
+    link.addEventListener('click', () => toggleAssemblySection(true));
+  });
+  if (location.hash === '#assembly') toggleAssemblySection(true);
+</script>
 </body>
 </html>
 
@@ -3980,13 +4197,18 @@ iframe{
   </div>
 
   <!-- ── 4.2 ──────────────────────────────────────────────────────── -->
-  <div id="upPanel2" style="display:none;">
+  <div id="upPanel2" style="display:none;position:relative;">
 
     <!-- Phase tabs -->
     <div style="display:flex;gap:0;margin-bottom:14px;border-bottom:1px solid var(--border);">
-      <button id="up42PhaseA" onclick="setPlacementPhase('place')"
+      <button id="up42Phase0" onclick="setPlacementPhase('models')"
         style="padding:8px 18px;font-size:11px;font-weight:600;border:none;background:none;cursor:pointer;
         color:var(--accent);border-bottom:2px solid var(--accent);">
+        Phase 0 — Model Selection
+      </button>
+      <button id="up42PhaseA" onclick="setPlacementPhase('place')"
+        style="padding:8px 18px;font-size:11px;font-weight:600;border:none;background:none;cursor:pointer;
+        color:var(--text3);border-bottom:2px solid transparent;">
         Phase 1 — Asset Instancing & Placement
       </button>
       <button id="up42PhaseB" onclick="setPlacementPhase('routes')"
@@ -4006,7 +4228,21 @@ iframe{
       </button>
     </div>
 
-    <div style="display:grid;grid-template-columns:200px minmax(0,1fr) 220px;gap:12px;align-items:stretch;min-height:560px;">
+    <!-- Phase 0: one library model per active module type (moved here from section 2) -->
+    <div id="up42ModelPanel" class="model-select">
+      <div class="model-select__head">
+        <div>
+          <div class="model-select__title">Choose a library model for each active module</div>
+          <div class="model-select__hint">The DES takes each module's values from its model only. Modules are activated in
+            2. Network Activation; counts, placement and routes are set in the next phases, and the checks below use them.
+            Browse every stored model with <b>Library</b> in the top bar.</div>
+        </div>
+        <div class="model-select__count" id="up42ModelCount"></div>
+      </div>
+      <div class="model-select__grid" id="up42ModelGrid"></div>
+    </div>
+
+    <div id="up42Workspace" class="is-parked" style="display:grid;grid-template-columns:200px minmax(0,1fr) 220px;gap:12px;align-items:stretch;min-height:560px;">
 
       <!-- LEFT: Module list -->
       <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;align-self:stretch;">
@@ -4761,7 +4997,7 @@ let up42Canvas, up42Ctx, up42W, up42H;
 const KM_PER_PX       = 0.005; // 5m/px — ~3.5km canvas width
 const UP42_MAX_ROUTE_SLOPE = 15;
 let up42ActiveModule  = null;
-let up42Phase         = 'place';
+let up42Phase         = 'models'; // Phase 0 (Model Selection) opens first
 let up42Placements    = {};
 let up42Orientations  = {};
 let up42Routes        = [];
@@ -5107,6 +5343,7 @@ function applyIsruScenarioPreset(preset) {
   scenarioPowerModels = cloneScenarioValue(preset.power_models || {});
   clearAutoSyncedEventEnergyModels();
   restoreDesFormValues(preset.des_form || {});
+  syncDesModuleDefaultsFromSysML();
   updatePowerModeStatus();
   if (systems.length) {
     renderSystems();
@@ -5241,6 +5478,7 @@ function restoreScenarioSnapshot(snapshot) {
   setInputValueIfPresent('up42RegolithRoverCount', up42Scenario.roverCounts?.regolith ?? 1);
   setInputValueIfPresent('up42LoxRoverCount', up42Scenario.roverCounts?.lox ?? 1);
   restoreDesFormValues(snapshot.des_form || {});
+  syncDesModuleDefaultsFromSysML();
   // DES results are restored afterwards by loadSavedScenarioDesResults(); until then, don't leave the
   // previous scenario's results on screen.
   latestRunScenarioSnapshot = null;
@@ -5529,7 +5767,7 @@ function resetUp42PlacementsForSiteChange() {
   clearUp42DesDistances();
   clearUp42RouteStats();
   resetUp42View();
-  setPlacementPhase('place');
+  setPlacementPhase('models');
   generateSyntheticTerrain();
   renderUp42ModuleList();
   updateUp42InfoCard();
@@ -8372,6 +8610,14 @@ function getScenarioValidationMessages() {
   const ignorePower = isPowerIgnored();
 
   if (missingPlacements.length) errors.push(`Missing placement: ${missingPlacements.join(', ')}`);
+  getRoverPayloadCapacityErrors().forEach(message => errors.push(message));
+  getLibraryModelChoiceErrors().forEach(message => errors.push(message));
+  if (typeof getLibraryCheckMessages === 'function') {
+    const checks = getLibraryCheckMessages();
+    errors.push(...checks.errors);
+    warnings.push(...checks.warnings);
+    infos.push(...checks.infos);
+  }
   if (ignorePower) {
     infos.push(isManualNoPowerMode()
       ? 'Energy-Unconstrained Mode: manually enabled in Step 2, so DES treats energy as unlimited and ignores power interfaces, power demand, and power supply.'
@@ -8458,6 +8704,7 @@ function renderScenarioValidation() {
 function setPlacementPhase(phase) {
   up42Phase = phase;
   const phaseButtonIds = {
+    models: 'up42Phase0',
     place: 'up42PhaseA',
     routes: 'up42PhaseB',
     logic: 'up42PhaseC',
@@ -8470,6 +8717,16 @@ function setPlacementPhase(phase) {
     btn.style.color = active ? 'var(--accent)' : 'var(--text3)';
     btn.style.borderBottom = active ? '2px solid var(--accent)' : '2px solid transparent';
   });
+  // Phase 0 (model selection) replaces the map workspace with the model cards.
+  const modelPanel = document.getElementById('up42ModelPanel');
+  const workspace = document.getElementById('up42Workspace');
+  // The map stays laid out (hidden, same size) so placement and scenario loading keep working.
+  if (modelPanel) modelPanel.style.display = phase === 'models' ? 'block' : 'none';
+  if (workspace) workspace.classList.toggle('is-parked', phase === 'models');
+  if (phase === 'models') {
+    if (typeof renderLibraryModelSelectionPanel === 'function') renderLibraryModelSelectionPanel();
+    return;
+  }
   const routeCard = document.getElementById('up42RouteCard');
   if (routeCard) routeCard.style.display = (phase==='routes' || phase==='logic' || phase==='validate')?'block':'none';
   updateUp42PhaseSidebar();
@@ -9255,9 +9512,10 @@ let up42MoonImg = null;
             <span style="font-size:11px;color:var(--text2);">Energy coefficient <small style="color:#4cc9f0;">[Both rover types]</small></span>
             <span id="desRoverEnergyVal" style="font-size:11px;font-weight:600;color:var(--accent);">0.00034</span>
           </div>
-          <input id="desRoverEnergy" type="range" min="0.0001" max="0.001" step="0.00001" value="0.00034" style="width:100%;"
-            oninput="document.getElementById('desRoverEnergyVal').textContent=Number(this.value).toFixed(5)">
+          <input id="desRoverEnergy" type="range" min="0.0001" max="0.001" step="any" value="0.00034" style="width:100%;"
+            oninput="document.getElementById('desRoverEnergyVal').textContent=Number(this.value).toFixed(5);onDesModuleSettingInput(this,event)">
           <div style="font-size:9px;color:var(--text3);margin-top:2px;line-height:1.4;">Energy consumed per kilometer and kilogram transported: energy = coefficient × distance × payload.</div>
+          <div id="desRoverEnergyModuleNote" style="font-size:9px;margin-top:3px;line-height:1.4;"></div>
         </div>
 
         <div id="desControlRoverTravel">
@@ -9265,9 +9523,10 @@ let up42MoonImg = null;
             <span style="font-size:11px;color:var(--text2);">Flat-terrain rover speed <small style="color:#4cc9f0;">[Both rover types]</small></span>
             <span id="desRoverTravelVal" style="font-size:11px;font-weight:600;color:var(--accent);">0.20 km/h</span>
           </div>
-          <input id="desRoverTravel" type="range" min="0.1" max="2" step="0.05" value="0.2" style="width:100%;"
-            oninput="document.getElementById('desRoverTravelVal').textContent=Number(this.value).toFixed(2)+' km/h'">
+          <input id="desRoverTravel" type="range" min="0.1" max="2" step="any" value="0.2" style="width:100%;"
+            oninput="document.getElementById('desRoverTravelVal').textContent=Number(this.value).toFixed(2)+' km/h';onDesModuleSettingInput(this,event)">
           <div style="font-size:9px;color:var(--text3);margin-top:2px;line-height:1.4;">Nominal rover speed on flat ground. The DES reduces it from the measured route slope.</div>
+          <div id="desRoverTravelModuleNote" style="font-size:9px;margin-top:3px;line-height:1.4;"></div>
         </div>
 
         <div id="desControlRoverSlopeSpeed">
@@ -9338,7 +9597,7 @@ let up42MoonImg = null;
         <div id="desPowerSupplySection" style="grid-column:1/-1;">
           <div style="padding:4px 0 7px;border-bottom:1px solid var(--border2);">
             <div style="font-size:10px;color:var(--accent);font-weight:700;letter-spacing:0.8px;">POWER GENERATION &amp; STORAGE</div>
-            <div style="font-size:9px;color:var(--text3);margin-top:3px;">Scenario overrides for the active power-generation system. Defaults are read from the SysML asset.</div>
+            <div style="font-size:9px;color:var(--text3);margin-top:3px;">Values of the SolarPowerSystem library model chosen in step 2, shown locked: module values come from the library model only.</div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px;">
             <label style="padding:8px;border:1px solid var(--border2);border-radius:7px;font-size:10px;color:var(--text2);line-height:1.4;">Generation power <small style="color:#ffd166;">[SolarPowerSystem]</small>
@@ -9360,7 +9619,7 @@ let up42MoonImg = null;
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0 7px;border-bottom:1px solid var(--border2);">
             <div>
               <div style="font-size:10px;color:var(--accent);font-weight:700;letter-spacing:0.8px;">4. MODULE POWER CONSUMPTION</div>
-              <div style="font-size:9px;color:var(--text3);margin-top:3px;">Define an average demand, a time profile, or a state-dependent equation for every active module.</div>
+              <div style="font-size:9px;color:var(--text3);margin-top:3px;">A module with a library model takes its power from the model values (locked). For a module without one, define an average demand, a time profile, or a state-dependent equation.</div>
             </div>
           </div>
           <div id="desModulePowerModels" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-top:8px;"></div>
@@ -9433,12 +9692,55 @@ let up42MoonImg = null;
       <div id="desMetricsWrap" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:0;">
         <div style="color:var(--text3);font-size:11px;text-align:center;margin-top:40px;">Run the simulation to see results.</div>
       </div>
+      <!-- Requirement verdicts of the run: result requirements on the DES outputs (fleet totals) and static ones on the chosen models -->
+      <div id="desRequirementsSection" style="display:none;border-top:1px solid var(--border);padding:12px 14px;">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:3px;">Requirements</div>
+        <div style="font-size:9px;color:var(--text3);margin-bottom:10px;">Requirements of the scenario SysML. Results: checked on the DES outputs, on the fleet total of each module type. Models: checked on the chosen library models before the run.</div>
+        <div id="desRequirementsWrap"></div>
+      </div>
       <div id="desTimeSeriesSection" style="display:none;border-top:1px solid var(--border);padding:12px 14px;">
         <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:3px;">Mission Time Histories</div>
         <div style="font-size:9px;color:var(--text3);margin-bottom:10px;">Full-duration DES trends. The vertical marker follows the selected simulation time.</div>
         <div id="desTimeSeriesWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:10px;"></div>
       </div>
     </div>
+
+    <!-- Tradespace study: every combination of library models run in one GitHub Actions job (run_tradespace.yml, docs/TRADESPACE_PLAN.md) -->
+    <style>
+      #tsTable th, #tsTable td { padding: 4px 8px 4px 0; font-size: 10px; letter-spacing: 0; text-transform: none; vertical-align: top; border-bottom: 1px solid var(--border2); line-height: 1.35; }
+      #tsTable th { color: var(--text3); font-weight: 600; white-space: nowrap; }
+      #tsTable tbody tr:hover td { background: rgba(87, 199, 255, 0.06); }
+    </style>
+    <div id="tradespaceStudy" style="display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+      <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text1);">Tradespace Study (DoE)</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:2px;">Runs every combination of the library models ticked below (one model per module type) with the settings of this scenario's last Run DES, then ranks them. Models that break a static requirement are left out; combinations whose links cannot exist are not run.</div>
+        </div>
+        <button type="button" class="btn" onclick="renderTradespaceStudy(true)" style="padding:7px 10px;font-size:9px;">Refresh</button>
+      </div>
+      <div style="padding:12px 14px;display:grid;gap:12px;">
+        <div id="tsModels"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+          <label style="font-size:10px;color:var(--text2);">X axis
+            <span style="display:flex;gap:4px;margin-top:4px;"><select id="tsCritXMoe" onchange="onTradespaceCriteriaChange()"></select><select id="tsCritXGoal" onchange="onTradespaceCriteriaChange()"><option value="max">max</option><option value="min">min</option></select></span>
+          </label>
+          <label style="font-size:10px;color:var(--text2);">Y axis
+            <span style="display:flex;gap:4px;margin-top:4px;"><select id="tsCritYMoe" onchange="onTradespaceCriteriaChange()"></select><select id="tsCritYGoal" onchange="onTradespaceCriteriaChange()"><option value="max">max</option><option value="min">min</option></select></span>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div id="tsCount" style="flex:1 1 260px;font-size:11px;color:var(--text2);"></div>
+          <button id="tsRunBtn" type="button" class="btn btn-primary" style="padding:9px 18px;" onclick="runTradespaceStudy()">▶ Run study</button>
+        </div>
+        <div id="tsStatus" class="mini-note" style="font-size:10px;"></div>
+        <div style="display:flex;gap:8px;align-items:center;font-size:10px;color:var(--text2);">
+          <span>Studies of this scenario</span><select id="tsStudyList" onchange="loadTradespaceStudy(this.value)" style="min-width:220px;"></select>
+        </div>
+        <div id="tsResults"></div>
+      </div>
+    </div>
+    <!-- /Tradespace study markup -->
 
     <div style="display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-height:260px;">
       <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
@@ -9455,6 +9757,378 @@ let up42MoonImg = null;
 
   </div>
 </section>
+
+<script>
+  // ── Tradespace study ──
+  // Section 5, "Tradespace Study (DoE)" (plan step g, part 3). The page writes the study request
+  // to outputs/tradespace/inbox/<request_id>.json on its target branch and starts
+  // run_tradespace.yml (S24/tradespace/request.py), which runs every combination in one job and
+  // writes outputs/tradespace/<scenario>/<study_id>/study.json and the answer <request_id>.result.json.
+  // The page reads the answer, then the study: scatter plot with the Pareto front, ranked table,
+  // and "Apply" to put a combination in 4.2 Phase 0. Models are pre-checked as the study does
+  // (required values, static requirements), so the count shown is the number of runs.
+  const TS_WORKFLOW = 'run_tradespace.yml';
+  const TS_POLL_MS = 6000;
+  const TS_MAX_POLLS = 600; // 60 minutes, the workflow's limit
+  const TS_MAX_RUNS = 2000; // above this, the study takes a random sample
+  const TS_SECONDS_PER_RUN = 0.05; // measured on GitHub Actions: 270 runs in 12.5 s
+  const TS_TABLE_ROWS = 25;
+  const TS_MOES = [
+    ['Total_LOX_Delivered_kg', 'LOX delivered', 'kg'],
+    ['Total_LOX_Produced_kg', 'LOX produced', 'kg'],
+    ['Total_LOX_Remaining_at_Plants_kg', 'LOX left at plants', 'kg'],
+    ['Total_Regolith_Received_kg', 'Regolith received', 'kg'],
+    ['Total_System_Demand_kWh', 'Total energy demand', 'kWh'],
+    ['Total_ISRU_Energy_Consumed_kWh', 'ISRU energy', 'kWh'],
+    ['Total_Regolith_Rover_Energy_kWh', 'Regolith rover energy', 'kWh'],
+    ['Total_LOX_Rover_Energy_kWh', 'LOX rover energy', 'kWh'],
+  ];
+  var tsState = {slug: null, unchecked: {}, criteria: [['Total_LOX_Produced_kg', 'max'], ['Total_System_Demand_kWh', 'min']],
+    study: null, studies: [], running: false, showAll: false};
+
+  function tsMoeLabel(moe) {
+    const found = TS_MOES.find(item => item[0] === moe);
+    return found ? `${found[1]} (${found[2]})` : moe;
+  }
+
+  function tsShortName(ref) {
+    const [modelId] = String(ref || '').split('@');
+    const model = (libraryIndex?.models || []).find(item => item.model_id === modelId);
+    return model?.model_name || modelId;
+  }
+
+  // Models of a type as the study sees them: {ref, name, reasons}; reasons empty = candidate.
+  function tsCandidates(moduleType) {
+    const required = libraryIndex?.required_values?.[moduleType] || [];
+    const requirementsReady = scenarioRequirements?.status === 'ready' && scenarioRequirements.slug === currentScenarioSlug;
+    return getLibraryModelsForType(moduleType).slice().sort((a, b) => a.model_id.localeCompare(b.model_id)).map(model => {
+      const ref = `${model.model_id}@${model.latest_version}`;
+      const entry = (model.versions || []).find(item => item.version === model.latest_version) || {};
+      const values = entry.values || {};
+      const missing = required.filter(spec => {
+        const item = values[spec.name];
+        return !item || (item.value == null && item.value_min == null && item.value_max == null);
+      });
+      const reasons = missing.length ? [`no value for ${missing.map(spec => spec.name).join(', ')}, required by the ${moduleType} type`] : [];
+      if (!missing.length && requirementsReady) {
+        compatCheckStaticRequirements(scenarioRequirements.requirements, {[moduleType]: {ref, values}}, [moduleType])
+          .filter(check => check.status === 'not_met').forEach(check => reasons.push(check.message));
+      }
+      return {ref, name: model.model_name || model.model_id, provider: model.provider || '', reasons};
+    });
+  }
+
+  function tsSelection() {
+    const selection = {};
+    getDesActiveNodes().forEach(moduleType => {
+      const unchecked = tsState.unchecked[moduleType] || new Set();
+      selection[moduleType] = tsCandidates(moduleType).filter(c => !c.reasons.length && !unchecked.has(c.ref)).map(c => c.ref);
+    });
+    return selection;
+  }
+
+  function onTradespaceModelToggle(moduleType, ref, checked) {
+    const unchecked = tsState.unchecked[moduleType] || (tsState.unchecked[moduleType] = new Set());
+    if (checked) unchecked.delete(ref);
+    else unchecked.add(ref);
+    renderTradespaceCount();
+  }
+
+  function onTradespaceCriteriaChange() {
+    tsState.criteria = [['X', 'tsCritX'], ['Y', 'tsCritY']].map(([, id]) => [
+      document.getElementById(`${id}Moe`)?.value, document.getElementById(`${id}Goal`)?.value]);
+  }
+
+  function renderTradespaceCount() {
+    const box = document.getElementById('tsCount');
+    const button = document.getElementById('tsRunBtn');
+    if (!box) return;
+    const selection = tsSelection();
+    const types = Object.keys(selection);
+    const empty = types.filter(type => !selection[type].length);
+    let runs = types.length ? types.reduce((product, type) => product * selection[type].length, 1) : 0;
+    let html;
+    if (!types.length) html = 'No active module: choose the modules of the scenario first.';
+    else if (empty.length) html = `<span style="color:#ff7a8a;">No model left for ${escapeHtml(empty.join(', '))}.</span>`;
+    else {
+      const factors = types.filter(type => selection[type].length > 1).map(type => selection[type].length);
+      const minutes = Math.max(1, Math.round((60 + Math.min(runs, TS_MAX_RUNS) * TS_SECONDS_PER_RUN) / 60));
+      html = `<b>${factors.length ? factors.join(' × ') : '1'} = ${runs.toLocaleString('en-US')} run${runs === 1 ? '' : 's'}</b> · ~${minutes} min`
+        + (runs > TS_MAX_RUNS ? ` · <span style="color:#ffd166;">more than ${TS_MAX_RUNS}: a random sample of ${TS_MAX_RUNS}</span>` : '')
+        + '<br><span style="color:var(--text3);">Fewer if some links cannot exist (not run).</span>';
+    }
+    box.innerHTML = html;
+    if (button) button.disabled = tsState.running || !types.length || empty.length > 0 || !currentScenarioSlug;
+  }
+
+  function renderTradespaceModels() {
+    const box = document.getElementById('tsModels');
+    if (!box) return;
+    if (libraryIndexStatus !== 'ready') { box.innerHTML = '<div class="mini-note">Loading the model library…</div>'; return; }
+    const types = getDesActiveNodes();
+    if (!types.length) { box.innerHTML = '<div class="mini-note">No active module yet.</div>'; return; }
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;">${types.map(moduleType => {
+      const unchecked = tsState.unchecked[moduleType] || new Set();
+      const candidates = tsCandidates(moduleType);
+      const rows = candidates.map(c => {
+        const blocked = c.reasons.length > 0;
+        const title = blocked ? `Left out: ${c.reasons.join('; ')}` : (c.provider || c.ref);
+        return `<label title="${escapeHtml(title)}" style="display:flex;gap:6px;align-items:center;font-size:10px;padding:2px 0;color:${blocked ? 'var(--text3)' : 'var(--text1)'};${blocked ? 'text-decoration:line-through;' : ''}">`
+          + `<input type="checkbox" data-ts-type="${escapeHtml(moduleType)}" data-ts-ref="${escapeHtml(c.ref)}" ${blocked ? 'disabled' : (unchecked.has(c.ref) ? '' : 'checked')}`
+          + ` onchange="onTradespaceModelToggle(this.dataset.tsType, this.dataset.tsRef, this.checked)">${escapeHtml(c.name)}</label>`;
+      }).join('') || '<div class="mini-note">No library model of this type.</div>';
+      return `<div style="padding:8px 10px;border:1px solid var(--border2);border-radius:8px;"><div style="font-size:10px;font-weight:700;color:var(--text2);margin-bottom:4px;">${escapeHtml(moduleType)}</div>${rows}</div>`;
+    }).join('')}</div>`;
+  }
+
+  function renderTradespaceCriteria() {
+    [['tsCritX', 0], ['tsCritY', 1]].forEach(([id, index]) => {
+      const select = document.getElementById(`${id}Moe`);
+      const goal = document.getElementById(`${id}Goal`);
+      if (!select || !goal) return;
+      if (!select.options.length) {
+        select.innerHTML = TS_MOES.map(([moe, label, unit]) => `<option value="${moe}">${escapeHtml(label)} (${unit})</option>`).join('');
+      }
+      select.value = tsState.criteria[index][0];
+      goal.value = tsState.criteria[index][1];
+    });
+  }
+
+  function setTradespaceStatus(html, color = 'var(--text2)') {
+    const box = document.getElementById('tsStatus');
+    if (box) { box.style.color = color; box.innerHTML = html; }
+  }
+
+  async function tsReadJson(path) {
+    // Raw media type: a study of many runs can pass the 1 MB limit of the contents API.
+    try {
+      const token = sessionStorage.getItem('gh_pat');
+      const response = await fetch(
+        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${encodeURIComponent(GH_REF)}&ts=${Date.now()}`,
+        {headers: {...githubHeaders(token), Accept: 'application/vnd.github.raw+json'}, cache: 'no-store'});
+      if (response.ok) return await response.json();
+    } catch (error) { /* not on GitHub: try the file next to the page */ }
+    try {
+      const response = await fetch(`${path}?ts=${Date.now()}`, {cache: 'no-store'});
+      if (response.ok) return await response.json();
+    } catch (error) { /* no local copy */ }
+    return null;
+  }
+
+  async function loadTradespaceStudies(slug = currentScenarioSlug) {
+    const list = document.getElementById('tsStudyList');
+    if (!slug || !list) return;
+    let entries = [];
+    try {
+      const listing = await getGithubContent(`outputs/tradespace/${encodeURIComponent(slug)}`);
+      if (Array.isArray(listing)) entries = listing.filter(item => item.type === 'dir' && !item.name.startsWith('.')).map(item => item.name);
+    } catch (error) { console.warn('[TRADESPACE] Cannot list the studies.', error); }
+    if (slug !== currentScenarioSlug) return;
+    tsState.studies = entries.sort().reverse();
+    list.innerHTML = tsState.studies.length
+      ? tsState.studies.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('')
+      : '<option value="">No study yet</option>';
+    if (tsState.studies.length && !(tsState.study && tsState.study.scenario?.slug === slug)) await loadTradespaceStudy(tsState.studies[0]);
+  }
+
+  async function loadTradespaceStudy(studyId) {
+    if (!studyId || !currentScenarioSlug) return;
+    const study = await tsReadJson(`outputs/tradespace/${encodeURIComponent(currentScenarioSlug)}/${encodeURIComponent(studyId)}/study.json`);
+    if (!study) { setTradespaceStatus(`Cannot read the study ${escapeHtml(studyId)}.`, '#ff7a8a'); return; }
+    tsState.study = study;
+    tsState.showAll = false;
+    const list = document.getElementById('tsStudyList');
+    if (list && list.value !== studyId) list.value = studyId;
+    renderTradespaceResults();
+  }
+
+  function tsFormat(value) {
+    if (typeof value !== 'number') return '—';
+    return Math.abs(value) >= 100 ? value.toLocaleString('en-US', {maximumFractionDigits: 0}) : String(Number(value.toPrecision(4)));
+  }
+
+  // Runs that completed, best first: Pareto front first, then by the first criterion, then the second.
+  function tsRankedRuns(study) {
+    const [x, y] = study.criteria || [];
+    const sign = c => (c?.goal === 'min' ? 1 : -1);
+    return (study.runs || []).filter(run => run.status === 'success').sort((a, b) =>
+      (b.pareto === true) - (a.pareto === true)
+      || sign(x) * ((a.criteria?.[x.key] ?? 0) - (b.criteria?.[x.key] ?? 0))
+      || sign(y) * ((a.criteria?.[y.key] ?? 0) - (b.criteria?.[y.key] ?? 0)));
+  }
+
+  // Scatter of the completed runs on the two criteria. Runs with the same values share one point
+  // (its size and "×n" give how many); the Pareto front is drawn as steps (no trade-off between its points).
+  function tsScatter(study, runs) {
+    const [x, y] = study.criteria || [];
+    const valid = runs.filter(run => typeof run.criteria?.[x.key] === 'number' && typeof run.criteria?.[y.key] === 'number');
+    if (!valid.length) return '<div class="mini-note">No completed run to plot.</div>';
+    const groups = new Map();
+    valid.forEach(run => {
+      const key = `${Number(run.criteria[x.key].toPrecision(6))}|${Number(run.criteria[y.key].toPrecision(6))}`;
+      if (!groups.has(key)) groups.set(key, {x: run.criteria[x.key], y: run.criteria[y.key], runs: []});
+      groups.get(key).runs.push(run);
+    });
+    const points = [...groups.values()];
+    points.forEach(point => {
+      point.pareto = point.runs.some(run => run.pareto);
+      point.feasible = point.runs.some(run => run.feasible);
+    });
+    const W = 560, H = 300, L = 62, R = 18, T = 14, B = 40;
+    const xs = points.map(point => point.x), ys = points.map(point => point.y);
+    const xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
+    const pad = (lo, hi) => { const d = hi > lo ? (hi - lo) * 0.06 : Math.max(Math.abs(lo) * 0.06, 1); return [lo - d, hi + d]; };
+    const [x0, x1] = pad(xmin, xmax), [y0, y1] = pad(ymin, ymax);
+    const px = v => L + (v - x0) / (x1 - x0) * (W - L - R), py = v => H - B - (v - y0) / (y1 - y0) * (H - T - B);
+    const front = points.filter(point => point.pareto).sort((a, b) => a.x - b.x);
+    const worse = (goal, a, b) => (goal === 'max' ? Math.min(a, b) : Math.max(a, b));
+    const steps = front.flatMap((point, i) => {
+      if (!i) return [[point.x, point.y]];
+      const prev = front[i - 1];
+      return [[worse(x.goal, prev.x, point.x), worse(y.goal, prev.y, point.y)], [point.x, point.y]];
+    });
+    const line = steps.length > 1 ? `<polyline fill="none" stroke="#ffd54a" stroke-width="1.5" stroke-dasharray="4 3" points="${steps.map(([vx, vy]) => `${px(vx).toFixed(1)},${py(vy).toFixed(1)}`).join(' ')}"/>` : '';
+    points.forEach(point => { point.sx = px(point.x); point.sy = py(point.y); });
+    // "×n" only where it does not run into another point (crowded points still show n by size and on hover)
+    const roomy = point => points.every(other => other === point || Math.abs(other.sy - point.sy) > 11 || other.sx < point.sx - 2 || other.sx > point.sx + 34);
+    const dots = points.sort((a, b) => a.pareto - b.pareto).map(point => {
+      const color = point.pareto ? '#ffd54a' : '#57c7ff';
+      const n = point.runs.length;
+      const r = Math.min(11, (point.pareto ? 5 : 3.5) + 1.4 * Math.sqrt(n - 1));
+      const shown = point.runs.slice(0, 6).map(run => `${run.id}${run.pareto ? ' (Pareto)' : ''}: `
+        + Object.entries(run.models).filter(([type]) => (study.factors?.[type]?.candidates || []).length > 1).map(([, ref]) => tsShortName(ref)).join(', ')).join('\n');
+      const title = `${n} run${n === 1 ? '' : 's'}${point.pareto ? ' · Pareto front' : ''} · ${point.feasible ? 'feasible' : 'not feasible'}\n`
+        + `${x.label}: ${tsFormat(point.x)} ${x.unit}\n${y.label}: ${tsFormat(point.y)} ${y.unit}\n${shown}${n > 6 ? `\n… and ${n - 6} more` : ''}`;
+      const label = n > 1 && roomy(point) ? `<text x="${(px(point.x) + r + 2).toFixed(1)}" y="${(py(point.y) + 3).toFixed(1)}" font-size="8" fill="${color}">×${n}</text>` : '';
+      return `<g data-ts-point="${n}" data-ts-pareto="${point.pareto}"><circle cx="${px(point.x).toFixed(1)}" cy="${py(point.y).toFixed(1)}" r="${r.toFixed(1)}"`
+        + ` fill="${point.feasible ? color : 'rgba(7,16,29,0.85)'}" stroke="${color}" stroke-width="1.5"><title>${escapeHtml(title)}</title></circle>${label}</g>`;
+    }).join('');
+    const tick = 'font-size="9" fill="rgba(233,242,255,0.6)"';
+    const axis = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="rgba(160,204,255,0.32)"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="rgba(160,204,255,0.32)"/>`
+      + [xmin, xmax].filter((v, i) => !i || v !== xmin).map(v => `<line x1="${px(v)}" y1="${H - B}" x2="${px(v)}" y2="${H - B + 4}" stroke="rgba(160,204,255,0.5)"/><text x="${px(v)}" y="${H - B + 14}" ${tick} text-anchor="middle">${escapeHtml(tsFormat(v))}</text>`).join('')
+      + [ymin, ymax].filter((v, i) => !i || v !== ymin).map(v => `<line x1="${L - 4}" y1="${py(v)}" x2="${L}" y2="${py(v)}" stroke="rgba(160,204,255,0.5)"/><text x="${L - 6}" y="${py(v) + 3}" ${tick} text-anchor="end">${escapeHtml(tsFormat(v))}</text>`).join('')
+      + `<text x="${(L + W - R) / 2}" y="${H - 6}" font-size="10" fill="rgba(233,242,255,0.82)" text-anchor="middle">${escapeHtml(`${x.label} (${x.unit}), ${x.goal}`)}</text>`
+      + `<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" font-size="10" fill="rgba(233,242,255,0.82)" text-anchor="middle">${escapeHtml(`${y.label} (${y.unit}), ${y.goal}`)}</text>`;
+    const legend = '<div style="font-size:9px;color:var(--text3);margin-top:4px;">'
+      + `<span style="color:#ffd54a;">● Pareto front</span> (dashed steps) · <span style="color:#57c7ff;">● other runs</span> · filled = feasible (all result requirements met), dark = not feasible · `
+      + `${valid.length} runs on ${points.length} distinct points: a bigger point with ×n stands for n runs with the same values. Hover a point for its models.</div>`;
+    return `<svg id="tsScatter" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;">${axis}${line}${dots}</svg>${legend}`;
+  }
+
+  function renderTradespaceResults() {
+    const box = document.getElementById('tsResults');
+    if (!box) return;
+    const study = tsState.study;
+    if (!study || study.scenario?.slug !== currentScenarioSlug) { box.innerHTML = ''; return; }
+    const counts = study.counts || {};
+    const [x, y] = study.criteria || [];
+    const runs = tsRankedRuns(study);
+    const types = Object.keys(study.factors || {}).filter(type => (study.factors[type].candidates || []).length > 1);
+    const notes = [...(study.errors || []).map(m => `<div style="color:#ff7a8a;">• ${escapeHtml(m)}</div>`),
+      ...(study.warnings || []).map(m => `<div style="color:#ffd166;">• ${escapeHtml(m)}</div>`)].join('');
+    const summary = `<div style="font-size:11px;color:var(--text2);line-height:1.6;"><b>${escapeHtml(study.study_id)}</b>: `
+      + `${(counts.all || 0).toLocaleString('en-US')} combinations, ${(counts.after_static || 0).toLocaleString('en-US')} after static requirements, `
+      + `${counts.blocked || 0} blocked (a link cannot exist), ${counts.run || 0} run${counts.from_cache ? ` (${counts.from_cache} from cache)` : ''}, `
+      + `${counts.failed || 0} stopped by the DES, ${runs.length} completed, <b>${runs.filter(r => r.feasible).length} feasible</b>`
+      + `${study.design?.kind === 'random_sample' ? ` · random sample of ${study.design.max_runs} (seed ${study.design.seed})` : ''}`
+      + ` · ${tsFormat(study.duration_s)} s.</div>${notes}`;
+    const pruned = Object.entries(study.factors || {}).flatMap(([type, factor]) => (factor.pruned || [])
+      .filter(item => !item.reasons.every(reason => reason === 'not selected for this study'))
+      .map(item => `<div>• ${escapeHtml(type)} · ${escapeHtml(tsShortName(item.ref))}: ${escapeHtml(item.reasons.join('; '))}</div>`)).join('');
+    const failed = (study.runs || []).filter(run => run.status !== 'success');
+    const failedList = failed.slice(0, 40).map(run => `<div>• ${escapeHtml(run.id)} ${escapeHtml(run.status)}: ${escapeHtml(Object.entries(run.models).filter(([t]) => types.includes(t)).map(([, ref]) => tsShortName(ref)).join(', '))} · `
+      + `${escapeHtml((run.status === 'blocked' ? run.compatibility?.blocking?.[0] : run.errors?.[0]) || '')}</div>`).join('');
+    const rows = (tsState.showAll ? runs : runs.slice(0, TS_TABLE_ROWS)).map((run, index) => {
+      const notMet = run.requirements?.not_met_ids || [];
+      const flags = run.compatibility?.flags || [];
+      return `<tr data-ts-row="${escapeHtml(run.id)}"><td>${index + 1}</td><td>${run.pareto ? '<span style="color:#ffd54a;">★</span>' : ''} ${escapeHtml(run.id)}</td>`
+        + types.map(type => `<td>${escapeHtml(tsShortName(run.models[type]))}</td>`).join('')
+        + `<td style="text-align:right;">${tsFormat(run.criteria?.[x.key])}</td><td style="text-align:right;">${tsFormat(run.criteria?.[y.key])}</td>`
+        + `<td>${run.feasible ? '<span style="color:#7ee0b1;">yes</span>' : '<span style="color:#ff7a8a;">no</span>'}</td>`
+        + `<td title="${escapeHtml(notMet.join(', '))}">${escapeHtml(notMet.join(', ') || '—')}</td>`
+        + `<td title="${escapeHtml(flags.join('\n'))}">${flags.length || '—'}</td>`
+        + `<td><button type="button" class="btn" style="padding:3px 8px;font-size:9px;" onclick="applyTradespaceRun('${escapeHtml(run.id)}')">Apply</button></td></tr>`;
+    }).join('');
+    const table = runs.length ? `<div style="overflow-x:auto;"><table id="tsTable" style="width:100%;border-collapse:collapse;font-size:10px;">`
+      + `<thead><tr style="color:var(--text3);text-align:left;"><th>#</th><th>Run</th>${types.map(type => `<th>${escapeHtml(type)}</th>`).join('')}`
+      + `<th style="text-align:right;">${escapeHtml(x.label)} (${escapeHtml(x.unit)})</th><th style="text-align:right;">${escapeHtml(y.label)} (${escapeHtml(y.unit)})</th>`
+      + `<th>Feasible</th><th>Requirements not met</th><th>Flags</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+      + (runs.length > TS_TABLE_ROWS ? `<button type="button" class="btn" style="margin-top:6px;padding:4px 10px;font-size:9px;" onclick="tsState.showAll=!tsState.showAll;renderTradespaceResults()">${tsState.showAll ? 'Show the first ' + TS_TABLE_ROWS : `Show all ${runs.length}`}</button>` : '')
+      : '';
+    box.innerHTML = summary + tsScatter(study, runs) + table
+      + (pruned ? `<details style="margin-top:8px;font-size:10px;color:var(--text2);"><summary>Models left out before the study</summary>${pruned}</details>` : '')
+      + (failed.length ? `<details style="margin-top:6px;font-size:10px;color:var(--text2);"><summary>${failed.length} combination${failed.length === 1 ? '' : 's'} blocked or stopped</summary>${failedList}${failed.length > 40 ? '<div>…</div>' : ''}</details>` : '');
+  }
+
+  // Puts the models of a run in 4.2 Phase 0 (the picker of each type); Run DES then runs it in full.
+  function applyTradespaceRun(runId) {
+    const run = (tsState.study?.runs || []).find(item => item.id === runId);
+    if (!run) return;
+    Object.entries(run.models).forEach(([moduleType, ref]) => setLibraryModelSelection(moduleType, ref));
+    setTradespaceStatus(`Applied ${escapeHtml(runId)}: its models are now chosen in 4.2 Phase 0 (Model Selection). Click Run DES Simulation to run it in full, then save it to compare it.`, '#7ee0b1');
+  }
+
+  async function runTradespaceStudy() {
+    const slug = currentScenarioSlug;
+    if (!slug) { setTradespaceStatus('Select a scenario first.', '#ff7a8a'); return; }
+    const token = sessionStorage.getItem('gh_pat');
+    if (!token) { setTradespaceStatus('Connect to GitHub first (token).', '#ff7a8a'); return; }
+    onTradespaceCriteriaChange();
+    const requestId = `${slug}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const request = {request_id: requestId, scenario: slug, selected: tsSelection(),
+      criteria: tsState.criteria.map(([moe, goal]) => ({moe, goal})), max_runs: TS_MAX_RUNS};
+    tsState.running = true;
+    renderTradespaceCount();
+    try {
+      setTradespaceStatus('Writing the study request…');
+      await putGithubText(`outputs/tradespace/inbox/${requestId}.json`, JSON.stringify(request, null, 2),
+        `feat: tradespace study request ${requestId} [skip ci]`, token);
+      const dispatch = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${TS_WORKFLOW}/dispatches`, {
+        method: 'POST', headers: githubHeaders(token, true),
+        body: JSON.stringify({ref: GH_REF, inputs: {request_id: requestId}})});
+      if (dispatch.status !== 204) {
+        const detail = await dispatch.json().catch(() => ({}));
+        throw new Error(`cannot start ${TS_WORKFLOW} (GitHub ${dispatch.status}${detail.message ? `: ${detail.message}` : ''})`);
+      }
+      for (let attempt = 1; attempt <= TS_MAX_POLLS; attempt++) {
+        setTradespaceStatus(`Study running on GitHub Actions… (${Math.round(attempt * TS_POLL_MS / 1000)} s)`);
+        await new Promise(resolve => setTimeout(resolve, TS_POLL_MS));
+        const meta = await getGithubContent(`outputs/tradespace/inbox/${requestId}.result.json`, token).catch(() => null);
+        if (!meta?.content) continue;
+        const answer = JSON.parse(githubContentToText(meta));
+        const messages = (answer.messages || []).map(m => `<div>• ${escapeHtml(m)}</div>`).join('');
+        if (answer.status !== 'success') { setTradespaceStatus(`Study failed.${messages}`, '#ff7a8a'); return; }
+        setTradespaceStatus(`Study done: ${escapeHtml(answer.study_id)}.${messages}`, messages ? '#ffd166' : '#7ee0b1');
+        tsState.study = null;
+        await loadTradespaceStudies(slug);
+        await loadTradespaceStudy(answer.study_id);
+        return;
+      }
+      setTradespaceStatus(`No answer after 60 minutes: see the ${TS_WORKFLOW} run in the Actions tab.`, '#ffd166');
+    } catch (error) {
+      setTradespaceStatus(`Study failed: ${escapeHtml(error.message || String(error))}`, '#ff7a8a');
+    } finally {
+      tsState.running = false;
+      renderTradespaceCount();
+    }
+  }
+
+  function renderTradespaceStudy(reload = false) {
+    if (!document.getElementById('tradespaceStudy')) return;
+    if (tsState.slug !== currentScenarioSlug) {
+      tsState.slug = currentScenarioSlug;
+      tsState.unchecked = {};
+      tsState.study = null;
+      reload = true;
+    }
+    renderTradespaceModels();
+    renderTradespaceCriteria();
+    renderTradespaceCount();
+    renderTradespaceResults();
+    if (reload && currentScenarioSlug) loadTradespaceStudies(currentScenarioSlug);
+  }
+  // ── /Tradespace study ──
+</script>
 
 
   <script>
@@ -9741,33 +10415,53 @@ let up42MoonImg = null;
     maxWorkflowPolls: 90
   };
 
-  const GH_OWNER = "arthur12-ux";
-  const GH_REPO  = "ECLIPSE_2.0";
-  // Branch the interface reads from, writes to and dispatches workflows on.
-  // Defaults to main; override with ?branch=<name> to work on a branch.
-  const GH_DEFAULT_REF = "main";
-  const GH_REF = (() => {
-    const requested = (new URLSearchParams(location.search).get('branch') || '').trim();
-    if (!requested) return GH_DEFAULT_REF;
-    const isValidRef = /^[A-Za-z0-9._\/-]+$/.test(requested) &&
-      !requested.startsWith('-') && !requested.startsWith('/') && !requested.endsWith('/') &&
-      !requested.includes('..') && !requested.includes('//') && !requested.endsWith('.lock');
-    if (!isValidRef) {
-      alert(`Invalid branch name "${requested}". The interface will use "${GH_DEFAULT_REF}".`);
-      return GH_DEFAULT_REF;
+  // Repository and branch the interface reads from, writes to and dispatches workflows on.
+  // Default: arthur12-ux/ECLIPSE_2.0 @ main. Override from the page address:
+  //   ?branch=<name> (or ?ref=<name>) for a branch, ?owner=<user>&repo=<name> for a fork.
+  const GH_TARGET = (() => {
+    const defaults = {owner: "arthur12-ux", repo: "ECLIPSE_2.0", ref: "main"};
+    const params = new URLSearchParams(location.search);
+    const isValidRef = (ref) => /^[A-Za-z0-9._\/-]+$/.test(ref) &&
+      !ref.startsWith('-') && !ref.startsWith('/') && !ref.endsWith('/') &&
+      !ref.includes('..') && !ref.includes('//') && !ref.endsWith('.lock');
+    const checks = {
+      owner: (v) => /^[A-Za-z0-9-]{1,39}$/.test(v),
+      repo: (v) => /^[A-Za-z0-9._-]{1,100}$/.test(v),
+      ref: (v) => v.length <= 200 && isValidRef(v),
+    };
+    const requested = {
+      owner: (params.get('owner') || '').trim(),
+      repo: (params.get('repo') || '').trim(),
+      ref: (params.get('branch') || params.get('ref') || '').trim(),
+    };
+    const target = {};
+    for (const key of Object.keys(defaults)) {
+      const value = requested[key];
+      if (value && !checks[key](value)) {
+        alert(`Invalid ${key === 'ref' ? 'branch' : key} "${value}". The interface will use "${defaults[key]}".`);
+      }
+      target[key] = value && checks[key](value) ? value : defaults[key];
     }
-    return requested;
+    target.isDefaultRepo = target.owner === defaults.owner && target.repo === defaults.repo;
+    target.isDefault = target.isDefaultRepo && target.ref === defaults.ref;
+    target.defaultRef = defaults.ref;
+    return target;
   })();
+  const GH_OWNER = GH_TARGET.owner;
+  const GH_REPO  = GH_TARGET.repo;
+  const GH_REF   = GH_TARGET.ref;
+  const GH_DEFAULT_REF = GH_TARGET.defaultRef;
 
   (function showActiveBranchBadge() {
     const render = () => {
-      const isDefault = GH_REF === GH_DEFAULT_REF;
+      const isDefault = GH_TARGET.isDefault;
+      const label = GH_TARGET.isDefaultRepo ? `Branch: ${GH_REF}` : `Repository: ${GH_OWNER}/${GH_REPO} @ ${GH_REF}`;
       const badge = document.createElement('div');
       badge.id = 'ghBranchBadge';
       badge.title = isDefault
-        ? 'Uploads, CAD, graph and DES runs are written to main. Add ?branch=<name> to the URL to work on a branch.'
-        : `Uploads, CAD, graph and DES runs are written to the "${GH_REF}" branch, not to main.`;
-      badge.textContent = `Branch: ${GH_REF}`;
+        ? 'Uploads, CAD, graph and DES runs are written to main. Add ?branch=<name> to the URL to work on a branch, or ?owner=<user>&repo=<name> for a fork.'
+        : `Uploads, CAD, graph and DES runs use ${GH_OWNER}/${GH_REPO}, branch "${GH_REF}" (set by the page address).`;
+      badge.textContent = label;
       badge.style.cssText = [
         'position:fixed', 'right:12px', 'bottom:12px', 'z-index:2147483000',
         'padding:6px 10px', 'border-radius:6px', 'font:600 12px/1.2 system-ui,sans-serif',
@@ -10232,6 +10926,7 @@ let up42MoonImg = null;
   // by Run Graph) into the module catalog, and lists the ones missing from the module cards, off.
   async function loadSysmlModuleCatalog(slug = currentScenarioSlug) {
     if (!slug) return false;
+    if (typeof loadScenarioRequirements === 'function') loadScenarioRequirements(slug);
     const path = `clean_database/json/${encodeURIComponent(slug)}/${encodeURIComponent(slug)}.json`;
     let model = null;
     try {
@@ -14541,6 +15236,1227 @@ let up42MoonImg = null;
     input.value = String(value);
   }
 
+  // ── Module values as scenario defaults ─────────────────────────────────
+  // Settings that describe a module (rover capacity, energy, speed; module
+  // power in Average mode) start from the module's SysML values, so swapping a
+  // module changes the simulation and modules can be compared. A value the
+  // user changes is kept as an explicit override in
+  // up42Scenario.moduleValueOverrides (saved with the scenario) and is flagged
+  // next to its control with the module value and a reset button.
+  const DES_MODULE_SLIDERS = {
+    desRoverEnergy: {
+      attribute: 'energyPerKmPerKg',
+      unit: 'kWh/km/kg',
+      fromModule: value => value,
+      label: value => Number(value).toFixed(5),
+    },
+    desRoverTravel: {
+      attribute: 'hoursPerKm',
+      unit: 'km/h',
+      fromModule: value => (value > 0 ? 1 / value : NaN),
+      label: value => `${Number(value).toFixed(2)} km/h`,
+    },
+  };
+  const MODULE_VALUE_TOLERANCE = 1e-6;
+
+  // ── Compatibility engine (pure functions) ──
+  // Mirrors S24/library/compatibility.py (check_network, network_from_scenario_logic) and the
+  // static requirement check of S24/sysml/requirements.py (check_static), so step 3 shows what
+  // the command line and Run DES report. Rate rules and ports per type come from the library
+  // index ("compatibility"). tests/test_library_page_checks.py runs this block in Edge and
+  // compares it with the Python. Nothing here reads or changes the page state.
+  const COMPAT_STATUSES = ['missing_port', 'mismatch', 'insufficient', 'unconnected', 'uncertain', 'unrated', 'surplus',
+    'compatible'];
+  const COMPAT_PORT_RE = /_([A-Za-z0-9]+?)Port(InOut|In|Out)(?:To(\w+))?$/;
+
+  function compatParseExpression(source) {
+    const text = String(source || '');
+    const tokens = text.match(/\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|[A-Za-z_]\w*|[-+*/(),]/g) || [];
+    if (tokens.join('') !== text.replace(/\s+/g, '')) throw new Error(`unsupported expression: ${text}`);
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const take = () => tokens[pos++];
+    const expect = token => { if (take() !== token) throw new Error(`expected ${token} in ${text}`); };
+    function primary() {
+      const token = take();
+      if (token === undefined) throw new Error(`unexpected end of ${text}`);
+      if (token === '(') { const node = sum(); expect(')'); return node; }
+      if (token === '-') return {op: 'neg', arg: primary()};
+      if (/^[\d.]/.test(token)) return {num: Number(token)};
+      if (/^[A-Za-z_]/.test(token)) {
+        if ((token === 'min' || token === 'max') && peek() === '(') {
+          take();
+          const args = [sum()];
+          while (peek() === ',') { take(); args.push(sum()); }
+          expect(')');
+          return {call: token, args};
+        }
+        return {name: token};
+      }
+      throw new Error(`unsupported expression element ${token} in ${text}`);
+    }
+    function product() {
+      let node = primary();
+      while (peek() === '*' || peek() === '/') { const op = take(); node = {op, left: node, right: primary()}; }
+      return node;
+    }
+    function sum() {
+      let node = product();
+      while (peek() === '+' || peek() === '-') { const op = take(); node = {op, left: node, right: product()}; }
+      return node;
+    }
+    const tree = sum();
+    if (pos !== tokens.length) throw new Error(`unsupported expression: ${text}`);
+    return tree;
+  }
+
+  function compatExpressionNames(tree, names = new Set()) {
+    if (tree.name) names.add(tree.name);
+    if (tree.arg) compatExpressionNames(tree.arg, names);
+    if (tree.left) { compatExpressionNames(tree.left, names); compatExpressionNames(tree.right, names); }
+    (tree.args || []).forEach(arg => compatExpressionNames(arg, names));
+    return names;
+  }
+
+  function compatEvaluateTree(tree, point) {
+    if (tree.num !== undefined) return tree.num;
+    if (tree.name) return point[tree.name];
+    if (tree.op === 'neg') return -compatEvaluateTree(tree.arg, point);
+    if (tree.call) return Math[tree.call](...tree.args.map(arg => compatEvaluateTree(arg, point)));
+    const a = compatEvaluateTree(tree.left, point);
+    const b = compatEvaluateTree(tree.right, point);
+    if (tree.op === '+') return a + b;
+    if (tree.op === '-') return a - b;
+    if (tree.op === '*') return a * b;
+    if (b === 0) throw Object.assign(new Error('division by zero'), {divisionByZero: true});
+    return a / b;
+  }
+
+  // Evaluated at every corner of the input ranges (exact for monotonic expressions).
+  function compatEvaluateInterval(expression, values) {
+    const tree = compatParseExpression(expression);
+    const names = [...compatExpressionNames(tree)].sort();
+    const ranged = names.filter(name => values[name].lo !== values[name].hi);
+    if (ranged.length > 10) throw new Error(`too many ranged inputs in ${expression}`);
+    const results = [];
+    for (let corner = 0; corner < (1 << ranged.length); corner++) {
+      const point = {};
+      names.forEach(name => { point[name] = values[name].lo; });
+      ranged.forEach((name, index) => { if (corner & (1 << index)) point[name] = values[name].hi; });
+      results.push(compatEvaluateTree(tree, point));
+    }
+    return {lo: Math.min(...results), hi: Math.max(...results)};
+  }
+
+  function compatNum(value) {
+    if (value === 0 || (Math.abs(value) >= 0.01 && Math.abs(value) < 1e6)) {
+      return value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+        .replace(/0+$/, '').replace(/\.$/, '');
+    }
+    return Number(value.toPrecision(3)).toString();
+  }
+
+  function compatFmt(interval, unit = '') {
+    const suffix = unit ? ` ${unit}` : '';
+    return interval.lo === interval.hi
+      ? `${compatNum(interval.lo)}${suffix}`
+      : `${compatNum(interval.lo)}–${compatNum(interval.hi)}${suffix}`;
+  }
+
+  function compatRule(rules, moduleType, flow, role) {
+    const byFlow = rules?.[moduleType] || {};
+    const name = Object.keys(byFlow).find(key => key.toLowerCase() === String(flow).toLowerCase());
+    return name ? (byFlow[name][role] || null) : null;
+  }
+
+  // Rate declared on the node's ports (<Port>.rate, ports plan step 2): out ports for supplies,
+  // in ports for needs (in/out rover ports keep the carry rule), summed; only when every such
+  // port has one. Mirrors declared_rate in compatibility.py.
+  function compatDeclaredRate(node, flow, role, flows = {}) {
+    if (!['supplies', 'needs'].includes(role) || !node.ports) return null;
+    const direction = role === 'supplies' ? 'out' : 'in';
+    const ports = node.ports.filter(port => String(port.flow).toLowerCase() === String(flow).toLowerCase()
+      && port.directions.includes(direction) && !(port.directions.includes('in') && port.directions.includes('out')));
+    const rates = ports.map(port => node.values?.[`${port.name}.rate`]);
+    const flowType = Object.entries(flows).find(([name]) => name.toLowerCase() === String(flow).toLowerCase())?.[1];
+    if (!ports.length || rates.some(rate => !rate) || !flowType) return null;
+    const interval = rates.reduce((total, rate) => ({lo: total.lo + rate.lo, hi: total.hi + rate.hi}), {lo: 0, hi: 0});
+    return {interval, unit: flowType.rate_unit, note: `declared on ${ports.map(port => port.name).join(', ')}`};
+  }
+
+  function compatComputeRate(rules, node, flow, role, extra = {}, flows = {}) {
+    const declared = compatDeclaredRate(node, flow, role, flows);
+    if (declared) return {rate: declared, why: ''};
+    const rule = compatRule(rules, node.type, flow, role);
+    if (!rule) return {rate: null, why: `no ${role} rule for ${node.type} ${flow}`};
+    const values = {};
+    Object.entries(rule.defaults || {}).forEach(([name, value]) => { values[name] = {lo: value, hi: value}; });
+    Object.assign(values, node.values);
+    Object.entries(extra).forEach(([name, value]) => { values[name] = {lo: value, hi: value}; });
+    const expressions = 'value' in rule ? [rule.value] : [rule.min, rule.max];
+    const needed = new Set(expressions.flatMap(expression => [...compatExpressionNames(compatParseExpression(expression))]));
+    const missing = [...needed].filter(name => !(name in values)).sort();
+    if (missing.length) return {rate: null, why: `${node.id} gives no ${missing.join(', ')}`};
+    try {
+      let interval;
+      if ('value' in rule) {
+        interval = compatEvaluateInterval(rule.value, values);
+      } else {
+        const low = compatEvaluateInterval(rule.min, values);
+        const high = compatEvaluateInterval(rule.max, values);
+        interval = {lo: Math.min(low.lo, high.lo), hi: Math.max(low.hi, high.hi)};
+      }
+      return {rate: {interval, unit: rule.unit || '', note: rule.note || ''}, why: ''};
+    } catch (error) {
+      if (error.divisionByZero) return {rate: null, why: `${node.id}: division by zero in the ${role} rule`};
+      return {rate: null, why: `${node.id}: ${error.message}`};
+    }
+  }
+
+  // The port's type (flow) wins over the flow in its name (ports plan, step 1).
+  function compatParsePort(name, directions, flow = '') {
+    const match = COMPAT_PORT_RE.exec(String(name || ''));
+    const given = [...new Set((directions || []).map(item => String(item).toLowerCase())
+      .filter(item => item === 'in' || item === 'out'))];
+    if (!match) return flow && given.length ? {name, flow, directions: given, to_type: ''} : null;
+    const named = {InOut: ['in', 'out'], In: ['in'], Out: ['out']}[match[2]];
+    return {name, flow: flow || match[1], directions: given.length ? given : named, to_type: match[3] || ''};
+  }
+
+  function compatDirectionWord(directions) {
+    return directions.includes('in') && directions.includes('out') ? 'in and out' : `${directions[0]} only`;
+  }
+
+  function compatPortCheck(nodes, link) {
+    const problems = [];
+    const mismatches = [];
+    const notes = [];
+    const roles = [[link.source, 'out', 'source'], [link.destination, 'in', 'destination']];
+    if (link.carrier) roles.push([link.carrier, 'inout', 'rover']);
+    roles.forEach(([nodeId, direction, role]) => {
+      const node = nodes[nodeId];
+      if (!node) { problems.push(`${role} ${nodeId} is not in the mission`); return; }
+      if (!node.ports) { notes.push(`no port list for ${node.type}`); return; }
+      const needed = direction === 'inout' ? ['in', 'out'] : [direction];
+      const word = direction === 'inout' ? 'in and out' : direction;
+      const namedName = {source: link.source_port, destination: link.destination_port}[role] || '';
+      const named = namedName ? node.ports.find(port => port.name === namedName) : null;
+      if (named) {  // the link names this end's port: it must carry the flow, the right way
+        if (named.flow.toLowerCase() !== String(link.flow).toLowerCase()) {
+          mismatches.push(`${nodeId}.${named.name} carries ${named.flow}, the link carries ${link.flow}`);
+          return;
+        }
+        if (!needed.every(item => named.directions.includes(item))) {
+          mismatches.push(`${nodeId}.${named.name} is ${compatDirectionWord(named.directions)}, the link needs ${word}`);
+          return;
+        }
+      }
+      const ports = node.ports.filter(port => port.flow.toLowerCase() === String(link.flow).toLowerCase());
+      if (!ports.some(port => needed.every(item => port.directions.includes(item)))) {
+        if (ports.length) {
+          const names = ports.map(port => `${port.name} (${compatDirectionWord(port.directions)})`).join(', ');
+          mismatches.push(`${nodeId} (${node.type}) has ${link.flow} ports but none ${word}: ${names}`);
+          return;
+        }
+        const have = node.ports.map(port => port.name).join(', ') || 'none';
+        problems.push(`${nodeId} (${node.type}) has no ${word} port for ${link.flow} (ports: ${have})`);
+        return;
+      }
+      if (direction === 'out' && !link.carrier) {
+        const destination = nodes[link.destination];
+        const outs = ports.filter(port => port.directions.includes('out'));
+        const targeted = outs.filter(port => port.to_type);
+        if (destination && targeted.length && targeted.length === outs.length
+            && !targeted.some(port => port.to_type === destination.type)) {
+          problems.push(`${nodeId} has no ${link.flow} out port to ${destination.type}`);
+        }
+      }
+    });
+    const involved = [link.source, link.carrier, link.destination].filter(Boolean);
+    const title = `${link.flow} ports: ${involved.join(' → ')}`;
+    const check = (status, reason) => ({kind: 'ports', flow: link.flow, links: [link.id], nodes: involved, status, title,
+      reason, supply: null, need: null, unit: '', notes});
+    if (problems.length) return check('missing_port', [...problems, ...mismatches].join('; '));
+    if (mismatches.length) return check('mismatch', mismatches.join('; '));
+    if (notes.length && notes.length === roles.length) return check('unrated', 'no port list for these types');
+    return check('compatible', 'ports match');
+  }
+
+  function compatCompare(supply, need, surplusRatio) {
+    if (supply.hi < need.lo) return 'insufficient';
+    if (supply.lo < need.hi) return 'uncertain';
+    if (supply.lo >= need.hi * surplusRatio && supply.lo > need.hi) return 'surplus';
+    return 'compatible';
+  }
+
+  // Position of a range A against a range B (ports plan, step 4). Mirrors relation() in compatibility.py.
+  const COMPAT_RELATION_TEXT = {
+    below: 'entirely below', above: 'entirely above', overlaps_low: 'overlapping the low end of',
+    overlaps_high: 'overlapping the high end of', contains: 'wider than', inside: 'inside',
+  };
+
+  function compatRelation(a, b) {
+    if (a.hi < b.lo) return 'below';
+    if (a.lo > b.hi) return 'above';
+    if (a.lo <= b.lo && a.hi >= b.hi) return 'contains';
+    if (a.lo >= b.lo && a.hi <= b.hi) return 'inside';
+    return a.lo < b.lo ? 'overlaps_low' : 'overlaps_high';
+  }
+
+  function compatPortProperty(node, link, direction, prop, otherType) {
+    if (!node.ports?.length) return null;
+    const namedName = direction === 'out' ? link.source_port : link.destination_port;
+    const named = node.ports.filter(port => namedName && port.name === namedName);
+    let candidates = named;
+    if (!named.length) {
+      candidates = node.ports.filter(port => port.flow.toLowerCase() === String(link.flow).toLowerCase()
+        && port.directions.includes(direction));
+      const targeted = candidates.filter(port => port.to_type === otherType);
+      const untargeted = candidates.filter(port => !port.to_type);
+      candidates = targeted.length ? targeted : (untargeted.length ? untargeted : candidates);
+    }
+    for (const port of [...candidates].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      const value = node.values?.[`${port.name}.${prop}`];
+      if (value) return {port: port.name, value};
+    }
+    return null;
+  }
+
+  // Shared properties of the link's flow (voltage...): the range the supplier's port gives must stay within
+  // the range the consumer's port accepts (decision of Dec 28, 2026: interface convention).
+  function compatPropertyChecks(nodes, link, flows = {}) {
+    const flowType = Object.entries(flows).find(([name]) => name.toLowerCase() === String(link.flow).toLowerCase())?.[1];
+    const source = nodes[link.source];
+    const sink = nodes[link.destination];
+    if (link.carrier || !flowType || !source || !sink) return [];
+    return Object.keys(flowType.properties || {}).sort().flatMap(prop => {
+      const supplied = compatPortProperty(source, link, 'out', prop, sink.type);
+      const needed = compatPortProperty(sink, link, 'in', prop, source.type);
+      if (!supplied || !needed) return [];
+      const unit = flowType.properties[prop].unit || '';
+      const position = compatRelation(supplied.value, needed.value);
+      let status;
+      let verdict;
+      if (needed.value.lo <= supplied.value.lo && supplied.value.hi <= needed.value.hi) {  // inside, or equal
+        [status, verdict] = ['compatible', 'the supply stays within the accepted range'];
+      } else if (position === 'below' || position === 'above') {
+        [status, verdict] = ['mismatch', `the ranges do not overlap (supply ${COMPAT_RELATION_TEXT[position]} the accepted range)`];
+      } else {
+        [status, verdict] = ['uncertain', `the supply may leave the accepted range (supply range `
+          + `${COMPAT_RELATION_TEXT[position]} the accepted range)`];
+      }
+      const reason = `${link.source}.${supplied.port} gives ${compatFmt(supplied.value, unit)}, ${link.destination}.`
+        + `${needed.port} accepts ${compatFmt(needed.value, unit)}: ${verdict}`;
+      return [{kind: 'property', flow: link.flow, links: [link.id], nodes: [link.source, link.destination], status,
+        title: `${link.flow} ${prop}: ${link.source} → ${link.destination}`, reason, supply: supplied.value,
+        need: needed.value, unit, notes: []}];
+    });
+  }
+
+  // In ports no link feeds (ports plan, step 6): flagged with the modules that could supply the flow.
+  // Mirrors _unconnected_checks in compatibility.py. Nothing is added to the network.
+  function compatUnconnectedChecks(network) {
+    const sameDirections = (port, wanted) => port.directions.length === wanted.length
+      && wanted.every(item => port.directions.includes(item));
+    const fed = new Set(network.links.map(link => `${link.destination}\u0000${String(link.flow).toLowerCase()}`));
+    const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const checks = [];
+    Object.keys(network.nodes).sort(byName).forEach(nodeId => {
+      const node = network.nodes[nodeId];
+      const needs = new Map();
+      (node.ports || []).forEach(port => {
+        if (sameDirections(port, ['in'])) needs.set(port.flow, [...(needs.get(port.flow) || []), port.name]);
+      });
+      [...needs.keys()].sort(byName).forEach(flow => {
+        if (fed.has(`${nodeId}\u0000${flow.toLowerCase()}`)) return;
+        const same = (other, wanted) => (other.ports || []).filter(q => q.flow.toLowerCase() === flow.toLowerCase()
+          && sameDirections(q, wanted));
+        const suppliers = Object.keys(network.nodes).filter(otherId => otherId !== nodeId
+          && same(network.nodes[otherId], ['out']).some(q => !q.to_type || q.to_type === node.type)).sort(byName);
+        const carriers = [...new Set(Object.values(network.nodes)
+          .filter(other => same(other, ['in', 'out']).length).map(other => other.type))].sort(byName);
+        let reason = `${nodeId} (${node.type}) has a ${flow} in port (${[...needs.get(flow)].sort(byName).join(', ')}) `
+          + `and no link brings ${flow} to it; `
+          + (suppliers.length ? `possible suppliers: ${suppliers.join(', ')}` : `no placed module supplies ${flow}`);
+        if (carriers.length) reason += ` (carried by ${carriers.join(', ')})`;
+        checks.push({kind: 'link', flow, links: [], nodes: [nodeId], status: 'unconnected',
+          title: `${flow} need: ${nodeId} is not connected`, reason, supply: null, need: null, unit: '',
+          notes: suppliers.map(id => `possible supplier: ${id}`)});
+      });
+    });
+    return checks;
+  }
+
+  function compatMarginText(status, supply, need, unit) {
+    if (status === 'insufficient') {
+      const share = need.lo ? ` (${Math.round(supply.hi / need.lo * 100)}% of the need)` : '';
+      return `short by ${compatNum(need.lo - supply.hi)} ${unit}${share}`;
+    }
+    if (status === 'uncertain') {
+      return `enough for part of the need range only (supply range ${COMPAT_RELATION_TEXT[compatRelation(supply, need)]} the need range)`;
+    }
+    const share = need.hi ? `, ${(supply.lo / need.hi).toFixed(1)}× the need` : '';
+    return `margin ${compatNum(supply.lo - need.hi)} ${unit}${share}`;
+  }
+
+  // Units: mirrors S24/library/units.py. The table of atoms comes from the library index
+  // (compatibility.units, from clean_database/library/units.json). A unit that cannot be read
+  // only matches itself.
+  const COMPAT_UNIT_SUPERSCRIPTS = {'⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7',
+    '⁸': '8', '⁹': '9', '⁻': '-'};
+
+  function compatUnitDims(map) {
+    const out = {};
+    Object.entries(map || {}).forEach(([base, exp]) => { if (Number(exp)) out[base] = Number(exp); });
+    return out;
+  }
+
+  function compatUnitDimsKey(dims) {
+    return Object.keys(dims).sort().map(base => `${base}^${dims[base]}`).join(' ');
+  }
+
+  function compatParseUnit(source, units = {}) {
+    const atom = name => Object.prototype.hasOwnProperty.call(units, name)
+      ? {factor: Number(units[name][0]), dims: compatUnitDims(units[name][1])} : null;
+    const text = String(source ?? '').trim();
+    if (!text) return null;
+    const whole = atom(text);
+    if (whole) return whole;
+    const raw = [...text.matchAll(/\s*([/·*()]|\^-?\d+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|[^/·*()^⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)].map(m => m[1]);
+    if (raw.join('').replace(/ /g, '') !== text.replace(/ /g, '')) return null;
+    const tokens = raw.map(token => token.trim()).filter(Boolean);
+    let pos = 0;
+    const combine = (a, b, sign) => {
+      const dims = {...a.dims};
+      Object.entries(b.dims).forEach(([base, exp]) => { dims[base] = (dims[base] || 0) + sign * exp; });
+      return {factor: a.factor * b.factor ** sign, dims: compatUnitDims(dims)};
+    };
+    const power = (unit, exp) => ({factor: unit.factor ** exp,
+      dims: compatUnitDims(Object.fromEntries(Object.entries(unit.dims).map(([base, e]) => [base, e * exp])))});
+    function term() {
+      if (pos >= tokens.length) return null;
+      const token = tokens[pos++];
+      let unit;
+      if (token === '(') {
+        unit = expression();
+        if (!unit || tokens[pos] !== ')') return null;
+        pos++;
+      } else {
+        unit = atom(token);
+        if (!unit) return null;
+      }
+      if (pos < tokens.length && /^(\^-?\d+|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/.test(tokens[pos])) {
+        const exp = Number(tokens[pos++].replace(/^\^/, '').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => COMPAT_UNIT_SUPERSCRIPTS[c]));
+        if (!Number.isInteger(exp)) return null;
+        unit = power(unit, exp);
+      }
+      return unit;
+    }
+    function expression() {
+      let unit = term();
+      while (unit && pos < tokens.length && ['/', '·', '*'].includes(tokens[pos])) {
+        const sign = tokens[pos] === '/' ? -1 : 1;
+        pos++;
+        const right = term();
+        if (!right) return null;
+        unit = combine(unit, right, sign);
+      }
+      return unit;
+    }
+    const unit = expression();
+    return unit && pos === tokens.length ? unit : null;
+  }
+
+  // Multiply a value in `from` by this to get it in `to`; null when the units do not convert.
+  function compatUnitFactor(from, to, units = {}) {
+    if (String(from ?? '').trim() === String(to ?? '').trim()) return 1;
+    const a = compatParseUnit(from, units);
+    const b = compatParseUnit(to, units);
+    if (!a || !b || compatUnitDimsKey(a.dims) !== compatUnitDimsKey(b.dims)) return null;
+    return a.factor / b.factor;
+  }
+
+  function compatInUnit(rate, unit, units = {}) {
+    if (!rate) return null;
+    const k = compatUnitFactor(rate.unit, unit, units);
+    if (k === null) return null;
+    if (rate.unit === unit) return rate;
+    return {interval: {lo: rate.interval.lo * k, hi: rate.interval.hi * k}, unit, note: rate.note};
+  }
+
+  function compatRateCheck(title, flow, links, nodes, supply, need, missing, notes, surplusRatio, units = {}) {
+    const base = {kind: 'rate', flow, links, nodes, title, supply: null, need: null, unit: ''};
+    if (!supply || !need) return {...base, status: 'unrated', reason: missing.join('; ') || 'no rate', notes};
+    if (!compatInUnit(need, supply.unit, units)) {
+      return {...base, status: 'unrated', reason: `units differ: ${supply.unit} against ${need.unit}`, notes};
+    }
+    if (need.unit !== supply.unit) {
+      notes = [...notes, `need converted from ${compatFmt(need.interval, need.unit)}`];
+      need = compatInUnit(need, supply.unit, units);
+    }
+    const status = compatCompare(supply.interval, need.interval, surplusRatio);
+    const reason = `supply ${compatFmt(supply.interval, supply.unit)} against need ${compatFmt(need.interval, need.unit)}: `
+      + compatMarginText(status, supply.interval, need.interval, supply.unit);
+    const allNotes = [...notes, ...[supply.note, need.note].filter(Boolean), ...missing.map(item => `not counted: ${item}`)];
+    return {...base, status, reason, supply: supply.interval, need: need.interval, unit: supply.unit, notes: allNotes};
+  }
+
+  function compatSumRates(rates, units = {}) {
+    if (!rates.length) return null;
+    const unit = rates[0].unit;
+    const converted = rates.map(rate => compatInUnit(rate, unit, units));
+    if (converted.some(rate => !rate)) return null;
+    const interval = converted.reduce((total, rate) => ({lo: total.lo + rate.interval.lo, hi: total.hi + rate.interval.hi}),
+      {lo: 0, hi: 0});
+    const note = [...new Set(rates.map(rate => rate.note).filter(Boolean))].sort().join('; ');
+    return {interval, unit, note};
+  }
+
+  // Direct links of one flow grouped by connected sources and destinations.
+  function compatSharedGroups(links) {
+    const parent = new Map();
+    const find = key => {
+      if (!parent.has(key)) parent.set(key, key);
+      while (parent.get(key) !== key) {
+        parent.set(key, parent.get(parent.get(key)));
+        key = parent.get(key);
+      }
+      return key;
+    };
+    links.forEach(link => { parent.set(find(`s:${link.source}`), find(`d:${link.destination}`)); });
+    const groups = new Map();
+    links.forEach(link => {
+      const root = find(`d:${link.destination}`);
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(link);
+    });
+    return [...groups.values()];
+  }
+
+  function compatCheckNetwork(network, rules, surplusRatio = 2, units = {}, flows = {}) {
+    const nodes = network.nodes;
+    const checks = network.links.map(link => compatPortCheck(nodes, link));
+    network.links.forEach(link => checks.push(...compatPropertyChecks(nodes, link, flows)));
+    checks.push(...compatUnconnectedChecks(network));
+    const direct = network.links.filter(link => !link.carrier);
+    [...new Set(direct.map(link => link.flow))].sort().forEach(flow => {
+      compatSharedGroups(direct.filter(link => link.flow === flow)).forEach(group => {
+        const sources = [...new Set(group.map(link => link.source).filter(id => nodes[id]))].sort();
+        const sinks = [...new Set(group.map(link => link.destination).filter(id => nodes[id]))].sort();
+        const supplies = [];
+        const needs = [];
+        const counted = [];
+        let missing = [];
+        sources.forEach(id => {
+          const {rate, why} = compatComputeRate(rules, nodes[id], flow, 'supplies', {}, flows);
+          if (rate) supplies.push(rate); else missing.push(why);
+        });
+        sinks.forEach(id => {
+          const {rate, why} = compatComputeRate(rules, nodes[id], flow, 'needs', {}, flows);
+          if (rate) { needs.push(rate); counted.push(id); } else missing.push(why);
+        });
+        missing = [...new Set(missing)];
+        const title = `${flow} supply: ${sources.join(', ')} → ${sinks.length} module(s)`;
+        const check = compatRateCheck(title, flow, group.map(link => link.id), [...sources, ...sinks],
+          supplies.length === sources.length ? compatSumRates(supplies, units) : null, compatSumRates(needs, units),
+          missing, [`needs counted: ${counted.join(', ') || 'none'}`], surplusRatio, units);
+        const unratedSinks = sinks.length - counted.length;
+        if (unratedSinks && (check.status === 'compatible' || check.status === 'surplus')) {
+          check.status = 'uncertain';
+          check.reason += `; ${unratedSinks} of ${sinks.length} module(s) have no rate, so the need is a lower bound`;
+        }
+        checks.push(check);
+      });
+    });
+    // Rover routes: supplies are capped by what their module receives (limited_by, ports plan
+    // step 5), so shortages propagate down the routes. Mirrors _supplied / _received in Python.
+    const routes = network.links.filter(link => link.carrier && nodes[link.carrier]);
+    const carriedOf = link => {
+      const extra = link.distance_km ? {distance_km: link.distance_km} : {};
+      const result = compatComputeRate(rules, nodes[link.carrier], link.flow, 'carries', extra, flows);
+      if (!result.rate && !link.distance_km) return {rate: null, why: `route ${link.id} has no distance`};
+      return result;
+    };
+    const arrivingOf = (carried, produced) => {
+      const producedHere = carried ? compatInUnit(produced, carried.unit, units) : null;
+      if (!producedHere) return carried;
+      return {interval: {lo: Math.min(carried.interval.lo, producedHere.interval.lo),
+        hi: Math.min(carried.interval.hi, producedHere.interval.hi)}, unit: carried.unit, note: carried.note};
+    };
+    let suppliedOf;
+    const receivedOf = (nodeId, flow, stack) => {
+      const incoming = routes.filter(link => link.destination === nodeId
+        && String(link.flow).toLowerCase() === String(flow).toLowerCase());
+      const rates = [];
+      for (const link of incoming) {
+        const carried = carriedOf(link).rate;
+        if (!carried) return null;
+        const produced = nodes[link.source] ? suppliedOf(link.source, link.flow, stack).rate : null;
+        rates.push(arrivingOf(carried, produced));
+      }
+      return rates.length ? compatSumRates(rates, units) : null;
+    };
+    suppliedOf = (nodeId, flow, stack = []) => {
+      const node = nodes[nodeId];
+      const result = compatComputeRate(rules, node, flow, 'supplies', {}, flows);
+      const rule = compatRule(rules, node.type, flow, 'supplies') || {};
+      const limit = rule.limited_by;
+      const key = `${nodeId}\u0000${String(flow).toLowerCase()}`;
+      if (!result.rate || !limit || stack.includes(key)) return result;
+      const got = receivedOf(nodeId, limit.flow, [...stack, key]);
+      if (!got) return result;
+      const values = {};
+      Object.entries(rule.defaults || {}).forEach(([name, value]) => { values[name] = {lo: value, hi: value}; });
+      Object.assign(values, node.values, {received: got.interval});
+      let cap;
+      try { cap = compatEvaluateInterval(limit.value, values); } catch (error) { return result; }
+      const rate = result.rate;
+      const capped = {lo: Math.min(rate.interval.lo, cap.lo), hi: Math.min(rate.interval.hi, cap.hi)};
+      if (capped.lo === rate.interval.lo && capped.hi === rate.interval.hi) return result;
+      const note = `limited by the ${limit.flow} received (${compatFmt(got.interval, got.unit)}): `
+        + `${compatFmt(capped, rate.unit)} instead of ${compatFmt(rate.interval, rate.unit)}`;
+      return {rate: {interval: capped, unit: rate.unit, note: [rate.note, note].filter(Boolean).join('; ')}, why: result.why};
+    };
+    routes.forEach(link => {
+      const source = nodes[link.source];
+      const sink = nodes[link.destination];
+      const involved = [link.source, link.carrier, link.destination].filter(id => nodes[id]);
+      const {rate: carried, why: whyCarry} = carriedOf(link);
+      const produced = source ? suppliedOf(link.source, link.flow) : {rate: null, why: ''};
+      const needed = sink ? compatComputeRate(rules, sink, link.flow, 'needs', {}, flows) : {rate: null, why: ''};
+      const note = link.distance_km ? [`${link.distance_km} km one way`] : [];
+      if (produced.rate) {
+        checks.push(compatRateCheck(`${link.flow} transport: ${link.carrier} keeps up with ${link.source}`, link.flow,
+          [link.id], involved, carried, produced.rate, carried ? [] : [whyCarry], note, surplusRatio, units));
+      }
+      if (needed.rate || !produced.rate) {
+        const arriving = arrivingOf(carried, produced.rate);
+        const missing = [carried ? '' : whyCarry, needed.rate ? '' : needed.why].filter(Boolean);
+        checks.push(compatRateCheck(`${link.flow} delivery: ${link.carrier} feeds ${link.destination}`, link.flow,
+          [link.id], involved, arriving, needed.rate, missing, note, surplusRatio, units));
+      }
+    });
+    const status = checks.reduce((worst, check) =>
+      COMPAT_STATUSES.indexOf(check.status) < COMPAT_STATUSES.indexOf(worst) ? check.status : worst, 'compatible');
+    return {checks, status};
+  }
+
+  // Numeric values of a library model version (index entry), ranges kept, dimensions left out.
+  function compatModelValues(entry) {
+    const values = {};
+    Object.entries(entry?.values || {}).forEach(([name, item]) => {
+      if (name.includes('.') && item?.category !== 'ports_flows') return;  // port values: <Port>.rate
+      if (item?.value_min != null && item?.value_max != null) {
+        values[name] = {lo: Number(item.value_min), hi: Number(item.value_max)};
+      } else if (typeof item?.value === 'number' && Number.isFinite(item.value)) {
+        values[name] = {lo: item.value, hi: item.value};
+      }
+    });
+    return values;
+  }
+
+  // logic: {instances, sysml_interfaces, resource_routes} as in the Urban Planning payload;
+  // models: {moduleType: {ref, values}}; parts: scenario parts by name (their ports first);
+  // schemaPorts: {moduleType: [port]} from the library index. Port directions come from the port
+  // names (…PortIn, …PortOut, …PortInOut), as in the Python.
+  function compatBuildNetwork(logic, models, parts = {}, schemaPorts = {}) {
+    const baseType = id => String(id || '').replace(/_\d+$/, '');
+    const instanceTypes = new Map();
+    (logic.instances || []).forEach(item => {
+      if (item.id && item.placed !== false) instanceTypes.set(String(item.id), String(item.type || baseType(item.id)));
+    });
+    const routes = (logic.resource_routes || []).filter(route => route.from && route.to);
+    routes.forEach(route => {
+      if (route.rover_id && !instanceTypes.has(String(route.rover_id))) {
+        instanceTypes.set(String(route.rover_id), String(route.rover_type || baseType(route.rover_id)));
+      }
+    });
+    const nodes = {};
+    instanceTypes.forEach((type, id) => {
+      const part = parts?.[type] || {};
+      const ports = (part.ports || []).length
+        ? part.ports.map(port => compatParsePort(port.name, port.direction, port.flow || '')).filter(Boolean)
+        : (schemaPorts?.[type] || []).map(port => ({...port}));
+      const model = models?.[type];
+      nodes[id] = {id, type, values: {...(model?.values || {})}, ref: model?.ref || '', ports};
+    });
+    const isOut = name => {
+      const port = compatParsePort(name);
+      return !!(port && port.directions.includes('out') && !port.directions.includes('in'));
+    };
+    const links = [];
+    (logic.sysml_interfaces || []).forEach((item, index) => {
+      let ends = [[item.from_port, item.from_instances || []], [item.to_port, item.to_instances || []]];
+      if (isOut(ends[1][0]) && !isOut(ends[0][0])) ends = [ends[1], ends[0]];
+      const id = String(item.id || `interface_${index + 1}`);
+      ends[0][1].forEach(src => ends[1][1].forEach(dst => {
+        links.push({id, flow: String(item.flow || ''), source: String(src), destination: String(dst), carrier: '', distance_km: null,
+          source_port: String(ends[0][0] || ''), destination_port: String(ends[1][0] || '')});
+      }));
+    });
+    routes.forEach((route, index) => {
+      links.push({id: String(route.id || `route_${index + 1}`), flow: String(route.flow || ''), source: String(route.from),
+        destination: String(route.to), carrier: String(route.rover_id || ''), distance_km: Number(route.distance_km) || null,
+        source_port: '', destination_port: ''});
+    });
+    return {nodes, links};
+  }
+
+  const COMPAT_REQUIREMENT_OPERATORS = {
+    '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b,
+    '<': (a, b) => a < b, '==': (a, b) => a === b, '!=': (a, b) => a !== b,
+  };
+
+  function compatFormatG(value) {
+    if (value === 0) return '0';
+    const exponent = Math.floor(Math.log10(Math.abs(value)));
+    if (exponent < -4 || exponent >= 6) {
+      const [mantissa, power] = value.toExponential(5).split('e');
+      const digits = mantissa.replace(/\.?0+$/, '');
+      const sign = power.startsWith('-') ? '-' : '+';
+      return `${digits}e${sign}${power.replace(/^[-+]/, '').padStart(2, '0')}`;
+    }
+    return String(Number(value.toPrecision(6)));
+  }
+
+  // Static requirements (requirements.json, kind "static") against the chosen models:
+  // models = {moduleType: {ref, values: index entry values}}; types = active module types.
+  function compatCheckStaticRequirements(requirements, models, types) {
+    const wanted = new Set(types || Object.keys(models || {}));
+    return (requirements || []).filter(req => req.kind === 'static' && wanted.has(req.module_type)).map(req => {
+      const unit = req.unit ? ` ${req.unit}` : '';
+      const base = {requirement: req.id, name: req.name, module_type: req.module_type, attribute: req.attribute,
+        operator: req.operator, required: req.value, unit: req.unit, value: null, model: ''};
+      const model = models?.[req.module_type];
+      if (!model) return {...base, status: 'no_model', message: `${req.id}: no library model chosen for ${req.module_type}`};
+      const item = model.values?.[req.attribute];
+      const value = typeof item?.value === 'number' ? item.value : (typeof item === 'number' ? item : null);
+      if (value === null) return {...base, status: 'no_value', model: model.ref, message: `${req.id}: ${model.ref} gives no ${req.attribute}`};
+      const met = COMPAT_REQUIREMENT_OPERATORS[req.operator](value, req.value);
+      const text = `${req.id} ${req.name}: ${req.module_type}.${req.attribute} = ${compatFormatG(value)}${unit}, `
+        + `required ${req.operator} ${compatFormatG(req.value)}${unit}`;
+      return {...base, status: met ? 'met' : 'not_met', value, model: model.ref, message: text + (met ? '' : ` (${model.ref})`)};
+    });
+  }
+  // ── end compatibility engine ──
+
+  // ── Step 3 checks in the page: compatibility badges and static requirements ──
+  // Design point 2 of the target pipeline: a link that cannot exist (missing port) blocks
+  // Run DES; rate gaps are flagged (a supply short of the need in red), and so is a library
+  // model that breaks a static requirement of the scenario SysML (decision 4, recommended
+  // option: flag). Checked on the placed modules, SysML interfaces and drawn routes, as the
+  // DES runs them. Requirements come from clean_database/json/<scenario>/requirements.json,
+  // written by Run Graph (S24/sysml/requirements.py). Run DES checks the same again
+  // (check_before_run in S24/library/scenario_overrides.py).
+  const COMPAT_BLOCKING = new Set(['missing_port', 'mismatch']);
+  const COMPAT_STYLE = {
+    missing_port: {color: '#ff7a8a', label: 'Blocks Run DES'},
+    mismatch: {color: '#ff7a8a', label: 'Incompatible: blocks Run DES'},
+    unconnected: {color: '#ffd166', label: 'Not connected'},
+    insufficient: {color: '#ff7a8a', label: 'Short of the need'},
+    uncertain: {color: '#ffd166', label: 'Uncertain'},
+    unrated: {color: 'var(--text3)', label: 'Not rated'},
+    surplus: {color: '#7ec8ff', label: 'Oversized'},
+    compatible: {color: '#7ee0b1', label: 'Fits'},
+  };
+  var scenarioRequirements = {slug: null, status: 'idle', requirements: []};
+
+  async function loadScenarioRequirements(slug = currentScenarioSlug) {
+    if (!slug) return;
+    scenarioRequirements = {slug, status: 'loading', requirements: []};
+    const path = `clean_database/json/${encodeURIComponent(slug)}/requirements.json`;
+    let data = null;
+    try {
+      const meta = await getGithubContent(path);
+      if (meta?.content) data = JSON.parse(githubContentToText(meta));
+    } catch (error) { /* not on GitHub: try the local copy */ }
+    if (!data) {
+      try {
+        const response = await fetch(`${path}?ts=${Date.now()}`, {cache: 'no-store'});
+        if (response.ok) data = await response.json();
+      } catch (error) { /* no local copy */ }
+    }
+    if (slug !== currentScenarioSlug) return;
+    scenarioRequirements = {
+      slug,
+      status: data ? 'ready' : 'missing',
+      requirements: Array.isArray(data?.requirements) ? data.requirements : [],
+    };
+    refreshAfterLibraryModelChange();
+  }
+
+  function getChosenModelsForChecks() {
+    const chosen = {};
+    getDesActiveNodes().forEach(moduleType => {
+      const selected = getSelectedLibraryModel(moduleType);
+      if (selected) chosen[moduleType] = selected;
+    });
+    return chosen;
+  }
+
+  // {checks, status, network}, or null while the library is not loaded.
+  function getCompatibilityReport() {
+    const data = libraryIndex?.compatibility;
+    if (libraryIndexStatus !== 'ready' || !data) return null;
+    try {
+      const models = {};
+      Object.entries(getChosenModelsForChecks()).forEach(([moduleType, selected]) => {
+        models[moduleType] = {ref: selected.ref, values: compatModelValues(selected.entry)};
+      });
+      const logic = {
+        instances: getScenarioInstances().map(inst => ({id: inst.id, type: inst.type, placed: !!up42Placements[inst.id]})),
+        sysml_interfaces: up42Scenario.sysmlInterfaces || [],
+        resource_routes: (up42Scenario.resourceRoutes || []).map(route => ({
+          id: route.id,
+          flow: route.flow,
+          rover_type: route.rover_type,
+          rover_id: route.rover_id || null,
+          from: route.from,
+          to: route.to,
+          distance_km: +getRoutePathDistanceKm(route.pts || []).toFixed(3),
+        })),
+      };
+      const network = compatBuildNetwork(logic, models, sysmlModuleCatalog?.parts || {}, data.ports || {});
+      return {...compatCheckNetwork(network, data.rules || {}, data.surplus_ratio || 2, data.units || {}, data.flows || {}), network};
+    } catch (error) {
+      console.warn('[COMPAT] Compatibility check failed.', error);
+      return null;
+    }
+  }
+
+  // Static requirement checks of the active types, or null when the scenario has no requirements file.
+  function getStaticRequirementChecks() {
+    if (scenarioRequirements.status !== 'ready' || scenarioRequirements.slug !== currentScenarioSlug) return null;
+    const models = {};
+    Object.entries(getChosenModelsForChecks()).forEach(([moduleType, selected]) => {
+      models[moduleType] = {ref: selected.ref, values: selected.entry?.values || {}};
+    });
+    return compatCheckStaticRequirements(scenarioRequirements.requirements, models, getDesActiveNodes());
+  }
+
+  // For the scenario validation: blocking links are errors; flags are warnings (surplus: info).
+  function getLibraryCheckMessages() {
+    const errors = [];
+    const warnings = [];
+    const infos = [];
+    const report = getCompatibilityReport();
+    if (report) {
+      if (!report.network.links.length) {
+        infos.push('Compatibility: no link to check yet (place the modules and draw the routes in Urban Planning).');
+      }
+      report.checks.forEach(check => {
+        const text = `Compatibility (${check.status}): ${check.title}: ${check.reason}`;
+        if (COMPAT_BLOCKING.has(check.status)) errors.push(text);
+        else if (check.status === 'surplus') infos.push(text);
+        else if (check.status !== 'compatible') warnings.push(text);
+      });
+    }
+    const requirements = getStaticRequirementChecks();
+    if (!requirements && currentScenarioSlug && scenarioRequirements.status === 'missing') {
+      infos.push(`No requirements.json for ${currentScenarioSlug}: run Run Graph to sort the requirements of its SysML.`);
+    }
+    (requirements || []).forEach(check => {
+      if (check.status === 'not_met') warnings.push(`Requirement not met: ${check.message}`);
+      if (check.status === 'no_value') warnings.push(`Requirement not checked: ${check.message}`);
+    });
+    return {errors, warnings, infos};
+  }
+
+  function compatBadge(color, text) {
+    return `<span style="display:inline-block;margin:3px 0 2px;padding:1px 7px;border-radius:99px;border:1px solid ${color};color:${color};font-weight:700;">${escapeHtml(text)}</span>`;
+  }
+
+  // Under the model picker of a module card: compatibility of the links of this type, and its static requirements.
+  function renderLibraryChecks(moduleType) {
+    const pieces = [];
+    const report = getCompatibilityReport();
+    if (report) {
+      const ids = new Set(Object.values(report.network.nodes).filter(node => node.type === moduleType).map(node => node.id));
+      const mine = report.checks.filter(check => check.nodes.some(id => ids.has(id)));
+      if (!mine.length) {
+        pieces.push('<div style="color:var(--text3);">Compatibility: checked once this module is placed and linked in Urban Planning.</div>');
+      } else {
+        const worst = mine.reduce((status, check) =>
+          COMPAT_STATUSES.indexOf(check.status) < COMPAT_STATUSES.indexOf(status) ? check.status : status, 'compatible');
+        const lines = mine
+          .filter(check => !(check.kind === 'ports' && check.status === 'compatible'))
+          .map(check => `<div style="color:${COMPAT_STYLE[check.status].color};">${escapeHtml(COMPAT_STYLE[check.status].label)} · ${escapeHtml(check.title)}: ${escapeHtml(check.reason)}</div>`);
+        pieces.push(`<div data-library-compat="${escapeHtml(moduleType)}">${compatBadge(COMPAT_STYLE[worst].color, `Compatibility: ${COMPAT_STYLE[worst].label}`)}${lines.join('')}</div>`);
+      }
+    }
+    const requirements = getStaticRequirementChecks();
+    const mine = (requirements || []).filter(check => check.module_type === moduleType && check.status !== 'no_model');
+    if (mine.length) {
+      const open = mine.filter(check => check.status !== 'met');
+      const lines = open.map(check => `<div style="color:#ffd166;">${check.status === 'not_met' ? 'Not met' : 'No value'} · ${escapeHtml(check.message)}</div>`);
+      pieces.push(`<div data-library-requirements="${escapeHtml(moduleType)}">${compatBadge(open.length ? '#ffd166' : '#7ee0b1', `Static requirements: ${mine.length - open.length} / ${mine.length} met`)}${lines.join('')}</div>`);
+    }
+    return pieces.length ? `<div style="margin-top:6px;line-height:1.45;">${pieces.join('')}</div>` : '';
+  }
+
+  // ── Library models per module type ("Match model to module", first version) ──
+  // The page reads clean_database/library/index.json (written by S24/library/store.py).
+  // Module values come from the chosen library model only (user decision, Dec 23, 2026):
+  // the chosen model replaces that type's SysML values everywhere in the page, DES controls
+  // fed by a model value are locked to it, and Run DES is refused for a module without a
+  // complete model. Run DES sends the choice as library_models; the workflow checks it,
+  // writes each model into the scenario JSON files (not the SysML), and applies its values.
+  const LIBRARY_INDEX_PATH = 'clean_database/library/index.json';
+  var libraryIndex = null;
+  var libraryIndexStatus = 'idle'; // idle | loading | ready | error
+
+  async function loadLibraryIndex() {
+    if (libraryIndexStatus === 'loading') return;
+    libraryIndexStatus = 'loading';
+    let data = null;
+    try {
+      const meta = await getGithubContent(LIBRARY_INDEX_PATH);
+      if (meta?.content) data = JSON.parse(githubContentToText(meta));
+    } catch (error) {
+      console.warn('[LIBRARY] GitHub index load failed; trying the local file.', error);
+    }
+    if (!data) {
+      try {
+        const response = await fetch(`${LIBRARY_INDEX_PATH}?ts=${Date.now()}`, {cache: 'no-store'});
+        if (response.ok) data = await response.json();
+      } catch (error) {
+        console.warn('[LIBRARY] Library index unavailable.', error);
+      }
+    }
+    libraryIndex = data && Array.isArray(data.models) ? data : {models: []};
+    libraryIndexStatus = data ? 'ready' : 'error';
+    refreshAfterLibraryModelChange();
+  }
+
+  function getLibraryModelsForType(moduleType) {
+    return (libraryIndex?.models || []).filter(model => model.module_type === moduleType);
+  }
+
+  function findLibraryModelVersion(ref) {
+    const [modelId, version] = String(ref || '').split('@');
+    const model = (libraryIndex?.models || []).find(item => item.model_id === modelId);
+    if (!model) return null;
+    const wanted = version || model.latest_version;
+    const entry = (model.versions || []).find(item => item.version === wanted);
+    return entry ? {model, entry, ref: `${model.model_id}@${entry.version}`} : null;
+  }
+
+  function getLibraryModelSelections() {
+    up42Scenario.libraryModelSelections = up42Scenario.libraryModelSelections || {};
+    return up42Scenario.libraryModelSelections;
+  }
+
+  function getSelectedLibraryModel(moduleType) {
+    if (!libraryIndex) return null;
+    const ref = up42Scenario?.libraryModelSelections?.[moduleType];
+    if (ref) {
+      const found = findLibraryModelVersion(ref);
+      return found && found.model.module_type === moduleType ? found : null;
+    }
+    // Module values come from a library model only: a type with a single model uses it.
+    const models = getLibraryModelsForType(moduleType);
+    return models.length === 1 ? findLibraryModelVersion(models[0].model_id) : null;
+  }
+
+  // Run DES needs, for every active module, a library model with every value its type requires.
+  function getLibraryModelChoiceErrors() {
+    if (libraryIndexStatus !== 'ready') {
+      return ['The model library is not loaded: module values come from library models only.'];
+    }
+    return getDesActiveNodes().flatMap(moduleType => {
+      const required = libraryIndex?.required_values?.[moduleType];
+      if (!required) return [`${moduleType}: no library module type of this name, so no library model can give its values.`];
+      const selected = getSelectedLibraryModel(moduleType);
+      if (!selected) {
+        return [getLibraryModelsForType(moduleType).length
+          ? `${moduleType}: choose a library model (4. Urban Planning, Step 4.2, Phase 0).`
+          : `${moduleType}: no library model of this type yet. Submit one to the library.`];
+      }
+      const values = selected.entry?.values || {};
+      const missing = required.filter(spec => !(spec.name in values));
+      return missing.length
+        ? [`${moduleType}: library model ${selected.ref} has no value for ${missing.map(spec => `${spec.name} (${spec.unit})`).join(', ')}.`]
+        : [];
+    });
+  }
+
+  // Numeric values the model gives for its own attributes (not dimensions, not ranges).
+  function getLibraryModelAttributes(entry) {
+    const attributes = {};
+    Object.entries(entry?.values || {}).forEach(([name, item]) => {
+      const value = Number(item?.value);
+      if (!name.includes('.') && item?.value_min == null && item?.value_max == null
+          && typeof item?.value === 'number' && Number.isFinite(value)) {
+        attributes[name] = value;
+      }
+    });
+    return attributes;
+  }
+
+  function formatLibraryModelValues(entry) {
+    return Object.entries(entry?.values || {})
+      .filter(([, item]) => item?.category === 'performances')
+      .map(([name, item]) => {
+        const unit = item.unit && item.unit !== '—' ? ` ${item.unit}` : '';
+        const value = item.value_min != null || item.value_max != null
+          ? `${formatModuleNumber(item.value_min)}–${formatModuleNumber(item.value_max)}`
+          : (typeof item.value === 'number' ? formatModuleNumber(item.value) : String(item.value));
+        return `${escapeHtml(name)} ${escapeHtml(value)}${escapeHtml(unit)}`;
+      })
+      .join(' · ');
+  }
+
+  function shortProviderName(provider) {
+    return String(provider || '').replace(/\s*\(.*\)\s*$/, '');
+  }
+
+  // Section 2 cards show the chosen model read-only; the choice is made in 4.2, Phase 0.
+  function renderLibraryModelSummary(moduleType) {
+    const go = `<button type="button" class="sys-library__go" onclick="event.stopPropagation();openModelSelectionPhase()">choose in 4.2</button>`;
+    if (libraryIndexStatus === 'idle' || libraryIndexStatus === 'loading') return 'Model: library loading…';
+    const selected = getSelectedLibraryModel(moduleType);
+    if (selected) {
+      return `<span data-library-model-summary="${escapeHtml(moduleType)}">Model: <b style="color:var(--text2);">${escapeHtml(selected.model.model_name)}</b> · ${escapeHtml(shortProviderName(selected.model.provider))} · ${escapeHtml(selected.entry.version)} · ${go}</span>`;
+    }
+    const count = getLibraryModelsForType(moduleType).length;
+    return count
+      ? `<span data-library-model-summary="${escapeHtml(moduleType)}" style="color:#ffd166;">Model: none chosen (${count} in the library) · ${go}</span>`
+      : `<span data-library-model-summary="${escapeHtml(moduleType)}" style="color:#ff7a8a;">Model: no ${escapeHtml(moduleType)} model in the library yet</span>`;
+  }
+
+  // 4.2 Phase 0: one card per active module type, with the library model picker and its checks.
+  function renderLibraryModelSelectionPanel() {
+    const grid = document.getElementById('up42ModelGrid');
+    if (!grid) return;
+    const active = (typeof systems !== 'undefined' ? systems : []).filter(sys => sys.active);
+    const countEl = document.getElementById('up42ModelCount');
+    const chosen = active.filter(sys => getSelectedLibraryModel(sys.id)).length;
+    if (countEl) countEl.innerHTML = active.length ? `<b>${chosen}</b> / ${active.length} modules with a model` : '';
+    if (!active.length) {
+      grid.innerHTML = '<div class="model-select__empty">Run Graph and activate modules in 2. Network Activation first.</div>';
+      return;
+    }
+    grid.innerHTML = active.map(sys => {
+      const moduleClass = typeof getModuleClass === 'function' ? getModuleClass(sys.id) : '';
+      const color = typeof moduleClassStyle === 'function' ? moduleClassStyle(moduleClass).color : 'var(--accent)';
+      const icon = typeof moduleClassIconSvg === 'function' ? moduleClassIconSvg(moduleClass) : '';
+      const done = !!getSelectedLibraryModel(sys.id);
+      return `<div class="model-card${done ? ' is-chosen' : ''}" data-model-card="${escapeHtml(sys.id)}" style="--cls:${color};">
+          <div class="model-card__head"><span class="model-card__icon">${icon}</span>
+            <div><div class="model-card__name">${escapeHtml(sys.name)}</div><div class="model-card__meta">${escapeHtml(moduleClass)}</div></div>
+            <span class="model-card__state">${done ? 'Model chosen' : 'Choose a model'}</span></div>
+          ${renderLibraryModelPicker(sys.id)}
+        </div>`;
+    }).join('');
+  }
+
+  function openModelSelectionPhase() {
+    if (typeof showUpTab === 'function') showUpTab(2);
+    if (typeof setPlacementPhase === 'function') setPlacementPhase('models');
+    document.getElementById('urban-planning')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  function renderLibraryModelPicker(moduleType) {
+    const box = 'margin-top:8px;font-size:9px;color:var(--text3);';
+    if (libraryIndexStatus === 'idle' || libraryIndexStatus === 'loading') {
+      return `<div style="${box}">Library: loading…</div>`;
+    }
+    const models = getLibraryModelsForType(moduleType);
+    if (!models.length) {
+      return `<div style="${box}color:#ff7a8a;">Library: no ${escapeHtml(moduleType)} model yet. Run DES needs one: module values come from library models only.</div>`;
+    }
+    const selectedRef = getSelectedLibraryModel(moduleType)?.ref || '';
+    const options = [
+      ...(selectedRef ? [] : ['<option value="" selected disabled>Choose a model</option>']),
+      ...models.flatMap(model => [...(model.versions || [])].reverse().map(entry => {
+        const ref = `${model.model_id}@${entry.version}`;
+        return `<option value="${escapeHtml(ref)}" ${ref === selectedRef ? 'selected' : ''}>${escapeHtml(model.model_name)} · ${escapeHtml(shortProviderName(model.provider))} · ${escapeHtml(entry.version)}</option>`;
+      })),
+    ].join('');
+    const selected = getSelectedLibraryModel(moduleType);
+    const summary = selected
+      ? `<div data-library-model-values="${escapeHtml(moduleType)}" style="margin-top:4px;line-height:1.45;color:var(--text2);">${formatLibraryModelValues(selected.entry)}<br><span style="color:var(--text3);">The DES takes this module's values from this model only. Written into the scenario JSON when you run the DES (the SysML is not changed).</span></div>${renderLibraryChecks(moduleType)}`
+      : '';
+    return `<label style="display:grid;grid-template-columns:auto minmax(110px,1fr);gap:7px;align-items:center;${box}">
+        Library model
+        <select data-library-model-select="${escapeHtml(moduleType)}"
+          onchange="event.stopPropagation();setLibraryModelSelection('${jsString(moduleType)}',this.value)"
+          onclick="event.stopPropagation()"
+          style="width:100%;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;padding:5px;font-size:9px;">${options}</select>
+      </label>${summary}`;
+  }
+
+  // Manual DES edits made for the previous model do not carry over to the new one.
+  function clearModuleValueOverridesForType(moduleType) {
+    const overrides = getModuleValueOverrides();
+    if (getActiveRoverModuleIds().includes(moduleType)) {
+      Object.keys(DES_MODULE_SLIDERS).forEach(key => delete overrides[key]);
+    }
+    getRoverFlowDefinitions()
+      .filter(definition => definition.roverType === moduleType)
+      .forEach(definition => delete overrides[`roverPayload.${definition.key}`]);
+    Object.keys(overrides)
+      .filter(key => key === `power.${moduleType}` || key.startsWith(`power.${moduleType}_`))
+      .forEach(key => delete overrides[key]);
+  }
+
+  function setLibraryModelSelection(moduleType, ref) {
+    const selections = getLibraryModelSelections();
+    if (ref) selections[moduleType] = ref;
+    else delete selections[moduleType];
+    clearModuleValueOverridesForType(moduleType);
+    refreshAfterLibraryModelChange();
+  }
+
+  function refreshAfterLibraryModelChange() {
+    if (typeof renderSystems === 'function' && document.getElementById('systemGrid')) renderSystems();
+    if (typeof syncDesPowerDefaultsFromSysML === 'function') syncDesPowerDefaultsFromSysML();
+    if (typeof renderScenarioValidation === 'function') renderScenarioValidation();
+    if (typeof renderLibraryBrowser === 'function') renderLibraryBrowser();
+    if (typeof renderTradespaceStudy === 'function') renderTradespaceStudy();
+  }
+
+  // Library models chosen in the page for the modules of this run: {moduleType: "model_id@vN"}.
+  function getLibraryModelsForRun(activeNodes) {
+    const types = (activeNodes || []).length ? activeNodes : Object.keys(getLibraryModelSelections());
+    const chosen = {};
+    types.forEach(moduleType => {
+      const selected = getSelectedLibraryModel(moduleType);
+      if (selected) chosen[moduleType] = selected.ref;
+    });
+    return chosen;
+  }
+
+  window.addEventListener('load', () => { loadLibraryIndex(); });
+
+  function getModuleValueOverrides() {
+    up42Scenario.moduleValueOverrides = up42Scenario.moduleValueOverrides || {};
+    return up42Scenario.moduleValueOverrides;
+  }
+
+  function sameModuleValue(a, b) {
+    const x = Number(a);
+    const y = Number(b);
+    return Number.isFinite(x) && Number.isFinite(y)
+      && Math.abs(x - y) <= MODULE_VALUE_TOLERANCE * Math.max(1, Math.abs(x), Math.abs(y));
+  }
+
+  function setModuleValueOverride(key, value, moduleValue) {
+    const overrides = getModuleValueOverrides();
+    if (!Number.isFinite(Number(moduleValue)) || sameModuleValue(value, moduleValue)) delete overrides[key];
+    else overrides[key] = Number(value);
+  }
+
+  function clearModuleValueOverride(key) {
+    delete getModuleValueOverrides()[key];
+    syncDesModuleDefaultsFromSysML();
+    renderRoverPayloadControls();
+    renderScenarioPowerModels();
+  }
+
+  function renderModuleValueResetButton(key) {
+    return `<button type="button" class="btn" onclick="clearModuleValueOverride('${jsString(key)}')" style="padding:1px 6px;font-size:8px;">Use module value</button>`;
+  }
+
+  function formatModuleNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? String(Number(number.toPrecision(6))) : '—';
+  }
+
+  function getModuleValueSourceName(moduleId) {
+    if (!moduleId) return 'module';
+    const part = getSysmlPartData(moduleId);
+    const libraryModel = part?.metadata?.libraryModel;
+    return libraryModel ? `${moduleId} (${libraryModel})` : moduleId;
+  }
+
+  // Rover modules whose values feed the shared rover sliders, regolith rover first.
+  function getActiveRoverModuleIds() {
+    const ids = getRoverFlowDefinitions().map(definition => definition.roverType);
+    return [...new Set(ids)].sort((a, b) => (a === 'RegolithRover' ? -1 : b === 'RegolithRover' ? 1 : 0));
+  }
+
+  function getSharedRoverModuleValue(sliderId) {
+    const spec = DES_MODULE_SLIDERS[sliderId];
+    const values = getActiveRoverModuleIds()
+      .map(moduleId => ({moduleId, value: spec.fromModule(getSysmlNumericAttribute(moduleId, spec.attribute, NaN))}))
+      .filter(item => Number.isFinite(item.value));
+    return {primary: values[0] || null, all: values};
+  }
+
+  function onDesModuleSettingInput(input, event) {
+    // Values restored from a saved form are not user edits.
+    if (!event || !event.isTrusted || !DES_MODULE_SLIDERS[input.id]) return;
+    const {primary} = getSharedRoverModuleValue(input.id);
+    setModuleValueOverride(input.id, input.value, primary?.value);
+    renderDesModuleSliderNote(input.id);
+  }
+
+  function setRangeValue(input, value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return;
+    if (number > Number(input.max)) input.max = String(Number((number * 1.5).toPrecision(2)));
+    if (number < Number(input.min)) input.min = String(Number((number / 2).toPrecision(2)));
+    input.value = String(number);
+  }
+
+  function renderDesModuleSliderNote(sliderId) {
+    const note = document.getElementById(`${sliderId}ModuleNote`);
+    const input = document.getElementById(sliderId);
+    if (!note || !input) return;
+    const spec = DES_MODULE_SLIDERS[sliderId];
+    const {primary, all} = getSharedRoverModuleValue(sliderId);
+    if (!primary) {
+      note.innerHTML = '';
+      return;
+    }
+    const others = all.filter(item => !sameModuleValue(item.value, primary.value))
+      .map(item => `${escapeHtml(item.moduleId)}: ${formatModuleNumber(item.value)} ${spec.unit}`);
+    const shared = others.length
+      ? ` <span style="color:#ffb347;">Shared by every rover type, so ${others.join(', ')} is not used.</span>`
+      : '';
+    const source = escapeHtml(getModuleValueSourceName(primary.moduleId));
+    if (getModuleValueOverrides()[sliderId] !== undefined) {
+      note.innerHTML = `<span style="color:#ffb347;">Changed from the module value (${source}: ${formatModuleNumber(primary.value)} ${spec.unit}).</span>${shared} ${renderModuleValueResetButton(sliderId)}`;
+    } else {
+      note.innerHTML = `<span style="color:var(--text3);">From module ${source}.</span>${shared}`;
+    }
+  }
+
+  function syncDesModuleDefaultsFromSysML() {
+    const overrides = getModuleValueOverrides();
+    Object.entries(DES_MODULE_SLIDERS).forEach(([sliderId, spec]) => {
+      const input = document.getElementById(sliderId);
+      if (!input) return;
+      const {primary} = getSharedRoverModuleValue(sliderId);
+      const value = overrides[sliderId] ?? primary?.value;
+      if (Number.isFinite(Number(value))) {
+        setRangeValue(input, value);
+        const label = document.getElementById(`${sliderId}Val`);
+        if (label) label.textContent = spec.label(input.value);
+      }
+      renderDesModuleSliderNote(sliderId);
+    });
+  }
+
+  function getModulePowerAttribute(moduleId) {
+    const attributes = getSysmlPartData(getBaseModuleId(moduleId))?.attributes || {};
+    const entry = Object.entries(attributes).find(([name, value]) =>
+      /power|consumption|draw/i.test(name) && Number.isFinite(Number(value))
+    );
+    return entry ? {name: entry[0], value: Math.max(0, Number(entry[1]))} : null;
+  }
+
+  function getRoverPayloadCapacityErrors() {
+    return getRoverFlowDefinitions().flatMap(definition => {
+      const capacity = getRoverModuleCapacity(definition.key);
+      const payload = Number(up42Scenario.roverPayloadsKg?.[definition.key]);
+      return Number.isFinite(capacity) && Number.isFinite(payload) && payload > capacity
+        ? [`${definition.flow} rover payload (${formatModuleNumber(payload)} kg) is above the capacity of ${definition.roverType} (${formatModuleNumber(capacity)} kg).`]
+        : [];
+    });
+  }
+
   function syncDesPowerDefaultsFromSysML() {
     setDesDefaultUnlessEdited(
       'desSolarPowerOutput',
@@ -14555,9 +16471,65 @@ let up42MoonImg = null;
       getSysmlNumericAttribute('SolarPowerSystem', 'batteryCharge', 500)
     );
     clampSolarInitialCharge();
+    syncDesModuleDefaultsFromSysML();
     renderDesFleetSummary();
     renderRoverPayloadControls();
     renderScenarioPowerModels();
+    applyLibraryModelLocks();
+  }
+
+  // DES controls fed by a library model value. When the module has a chosen model, the
+  // control shows the model value and is locked: module values come from the model only.
+  // The Run DES workflow applies the same values (S24/library/scenario_overrides.py).
+  const LIBRARY_LOCKED_CONTROLS = {
+    desRoverEnergy: {types: ['RegolithRover', 'LOXRover'], attribute: 'energyPerKmPerKg',
+      fromModel: value => value, label: value => Number(value).toFixed(5)},
+    desRoverTravel: {types: ['RegolithRover', 'LOXRover'], attribute: 'hoursPerKm',
+      fromModel: value => (value > 0 ? 1 / value : NaN), label: value => `${Number(value).toFixed(2)} km/h`},
+    desProcessRate: {types: ['ISRUPlant'], attribute: 'processingRate',
+      fromModel: value => value, label: value => `${Math.round(Number(value))} kg/hr`},
+    desConversionEfficiency: {types: ['ISRUPlant'], attribute: 'conversionEfficiency', fromModel: value => value},
+    desSolarPowerOutput: {types: ['SolarPowerSystem'], attribute: 'powerOutput', fromModel: value => value},
+    desSolarBatteryCapacity: {types: ['SolarPowerSystem'], attribute: 'batteryCapacity', fromModel: value => value},
+    desSolarInitialCharge: {types: ['SolarPowerSystem'], attribute: 'batteryCharge', fromModel: value => value},
+    desRoverSlopeSpeed: {types: ['RegolithRover', 'LOXRover'], attribute: 'slopeSpeedPenaltyPerDeg',
+      fromModel: value => value, label: value => `${Math.round(Number(value) * 100)}% / deg`},
+    desPlantBatch: {types: ['ISRUPlant'], attribute: 'processingBatch', fromModel: value => value},
+    desPlantInputCapacity: {types: ['ISRUPlant'], attribute: 'inputStorageCapacity', fromModel: value => value},
+    desLoxStorageCoeff: {types: ['ISRUPlant'], attribute: 'loxStorageEnergyCoeff', fromModel: value => value},
+  };
+
+  function applyLibraryModelLocks() {
+    const active = new Set(getDesActiveNodes());
+    Object.entries(LIBRARY_LOCKED_CONTROLS).forEach(([inputId, spec]) => {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const sources = spec.types
+        .filter(type => !active.size || active.has(type))
+        .map(type => ({type, selected: getSelectedLibraryModel(type)}))
+        .filter(item => item.selected && item.selected.entry?.values?.[spec.attribute]?.value != null);
+      const locked = sources.length > 0;
+      input.disabled = locked;
+      if (!locked) {
+        input.removeAttribute('title');
+        return;
+      }
+      const value = spec.fromModel(Number(sources[0].selected.entry.values[spec.attribute].value));
+      if (Number.isFinite(value)) {
+        if (input.type === 'range') {
+          input.step = 'any';  // the model value is shown as is, not rounded to the slider step
+          setRangeValue(input, value);
+        }
+        else input.value = String(value);
+        const label = document.getElementById(`${inputId}Val`);
+        if (label && spec.label) label.textContent = spec.label(input.value);
+      }
+      input.title = `Library model value: ${sources.map(item => `${item.type} ${item.selected.ref}`).join(', ')}`;
+      const note = document.getElementById(`${inputId}ModuleNote`);
+      if (note) {
+        note.innerHTML = `<span style="color:var(--text3);">From library model ${sources.map(item => `${escapeHtml(item.type)}: ${escapeHtml(item.selected.model.model_name)} ${escapeHtml(item.selected.entry.version)}`).join(', ')}. Locked; in the DES each rover type uses its own model value.</span>`;
+      }
+    });
   }
 
   function initDesNodes() {
@@ -14610,16 +16582,38 @@ let up42MoonImg = null;
     }
     wrap.innerHTML = definitions.map(definition => {
       const key = definition.key;
-      const fallback = key === 'regolith'
-        ? 4000
-        : 4000;
-      const value = Math.max(0, Number(up42Scenario.roverPayloadsKg[key] ?? fallback));
+      // Module value first (rover maxCapacity), then an explicit user override.
+      const capacity = getRoverModuleCapacity(key);
+      const override = getModuleValueOverrides()[`roverPayload.${key}`];
+      // With a library model, the payload per trip is the model capacity and cannot be changed.
+      const locked = !!getSelectedLibraryModel(definition.roverType) && Number.isFinite(capacity);
+      const value = Math.max(0, Number(locked ? capacity : (override ?? (Number.isFinite(capacity) ? capacity : 4000))));
       up42Scenario.roverPayloadsKg[key] = value;
       return `<label style="padding:8px;border:1px solid var(--border2);border-radius:7px;font-size:10px;color:var(--text2);line-height:1.4;">${escapeHtml(definition.flow)} rover payload <small style="color:${getFlowColor(definition.flow)};">[${escapeHtml(definition.roverType)}]</small>
-        <input type="number" min="0" step="100" value="${value}" data-rover-payload-flow="${escapeHtml(key)}" oninput="setRoverPayloadForFlow('${jsString(key)}',this.value)" style="width:100%;margin-top:5px;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:5px;padding:6px;">
+        <input type="number" min="0" step="100" value="${value}" ${locked ? 'disabled title="Library model value"' : ''} data-rover-payload-flow="${escapeHtml(key)}" oninput="setRoverPayloadForFlow('${jsString(key)}',this.value)" style="width:100%;margin-top:5px;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:5px;padding:6px;">
         <span style="display:block;font-size:9px;color:var(--text3);margin-top:4px;">Maximum ${escapeHtml(definition.flow)} mass transported per trip, in kg.</span>
+        <span data-rover-payload-note="${escapeHtml(key)}" style="display:block;font-size:9px;margin-top:3px;">${renderRoverPayloadNote(key, value)}</span>
       </label>`;
     }).join('');
+  }
+
+  function getRoverModuleCapacity(flowKey) {
+    const definition = getRoverFlowDefinitions().find(item => item.key === flowKey);
+    return definition ? getSysmlNumericAttribute(definition.roverType, 'maxCapacity', NaN) : NaN;
+  }
+
+  function renderRoverPayloadNote(flowKey, value) {
+    const capacity = getRoverModuleCapacity(flowKey);
+    if (!Number.isFinite(capacity)) return '';
+    const definition = getRoverFlowDefinitions().find(item => item.key === flowKey);
+    const source = escapeHtml(getModuleValueSourceName(definition?.roverType));
+    if (Number(value) > capacity) {
+      return `<span style="color:#ff6b6b;">Above the capacity of ${source}: ${formatModuleNumber(capacity)} kg. The DES cannot run with this payload.</span> ${renderModuleValueResetButton(`roverPayload.${flowKey}`)}`;
+    }
+    if (Math.abs(Number(value) - capacity) > 1e-9) {
+      return `<span style="color:#ffb347;">Changed from the module value (${source}: ${formatModuleNumber(capacity)} kg).</span> ${renderModuleValueResetButton(`roverPayload.${flowKey}`)}`;
+    }
+    return `<span style="color:var(--text3);">From module ${source}: capacity ${formatModuleNumber(capacity)} kg.</span>`;
   }
 
   function renderDesFleetSummary() {
@@ -14644,7 +16638,11 @@ let up42MoonImg = null;
 
   function setRoverPayloadForFlow(flowKey, value) {
     up42Scenario.roverPayloadsKg = up42Scenario.roverPayloadsKg || {};
-    up42Scenario.roverPayloadsKg[flowKey] = Math.max(0, Number(value) || 0);
+    const payload = Math.max(0, Number(value) || 0);
+    up42Scenario.roverPayloadsKg[flowKey] = payload;
+    setModuleValueOverride(`roverPayload.${flowKey}`, payload, getRoverModuleCapacity(flowKey));
+    const note = document.querySelector(`[data-rover-payload-note="${CSS.escape(flowKey)}"]`);
+    if (note) note.innerHTML = renderRoverPayloadNote(flowKey, payload);
   }
 
   function clampSolarInitialCharge() {
@@ -14687,6 +16685,12 @@ let up42MoonImg = null;
       };
     }
     const model = scenarioPowerModels[moduleId];
+    // Average mode follows the module's power value unless the user changed it.
+    const modulePower = getModulePowerAttribute(moduleId);
+    const powerOverride = getModuleValueOverrides()[`power.${moduleId}`];
+    if (model.mode === 'average' && modulePower) {
+      model.average_kw = powerOverride ?? modulePower.value;
+    }
     model.points = Array.isArray(model.points) && model.points.length >= 2
       ? model.points
       : [{time_hr:0, power_kw:Number(model.average_kw || 0)}, {time_hr:duration, power_kw:Number(model.average_kw || 0)}];
@@ -14728,6 +16732,30 @@ let up42MoonImg = null;
     </div>`;
   }
 
+  // A module with a library model takes its power from the model values only: its
+  // power profile is not editable and not sent (the workflow also drops it).
+  function getPowerModelsForRun() {
+    const models = cloneScenarioValue(scenarioPowerModels);
+    Object.keys(models).forEach(moduleId => {
+      if (getSelectedLibraryModel(getBaseModuleId(moduleId))) delete models[moduleId];
+    });
+    return models;
+  }
+
+  function renderLibraryPowerCard(moduleId, selected) {
+    const values = Object.entries(selected.entry?.values || {})
+      .filter(([name, item]) => item?.category === 'performances' && /power|energy/i.test(name))
+      .map(([name, item]) => `${escapeHtml(name)} ${escapeHtml(formatModuleNumber(item.value))}${item.unit && item.unit !== '—' ? ` ${escapeHtml(item.unit)}` : ''}`);
+    const detail = values.length
+      ? `Power from the model values: ${values.join(' · ')}.`
+      : 'The model gives no power value, so the DES counts no power demand for this module.';
+    return `<div style="padding:10px;border:1px solid var(--border2);border-radius:8px;background:rgba(255,255,255,0.02);min-width:0;">
+        <div style="font-size:10px;font-weight:800;color:${getModuleColor(moduleId)};margin-bottom:6px;">${escapeHtml(moduleId)}</div>
+        <div style="font-size:9px;color:var(--text2);line-height:1.45;">Library model ${escapeHtml(selected.model.model_name)} ${escapeHtml(selected.entry.version)}. ${detail}</div>
+        <div style="font-size:8px;color:var(--text3);margin-top:4px;">Locked: module values come from the library model only.</div>
+      </div>`;
+  }
+
   function renderScenarioPowerModels() {
     const wrap = document.getElementById('desModulePowerModels');
     if (!wrap) return;
@@ -14741,6 +16769,8 @@ let up42MoonImg = null;
       return;
     }
     wrap.innerHTML = moduleIds.map(moduleId => {
+      const libraryModel = getSelectedLibraryModel(getBaseModuleId(moduleId));
+      if (libraryModel) return renderLibraryPowerCard(moduleId, libraryModel);
       const model = ensurePowerModel(moduleId);
       const tokens = getEquationTokenGroups(moduleId);
       const modeButton = (mode, label) => `<button type="button" class="btn" onclick="setPowerModelMode('${jsString(moduleId)}','${mode}')" style="padding:5px 7px;font-size:8px;${model.mode === mode ? 'border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.10);' : ''}">${label}</button>`;
@@ -14749,7 +16779,7 @@ let up42MoonImg = null;
           <div style="font-size:10px;font-weight:800;color:${getModuleColor(moduleId)};overflow:hidden;text-overflow:ellipsis;">${escapeHtml(moduleId)}</div>
           <div style="display:flex;gap:4px;">${modeButton('average','Average')}${modeButton('profile','Profile')}${modeButton('equation','Equation')}</div>
         </div>
-        ${model.mode === 'average' ? `<label style="font-size:9px;color:var(--text3);">Average consumption (kW)<input type="number" min="0" step="0.1" value="${Number(model.average_kw || 0)}" oninput="setPowerModelAverage('${jsString(moduleId)}',this.value)" style="width:100%;margin-top:5px;padding:7px;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;"></label>` : ''}
+        ${model.mode === 'average' ? `<label style="font-size:9px;color:var(--text3);">Average consumption (kW)<input type="number" min="0" step="0.1" value="${Number(model.average_kw || 0)}" oninput="setPowerModelAverage('${jsString(moduleId)}',this.value)" style="width:100%;margin-top:5px;padding:7px;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;"></label><div data-power-module-note="${escapeHtml(moduleId)}" style="font-size:8px;margin-top:3px;line-height:1.4;">${renderPowerModuleNote(moduleId)}</div>` : ''}
         ${model.mode === 'profile' ? `${renderPowerProfileSvg(moduleId, model)}${renderPowerProfileTable(moduleId, model)}<div style="display:flex;gap:5px;margin-top:6px;"><button type="button" class="btn" title="Add profile point" onclick="addPowerProfilePoint('${jsString(moduleId)}')" style="width:28px;height:28px;padding:0;font-size:16px;">+</button><button type="button" class="btn" title="Remove last intermediate point" onclick="removePowerProfilePoint('${jsString(moduleId)}')" style="width:28px;height:28px;padding:0;font-size:16px;">−</button><span style="font-size:8px;color:var(--text3);align-self:center;">Drag points or enter exact values.</span></div>` : ''}
         ${model.mode === 'equation' ? `<textarea spellcheck="false" oninput="setPowerModelEquation('${jsString(moduleId)}',this.value)" style="width:100%;min-height:58px;padding:7px;background:#07101a;color:var(--text1);border:1px solid var(--border2);border-radius:6px;font:9px monospace;">${escapeHtml(model.equation || '')}</textarea><div style="font-size:8px;color:var(--text3);line-height:1.4;margin-top:4px;">Evaluated at every power-management step. Assign <code>PowerIn</code> in kW or <code>EnergyConsumed</code> in kWh.</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${[...new Set(['PowerIn','EnergyConsumed','SimulationTime','dt',...tokens.ports,...tokens.attrs])].slice(0,24).map(token => `<button type="button" class="btn" onclick="appendPowerModelToken('${jsString(moduleId)}','${jsString(token)}')" style="padding:3px 5px;font-size:7px;">${escapeHtml(token)}</button>`).join('')}</div>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid var(--border2);">
@@ -14766,8 +16796,23 @@ let up42MoonImg = null;
   }
 
   function setPowerModelAverage(moduleId, value) {
+    const average = Math.max(0, Number(value) || 0);
+    setModuleValueOverride(`power.${moduleId}`, average, getModulePowerAttribute(moduleId)?.value);
     const model = ensurePowerModel(moduleId);
-    model.average_kw = Math.max(0, Number(value) || 0);
+    model.average_kw = average;
+    const note = document.querySelector(`[data-power-module-note="${CSS.escape(moduleId)}"]`);
+    if (note) note.innerHTML = renderPowerModuleNote(moduleId);
+  }
+
+  function renderPowerModuleNote(moduleId) {
+    const modulePower = getModulePowerAttribute(moduleId);
+    if (!modulePower) return '';
+    const source = escapeHtml(getModuleValueSourceName(getBaseModuleId(moduleId)));
+    const value = `${formatModuleNumber(modulePower.value)} kW (${escapeHtml(modulePower.name)})`;
+    if (getModuleValueOverrides()[`power.${moduleId}`] !== undefined) {
+      return `<span style="color:#ffb347;">Changed from the module value (${source}: ${value}).</span> ${renderModuleValueResetButton(`power.${moduleId}`)}`;
+    }
+    return `<span style="color:var(--text3);">From module ${source}: ${value}.</span>`;
   }
 
   function setPowerModelEquation(moduleId, value) {
@@ -14943,7 +16988,9 @@ let up42MoonImg = null;
         duration_hr: getNumberInputValue('desSimDuration', 60),
       },
       rovers: {
-	        regolith: { count: regolithRoverCount, max_capacity_kg: regolithPayload },
+	        // Rover capacity from the module; the payload goes to regolith.rover_load_kg,
+	        // so the DES checks one against the other.
+	        regolith: { count: regolithRoverCount, max_capacity_kg: Number.isFinite(getRoverModuleCapacity('regolith')) ? getRoverModuleCapacity('regolith') : regolithPayload },
 	        lox: { count: loxRoverCount, max_capacity_kg: loxPayload },
 	        capacity_by_flow_kg: roverPayloads,
 	        energy_kwh_per_km_per_kg: ignorePower ? 0 : Number(sliderValues.Rover_Energy_Consumption),
@@ -14998,7 +17045,7 @@ let up42MoonImg = null;
           communications: [],
           landing_zone: [],
         },
-	        module_models: ignorePower ? {} : cloneScenarioValue(scenarioPowerModels),
+	        module_models: ignorePower ? {} : getPowerModelsForRun(),
 	      },
       scenario_builder: buildScenarioLogicPayload(),
     };
@@ -15601,6 +17648,7 @@ let up42MoonImg = null;
     const scenarioConfig = buildDesScenarioConfig();
     const urbanPlanning = buildUrbanPlanningPayload();
     const cadAxisOverrides = getCadAxisOverrides();
+    const libraryModelsForRun = getLibraryModelsForRun(activeNodes);
     const inputs = {
       request_id: requestId,
       scenario_name: currentScenarioName || currentScenarioSlug,
@@ -15611,6 +17659,9 @@ let up42MoonImg = null;
       scenario_config: JSON.stringify(scenarioConfig),
       ...workflowSliderInputs,
       ...(urbanPlanning ? { urban_planning: JSON.stringify(urbanPlanning) } : {}),
+      ...(Object.keys(libraryModelsForRun).length
+        ? { library_models: JSON.stringify(libraryModelsForRun) }
+        : {}),
       ...(Object.keys(cadAxisOverrides).length
         ? { cad_axis_overrides: JSON.stringify(cadAxisOverrides) }
         : {}),
@@ -15877,9 +17928,66 @@ let up42MoonImg = null;
   let desLogTimes = [];
   const DES_FINAL_TIME_HR = 60;
 
+  // ── Requirement verdicts of a run (des_results.json requirement_results / static_requirements) ──
+  const DES_REQUIREMENT_STATUS = {
+    met: { label: 'Met', color: '#7ee0b1' },
+    not_met: { label: 'Not met', color: '#ff7a8a' },
+    no_output: { label: 'No output', color: 'rgba(255,255,255,0.6)' },
+    no_value: { label: 'No value', color: 'rgba(255,255,255,0.6)' },
+    no_model: { label: 'No model', color: 'rgba(255,255,255,0.6)' },
+    unit_mismatch: { label: 'Unit mismatch', color: '#ffd36e' },
+  };
+
+  function summarizeRequirementChecks(checks) {
+    const counts = {};
+    (checks || []).forEach(check => { counts[check.status] = (counts[check.status] || 0) + 1; });
+    return counts;
+  }
+
+  function renderRequirementCheckRows(checks) {
+    return (checks || []).map(check => {
+      const status = DES_REQUIREMENT_STATUS[check.status] || { label: check.status, color: 'var(--text3)' };
+      const unit = check.unit ? ` ${check.unit}` : '';
+      const value = typeof check.value === 'number' ? `${compatFormatG(check.value)}${unit}` : '—';
+      const where = check.output ? `DES output ${check.output}` : (check.model ? `model ${check.model}` : '');
+      const note = check.note ? `<div style="font-size:9px;color:#ffd36e;margin-top:2px;">${escapeHtml(check.note)}</div>` : '';
+      const detail = (check.status === 'met' || check.status === 'not_met') ? '' :
+        `<div style="font-size:9px;color:var(--text3);margin-top:2px;">${escapeHtml(check.message || '')}</div>`;
+      return `<div style="display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:10px;align-items:start;padding:6px 0;border-bottom:1px solid var(--border2);font-size:10px;">
+        <span style="font-weight:700;color:${status.color};">${escapeHtml(status.label)}</span>
+        <div><div style="color:var(--text1);">${escapeHtml(check.requirement)} · ${escapeHtml(check.name || '')}</div>
+          <div style="font-size:9px;color:var(--text3);">${escapeHtml(check.module_type)}.${escapeHtml(check.attribute)} ${escapeHtml(check.operator)} ${compatFormatG(check.required)}${escapeHtml(unit)}${where ? ` · ${escapeHtml(where)}` : ''}</div>${note}${detail}</div>
+        <span style="font-family:var(--mono);color:var(--text1);white-space:nowrap;">${escapeHtml(value)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDesRequirements(data) {
+    const section = document.getElementById('desRequirementsSection');
+    const wrap = document.getElementById('desRequirementsWrap');
+    if (!section || !wrap) return;
+    const results = Array.isArray(data?.requirement_results) ? data.requirement_results : [];
+    const models = Array.isArray(data?.static_requirements) ? data.static_requirements : [];
+    if (!results.length && !models.length) {
+      section.style.display = 'none';
+      wrap.innerHTML = '';
+      return;
+    }
+    const block = (title, checks) => {
+      if (!checks.length) return '';
+      const counts = summarizeRequirementChecks(checks);
+      const summary = Object.entries(counts)
+        .map(([status, count]) => `${count} ${(DES_REQUIREMENT_STATUS[status]?.label || status).toLowerCase()}`).join(' · ');
+      return `<div style="margin-bottom:10px;"><div style="font-size:10px;font-weight:700;color:var(--text2);">${escapeHtml(title)} <span style="font-weight:400;color:var(--text3);">${escapeHtml(summary)}</span></div>${renderRequirementCheckRows(checks)}</div>`;
+    };
+    wrap.innerHTML = block('Results (DES outputs, fleet totals)', results) + block('Models (before the run)', models);
+    section.style.display = 'block';
+  }
+
   function renderDesResults(data) {
     desData = data;
     if (latestRunScenarioSnapshot) latestRunScenarioSnapshot.results = cloneScenarioValue(data);
+    renderDesRequirements(data);
 
     if (data.status === 'error') {
       document.getElementById('desMetricsWrap').innerHTML =
@@ -15891,7 +17999,9 @@ let up42MoonImg = null;
     const sysmlNodes = data.sysml_active_nodes || data.inputs?.sysml_active_nodes || [];
     const engineNodes = data.des_active_nodes || data.results?.Sim_Metrics?.Active_Nodes || [];
     const activeNodes = sysmlNodes.length ? sysmlNodes : engineNodes;
-    setDesStatus(`Complete - ${activeNodes.join(', ')}`, '#7ee0b1');
+    const usedLibraryModels = Object.entries(data.library_models || {})
+      .map(([part, ref]) => `${part} = ${ref}`).join(', ');
+    setDesStatus(`Complete - ${activeNodes.join(', ')}${usedLibraryModels ? ` · Library models: ${usedLibraryModels}` : ''}`, '#7ee0b1');
 
     const warnWrap = document.getElementById('desWarningsWrap');
     if (data.warnings?.length) {
@@ -17374,4 +19484,436 @@ window.addEventListener('load', () => {
   .radar-table td { font-family: var(--mono); color: var(--text); }
   @media (max-width: 760px) { .radar-table { font-size: 9px; } .radar-table th, .radar-table td { padding: 4px 5px; } }
 </style>
+<!-- Library browser: read-only tree of the model library, opened by "Library" in the top bar -->
+<style>
+  body > header.topbar .nav .nav-library {
+    display: inline-flex; align-items: center; gap: 8px; margin-left: 4px;
+    padding: 10px 16px 10px 12px; border-radius: 11px; cursor: pointer;
+    border: 1px solid rgba(255, 213, 74, 0.35); background: rgba(255, 213, 74, 0.06);
+    font-family: var(--sans); font-size: 15px; font-weight: 500; white-space: nowrap;
+    color: rgba(233, 242, 255, 0.82); transition: color 160ms ease, background 160ms ease;
+  }
+  body > header.topbar .nav .nav-library:hover { color: #fff; background: rgba(255, 213, 74, 0.14); }
+  body > header.topbar .nav .nav-library svg { width: 16px; height: 16px; color: var(--team-gold); }
+  @media (max-width: 1399px) { body > header.topbar .nav .nav-library { padding: 9px 12px 9px 10px; font-size: 14px; } }
+
+  html.lib-browser-open { overflow: hidden; }
+  .lib-browser[hidden] { display: none !important; }
+  .lib-browser { position: fixed; inset: 0; z-index: 9000; font-family: var(--mono); }
+  .lib-browser__backdrop { position: absolute; inset: 0; background: rgba(2, 6, 12, 0.6); backdrop-filter: blur(2px); }
+  .lib-browser__panel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(1040px, 96vw);
+    display: flex; flex-direction: column; color: var(--text);
+    background: var(--panel-2, #0c1a2d); border-left: 1px solid rgba(160, 204, 255, 0.18);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+  }
+  .lib-browser__head {
+    display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 14px;
+    border-bottom: 1px solid rgba(160, 204, 255, 0.12);
+  }
+  .lib-browser__kicker { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--team-gold); }
+  .lib-browser__title { margin: 2px 0 4px; font-family: var(--sans); font-size: 22px; font-weight: 700; color: #fff; }
+  .lib-browser__summary { font-size: 11px; color: var(--text3); }
+  .lib-browser__actions { margin-left: auto; display: flex; gap: 8px; }
+  .lib-browser__btn {
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 11px;
+    color: var(--text2); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(160, 204, 255, 0.22);
+  }
+  .lib-browser__btn:hover { color: #fff; border-color: var(--accent); }
+  .lib-browser__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+  .lib-browser__tree, .lib-browser__detail { scrollbar-width: thin; scrollbar-color: rgba(160, 204, 255, 0.3) transparent; }
+  .lib-browser__tree { overflow: auto; padding: 14px 12px 24px 16px; }
+  .lib-browser__detail { overflow: auto; padding: 16px 18px; border-left: 1px solid rgba(160, 204, 255, 0.12); background: rgba(0, 0, 0, 0.16); }
+  @media (max-width: 820px) {
+    .lib-browser__body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+    .lib-browser__detail { border-left: 0; border-top: 1px solid rgba(160, 204, 255, 0.12); max-height: 45vh; }
+  }
+
+  .lib-tree, .lib-tree ul { list-style: none; margin: 0; padding: 0; }
+  .lib-tree ul { margin-left: 13px; padding-left: 12px; border-left: 1px solid rgba(255, 213, 74, 0.28); }
+  .lib-tree li { margin: 3px 0; }
+  .lib-node {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; border-radius: 8px;
+    cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: var(--text);
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(160, 204, 255, 0.1);
+  }
+  .lib-node:hover { border-color: rgba(160, 204, 255, 0.35); }
+  .lib-node.is-open { background: rgba(62, 104, 190, 0.22); border-color: rgba(120, 160, 240, 0.35); }
+  .lib-node__toggle {
+    flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+    font-size: 12px; line-height: 1; color: var(--team-gold); border: 1px solid rgba(255, 213, 74, 0.6);
+  }
+  .lib-node__label { font-weight: 600; color: #fff; }
+  .lib-node__meta { color: var(--text3); font-size: 10.5px; }
+  .lib-node__count { margin-left: auto; color: var(--text3); font-size: 10px; }
+  .lib-node select {
+    margin-left: auto; font: inherit; font-size: 10.5px; padding: 2px 4px; border-radius: 6px;
+    color: var(--text); background: #0a1524; border: 1px solid rgba(160, 204, 255, 0.3);
+  }
+  .lib-node__tag { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; color: var(--team-gold); border: 1px solid rgba(255, 213, 74, 0.4); }
+  .lib-attr {
+    display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 9px; border-radius: 7px;
+    cursor: pointer; text-align: left; font: inherit; font-size: 11px; color: var(--text2);
+    background: transparent; border: 1px solid transparent;
+  }
+  .lib-attr:hover { background: rgba(255, 255, 255, 0.05); }
+  .lib-attr.is-selected { background: rgba(255, 213, 74, 0.1); border-color: rgba(255, 213, 74, 0.45); color: #fff; }
+  .lib-attr__value { margin-left: auto; color: var(--text3); white-space: nowrap; }
+  .lib-empty { padding: 5px 9px; font-size: 10.5px; color: var(--text3); font-style: italic; }
+
+  .lib-detail__empty { font-size: 11px; line-height: 1.6; color: var(--text3); }
+  .lib-detail__path { font-size: 10px; color: var(--text3); margin-bottom: 4px; overflow-wrap: anywhere; }
+  .lib-detail__name { font-size: 15px; font-weight: 700; color: #fff; overflow-wrap: anywhere; margin-bottom: 12px; }
+  .lib-detail__grid { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 10px; font-size: 11px; }
+  .lib-detail__grid dt { color: var(--text3); }
+  .lib-detail__grid dd { margin: 0; color: var(--text); overflow-wrap: anywhere; line-height: 1.5; }
+  .lib-status { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10px; border: 1px solid currentColor; }
+  .lib-flag { color: #ffd166; }
+
+  /* 4.2 Phase 0: model selection cards; the map workspace is parked behind, hidden but laid out */
+  #up42Workspace.is-parked { visibility: hidden; pointer-events: none; position: absolute; left: 0; right: 0; top: 0; }
+  .model-select { min-height: 560px; }
+  .model-select__head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+  .model-select__title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .model-select__hint { font-size: 10.5px; line-height: 1.55; color: var(--text3); max-width: 90ch; }
+  .model-select__count { margin-left: auto; white-space: nowrap; font-size: 11px; color: var(--text3); }
+  .model-select__count b { color: var(--text); }
+  .model-select__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .model-select__empty { padding: 30px; text-align: center; font-size: 11px; color: var(--text3); border: 1px dashed var(--border2); border-radius: 12px; }
+  .model-card {
+    min-width: 0; padding: 12px 14px; border-radius: 12px; overflow-wrap: anywhere;
+    background: var(--panel, rgba(9, 20, 36, 0.86)); border: 1px solid color-mix(in srgb, var(--cls) 35%, transparent);
+    border-left: 3px solid var(--cls);
+  }
+  .model-card__head { display: flex; align-items: center; gap: 10px; }
+  .model-card__icon { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--cls); background: color-mix(in srgb, var(--cls) 14%, transparent); }
+  .model-card__icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .model-card > :not(.model-card__head) { font-size: 9.5px; line-height: 1.45; color: var(--text3); }
+  .model-card__head { margin-bottom: 2px; }
+  .model-card__name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .model-card__meta { font-size: 10px; color: var(--text3); }
+  .model-card__state { margin-left: auto; font-size: 9.5px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: #ffd166; border: 1px solid rgba(255, 209, 102, 0.45); }
+  .model-card.is-chosen .model-card__state { color: #7ee0b1; border-color: rgba(126, 224, 177, 0.45); }
+  .sys-library__go {
+    padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--accent, #00d4ff);
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+</style>
+<div class="lib-browser" id="libraryBrowser" hidden role="dialog" aria-modal="true" aria-labelledby="libraryBrowserTitle">
+  <div class="lib-browser__backdrop" data-lib-close></div>
+  <aside class="lib-browser__panel">
+    <header class="lib-browser__head">
+      <div>
+        <div class="lib-browser__kicker">Read-only view</div>
+        <h2 class="lib-browser__title" id="libraryBrowserTitle">Model library</h2>
+        <div class="lib-browser__summary" id="libraryBrowserSummary"></div>
+      </div>
+      <div class="lib-browser__actions">
+        <button type="button" class="lib-browser__btn" id="libraryBrowserReload">Reload</button>
+        <button type="button" class="lib-browser__btn" data-lib-close aria-label="Close the library">Close ✕</button>
+      </div>
+    </header>
+    <div class="lib-browser__body">
+      <div class="lib-browser__tree" id="libraryBrowserTree"></div>
+      <div class="lib-browser__detail" id="libraryBrowserDetail"></div>
+    </div>
+  </aside>
+</div>
+<!-- /Library browser markup -->
+<script>
+  // ── Library browser ──
+  // Read-only tree of clean_database/library (diagram "Model library"):
+  // Modules → module type → model (provider, version) → category → attribute.
+  // The tree comes from library/index.json, the index the page already loads for model choice
+  // (libraryIndex); a new submission appears with the next index load. Description, status and
+  // provenance are not in the index: they are read from modules/<id>/versions/<v>/<category>.json
+  // when a category is opened, through the same GitHub reader, then the file next to the page.
+  const LIBRARY_BROWSER_ROOT = 'clean_database/library/modules';
+  const LIBRARY_BROWSER_CATEGORIES = [
+    ['performances', 'Performances'],
+    ['cad_part', 'CAD / Part'],
+    ['ports_flows', 'Ports / Flows'],
+    ['requirements', 'Requirements'],
+  ];
+  const LIBRARY_BROWSER_STATUS = {
+    to_provide: ['To provide', '#9ad7ff'],
+    auto_cad: ['Auto (CAD)', '#7ee0b1'],
+    counter: ['Counter', '#c7b8ff'],
+    computed: ['Computed', '#c7b8ff'],
+    placement: ['Placement', '#ffb3c7'],
+    physical_constant: ['Physical constant', '#d4dae8'],
+    reference: ['Reference', '#d4dae8'],
+    port: ['Port', '#ffd54a'],
+    requirement: ['Requirement', '#ffd166'],
+  };
+  const libraryBrowserState = {open: new Set(['root']), versions: {}, selected: null, files: {}};
+
+  function libraryBrowserFormat(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '—');
+    if (value !== 0 && Math.abs(value) < 1e-3) return value.toExponential(3).replace(/\.?0+e/, 'e');
+    return String(Number(value.toPrecision(6)));
+  }
+
+  function libraryBrowserValueText(item) {
+    if (!item) return '—';
+    const unit = item.unit && item.unit !== '—' ? ` ${item.unit}` : '';
+    if ((item.value === null || item.value === undefined) && (item.value_min != null || item.value_max != null)) {
+      return `${libraryBrowserFormat(item.value_min)} – ${libraryBrowserFormat(item.value_max)}${unit}`;
+    }
+    return `${libraryBrowserFormat(item.value)}${unit}`;
+  }
+
+  function libraryBrowserModels() {
+    return (typeof libraryIndex !== 'undefined' && libraryIndex?.models) || [];
+  }
+
+  function libraryBrowserVersion(model) {
+    const versions = model.versions || [];
+    const wanted = libraryBrowserState.versions[model.model_id] || model.latest_version;
+    return versions.find(entry => entry.version === wanted) || versions[versions.length - 1] || null;
+  }
+
+  function libraryBrowserFilePath(modelId, version, category) {
+    return `${LIBRARY_BROWSER_ROOT}/${modelId}/versions/${version}/${category}.json`;
+  }
+
+  // Description, status and provenance of one category file, read once and kept.
+  async function loadLibraryBrowserFile(path) {
+    const files = libraryBrowserState.files;
+    if (files[path]) return files[path];
+    files[path] = {status: 'loading', values: {}};
+    let data = null;
+    try {
+      if (typeof getGithubContent === 'function') {
+        const meta = await getGithubContent(path);
+        if (meta?.content) data = JSON.parse(githubContentToText(meta));
+      }
+    } catch (error) {
+      console.warn('[LIBRARY BROWSER] GitHub read failed; trying the local file.', path, error);
+    }
+    if (!data) {
+      try {
+        const response = await fetch(`${path}?ts=${Date.now()}`, {cache: 'no-store'});
+        if (response.ok) data = await response.json();
+      } catch (error) {
+        console.warn('[LIBRARY BROWSER] File unavailable.', path, error);
+      }
+    }
+    const values = {};
+    (data?.values || []).forEach(item => { if (item?.name) values[item.name] = item; });
+    files[path] = {status: data ? 'ready' : 'error', values};
+    renderLibraryBrowser();
+    return files[path];
+  }
+
+  function libraryBrowserNode(key, label, {meta = '', count = '', extra = '', depth = 0} = {}) {
+    const open = libraryBrowserState.open.has(key);
+    return `<button type="button" class="lib-node${open ? ' is-open' : ''}" data-lib-node="${escapeHtml(key)}"
+      aria-expanded="${open}" style="--depth:${depth}"><span class="lib-node__toggle" aria-hidden="true">${open ? '−' : '+'}</span>
+      <span class="lib-node__label">${escapeHtml(label)}</span>${meta ? `<span class="lib-node__meta">${escapeHtml(meta)}</span>` : ''}
+      ${extra}${count !== '' ? `<span class="lib-node__count">${escapeHtml(count)}</span>` : ''}</button>`;
+  }
+
+  function libraryBrowserCategoryHtml(model, entry, category, title) {
+    const key = `cat:${model.model_id}@${entry.version}:${category}`;
+    const names = Object.keys(entry.values || {}).filter(name => entry.values[name]?.category === category);
+    const open = libraryBrowserState.open.has(key);
+    let children = '';
+    if (open) {
+      if (!names.length) {
+        children = '<li class="lib-empty">No values stored for this model yet.</li>';
+      } else {
+        const selected = libraryBrowserState.selected;
+        children = names.map(name => {
+          const isSelected = selected && selected.modelId === model.model_id && selected.version === entry.version
+            && selected.category === category && selected.name === name;
+          return `<li><button type="button" class="lib-attr${isSelected ? ' is-selected' : ''}"
+            data-lib-attr="${escapeHtml(JSON.stringify({modelId: model.model_id, version: entry.version, category, name}))}">
+            <span>${escapeHtml(name)}</span><span class="lib-attr__value">${escapeHtml(libraryBrowserValueText(entry.values[name]))}</span>
+          </button></li>`;
+        }).join('');
+      }
+    }
+    return `<li data-lib-category="${escapeHtml(category)}">${libraryBrowserNode(key, title, {count: names.length ? String(names.length) : '—'})}
+      ${open ? `<ul>${children}</ul>` : ''}</li>`;
+  }
+
+  function libraryBrowserModelHtml(model) {
+    const key = `model:${model.model_id}`;
+    const entry = libraryBrowserVersion(model);
+    const versions = model.versions || [];
+    const versionHtml = versions.length > 1
+      ? `<select data-lib-version="${escapeHtml(model.model_id)}" aria-label="Version of ${escapeHtml(model.model_name || model.model_id)}">${versions.map(item =>
+          `<option value="${escapeHtml(item.version)}"${item.version === entry?.version ? ' selected' : ''}>${escapeHtml(item.version)}${item.version === model.latest_version ? ' (latest)' : ''}</option>`).join('')}</select>`
+      : `<span class="lib-node__tag" style="margin-left:auto">${escapeHtml(entry?.version || '—')}</span>`;
+    const open = libraryBrowserState.open.has(key);
+    const categories = open && entry
+      ? `<ul>${LIBRARY_BROWSER_CATEGORIES.map(([category, title]) => libraryBrowserCategoryHtml(model, entry, category, title)).join('')}</ul>`
+      : '';
+    return `<li data-lib-model="${escapeHtml(model.model_id)}">${libraryBrowserNode(key, model.model_name || model.model_id,
+      {meta: model.provider || 'Provider not given', extra: versionHtml})}${categories}</li>`;
+  }
+
+  function libraryBrowserDetailHtml() {
+    const selected = libraryBrowserState.selected;
+    const model = selected && libraryBrowserModels().find(item => item.model_id === selected.modelId);
+    const entry = model && (model.versions || []).find(item => item.version === selected.version);
+    const item = entry?.values?.[selected?.name];
+    if (!item) {
+      return `<div class="lib-detail__empty">Open a module type, a model and a category, then click an attribute to see
+        its name, unit, value, description, status and source.<br><br>The library is additive: a new version never
+        replaces an old one, and each model keeps its provider.</div>`;
+    }
+    const path = libraryBrowserFilePath(selected.modelId, selected.version, selected.category);
+    const file = libraryBrowserState.files[path];
+    const stored = file?.values?.[selected.name];
+    const pending = !file || file.status === 'loading';
+    const missing = '<span class="lib-detail__empty">Not given</span>';
+    const description = stored?.description ? escapeHtml(stored.description)
+      : pending ? '<span class="lib-detail__empty">Loading…</span>' : missing;
+    const statusInfo = stored?.status ? (LIBRARY_BROWSER_STATUS[stored.status] || [stored.status, '#d4dae8']) : null;
+    const status = statusInfo
+      ? `<span class="lib-status" style="color:${statusInfo[1]}">${escapeHtml(statusInfo[0])}</span>`
+      : pending ? '<span class="lib-detail__empty">Loading…</span>' : missing;
+    const provenance = stored?.provenance;
+    const source = provenance
+      ? [provenance.kind, provenance.source_file, provenance.source_field && provenance.source_field !== selected.name ? `field ${provenance.source_field}` : '',
+         provenance.recorded_at].filter(Boolean).map(escapeHtml).join(' · ')
+      : (pending ? '<span class="lib-detail__empty">Loading…</span>' : missing);
+    const flags = (stored?.flags || []).map(flag => `<div class="lib-flag">${escapeHtml(typeof flag === 'string' ? flag : flag.message || JSON.stringify(flag))}</div>`).join('');
+    const categoryTitle = (LIBRARY_BROWSER_CATEGORIES.find(([key]) => key === selected.category) || [0, selected.category])[1];
+    return `<div class="lib-detail__path">${escapeHtml(model.module_type)} › ${escapeHtml(model.model_name || model.model_id)} › ${escapeHtml(categoryTitle)}</div>
+      <div class="lib-detail__name">${escapeHtml(selected.name)}</div>
+      <dl class="lib-detail__grid" data-lib-detail="${escapeHtml(selected.name)}">
+        <dt>Name</dt><dd>${escapeHtml(selected.name)}</dd>
+        <dt>Unit</dt><dd>${escapeHtml(item.unit || '—')}</dd>
+        <dt>Value</dt><dd>${escapeHtml(libraryBrowserValueText(item))}</dd>
+        <dt>Description</dt><dd>${description}</dd>
+        <dt>Status</dt><dd>${status}</dd>
+        <dt>Source</dt><dd>${source}</dd>
+        <dt>Model</dt><dd>${escapeHtml(model.model_id)}@${escapeHtml(entry.version)}</dd>
+        <dt>Provider</dt><dd>${escapeHtml(model.provider || 'Not given')}</dd>
+        <dt>Version</dt><dd>${escapeHtml(entry.version)}${entry.version === model.latest_version ? ' (latest)' : ''}${entry.created_at ? ` · ${escapeHtml(entry.created_at)}` : ''}</dd>
+        ${flags ? `<dt>Flags</dt><dd>${flags}</dd>` : ''}
+      </dl>`;
+  }
+
+  function renderLibraryBrowser() {
+    const panel = document.getElementById('libraryBrowser');
+    const tree = document.getElementById('libraryBrowserTree');
+    if (!panel || !tree || panel.hidden) return;
+    const models = libraryBrowserModels();
+    const status = typeof libraryIndexStatus !== 'undefined' ? libraryIndexStatus : 'idle';
+    const byType = {};
+    models.forEach(model => { (byType[model.module_type || 'Unknown'] = byType[model.module_type || 'Unknown'] || []).push(model); });
+    const types = Object.keys(byType).sort();
+    const target = typeof GH_OWNER !== 'undefined' ? ` · ${GH_OWNER}/${GH_REPO} @ ${GH_REF}` : '';
+    document.getElementById('libraryBrowserSummary').textContent = status === 'loading' && !models.length
+      ? 'Loading the library…'
+      : status === 'error' && !models.length
+        ? 'The library index could not be read.'
+        : `${models.length} model${models.length === 1 ? '' : 's'} · ${types.length} module type${types.length === 1 ? '' : 's'}${target}`;
+    const rootOpen = libraryBrowserState.open.has('root');
+    const typesHtml = types.map(type => {
+      const key = `type:${type}`;
+      const list = byType[type].slice().sort((a, b) => String(a.model_name || a.model_id).localeCompare(String(b.model_name || b.model_id)));
+      const open = libraryBrowserState.open.has(key);
+      return `<li data-lib-type="${escapeHtml(type)}">${libraryBrowserNode(key, type, {count: `${list.length} model${list.length === 1 ? '' : 's'}`})}
+        ${open ? `<ul>${list.map(libraryBrowserModelHtml).join('')}</ul>` : ''}</li>`;
+    }).join('');
+    tree.innerHTML = `<ul class="lib-tree"><li>${libraryBrowserNode('root', 'Modules', {count: `${types.length} types`})}
+      ${rootOpen ? `<ul>${typesHtml || '<li class="lib-empty">No model in the library yet.</li>'}</ul>` : ''}</li></ul>`;
+    document.getElementById('libraryBrowserDetail').innerHTML = libraryBrowserDetailHtml();
+  }
+
+  function openLibraryBrowser() {
+    const panel = document.getElementById('libraryBrowser');
+    if (!panel) return;
+    panel.hidden = false;
+    document.documentElement.classList.add('lib-browser-open');
+    if (typeof libraryIndexStatus !== 'undefined' && (libraryIndexStatus === 'idle' || libraryIndexStatus === 'error')
+        && typeof loadLibraryIndex === 'function') {
+      loadLibraryIndex();
+    }
+    renderLibraryBrowser();
+    panel.querySelector('[data-lib-close].lib-browser__btn')?.focus();
+  }
+
+  function closeLibraryBrowser() {
+    const panel = document.getElementById('libraryBrowser');
+    if (!panel) return;
+    panel.hidden = true;
+    document.documentElement.classList.remove('lib-browser-open');
+  }
+
+  async function reloadLibraryBrowser() {
+    libraryBrowserState.files = {};
+    if (typeof loadLibraryIndex === 'function') {
+      const loading = loadLibraryIndex();
+      renderLibraryBrowser();
+      await loading;
+    }
+    renderLibraryBrowser();
+    const selected = libraryBrowserState.selected;
+    if (selected) loadLibraryBrowserFile(libraryBrowserFilePath(selected.modelId, selected.version, selected.category));
+  }
+
+  (function wireLibraryBrowser() {
+    const panel = document.getElementById('libraryBrowser');
+    if (!panel) return;
+    panel.addEventListener('click', event => {
+      if (event.target.closest('[data-lib-close]')) { closeLibraryBrowser(); return; }
+      if (event.target.closest('select')) return;
+      const attr = event.target.closest('[data-lib-attr]');
+      if (attr) {
+        const selected = JSON.parse(attr.dataset.libAttr);
+        libraryBrowserState.selected = selected;
+        loadLibraryBrowserFile(libraryBrowserFilePath(selected.modelId, selected.version, selected.category));
+        renderLibraryBrowser();
+        return;
+      }
+      const node = event.target.closest('[data-lib-node]');
+      if (!node) return;
+      const key = node.dataset.libNode;
+      const open = libraryBrowserState.open;
+      if (open.has(key)) open.delete(key); else open.add(key);
+      // Opening a category reads its file, so the details are ready when an attribute is clicked.
+      const match = open.has(key) && key.match(/^cat:(.+)@([^@:]+):([a-z_]+)$/);
+      if (match) {
+        const model = libraryBrowserModels().find(item => item.model_id === match[1]);
+        const entry = model && (model.versions || []).find(item => item.version === match[2]);
+        const hasValues = entry && Object.values(entry.values || {}).some(item => item?.category === match[3]);
+        if (hasValues) loadLibraryBrowserFile(libraryBrowserFilePath(match[1], match[2], match[3]));
+      }
+      renderLibraryBrowser();
+    });
+    panel.addEventListener('change', event => {
+      const select = event.target.closest('select[data-lib-version]');
+      if (!select) return;
+      const modelId = select.dataset.libVersion;
+      libraryBrowserState.versions[modelId] = select.value;
+      const selected = libraryBrowserState.selected;
+      if (selected && selected.modelId === modelId) libraryBrowserState.selected = null;
+      // Keep the same categories open in the version now shown.
+      LIBRARY_BROWSER_CATEGORIES.forEach(([category]) => {
+        const wasOpen = [...libraryBrowserState.open].some(key => key.startsWith(`cat:${modelId}@`) && key.endsWith(`:${category}`));
+        if (!wasOpen) return;
+        const key = `cat:${modelId}@${select.value}:${category}`;
+        libraryBrowserState.open.add(key);
+        const model = libraryBrowserModels().find(item => item.model_id === modelId);
+        const entry = model && (model.versions || []).find(item => item.version === select.value);
+        if (entry && Object.values(entry.values || {}).some(item => item?.category === category)) {
+          loadLibraryBrowserFile(libraryBrowserFilePath(modelId, select.value, category));
+        }
+      });
+      renderLibraryBrowser();
+    });
+    document.getElementById('libraryBrowserReload')?.addEventListener('click', reloadLibraryBrowser);
+    document.getElementById('libraryNavButton')?.addEventListener('click', openLibraryBrowser);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) closeLibraryBrowser();
+    });
+  })();
+  // ── /Library browser ──
+</script>
 </html>

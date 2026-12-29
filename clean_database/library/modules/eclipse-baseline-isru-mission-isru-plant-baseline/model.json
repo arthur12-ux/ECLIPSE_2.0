@@ -1,0 +1,67 @@
+{
+  "model_id": "eclipse-baseline-isru-mission-isru-plant-baseline",
+  "module_type": "ISRUPlant",
+  "model_name": "ISRU_Mission ISRU plant baseline",
+  "provider": "ECLIPSE baseline",
+  "status": "accepted",
+  "created_at": "2026-12-23T03:25:03Z",
+  "updated_at": "2026-12-23T12:21:17Z",
+  "latest_version": "v2",
+  "versions": [
+    {
+      "version": "v1",
+      "created_at": "2026-12-23T03:25:03Z",
+      "submission": "submissions/20261223T032503Z_eclipse_baseline_ISRUPlant.csv",
+      "added": [
+        "processingRate",
+        "conversionEfficiency",
+        "regHeadGrade",
+        "ilmeniteRecoveryFraction",
+        "beneficiationRegolithMultiplier",
+        "waterRecoveryFraction",
+        "excavationEnergyCoeff",
+        "transportEnergyCoeff",
+        "gangueTransportEnergyCoeff",
+        "liftHeight",
+        "gangueTransportDist",
+        "reactorEnergyCoeff",
+        "electrolysisEnergyCoeff",
+        "liquefactionEnergyCoeff",
+        "ISRUPlant_dims.length",
+        "ISRUPlant_dims.width",
+        "ISRUPlant_dims.height",
+        "ISRUPlant_dims.metersPerUnit",
+        "ISRUPlant_dims.upAxis"
+      ],
+      "changed": []
+    },
+    {
+      "version": "v2",
+      "created_at": "2026-12-23T12:21:17Z",
+      "submission": "submissions/20261223T122117Z_eclipse_baseline_ISRUPlant.csv",
+      "based_on": "v1",
+      "added": [
+        "processingBatch",
+        "inputStorageCapacity",
+        "loxStorageEnergyCoeff"
+      ],
+      "changed": []
+    }
+  ],
+  "submissions": [
+    {
+      "file": "submissions/20261223T032503Z_eclipse_baseline_ISRUPlant.csv",
+      "received_at": "2026-12-23T03:25:03Z",
+      "vocabulary": "library",
+      "gatekeeper": "passed",
+      "version": "v1"
+    },
+    {
+      "file": "submissions/20261223T122117Z_eclipse_baseline_ISRUPlant.csv",
+      "received_at": "2026-12-23T12:21:17Z",
+      "vocabulary": "library",
+      "gatekeeper": "passed",
+      "version": "v2"
+    }
+  ]
+}
