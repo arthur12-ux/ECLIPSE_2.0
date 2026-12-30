@@ -2893,6 +2893,12 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       .des-req-check .dq-counts { display: flex; flex-wrap: wrap; gap: 6px; }
       .des-req-check .dq-count { padding: 3px 9px; border-radius: 999px; font-weight: 700; color: var(--vd); border: 1px solid rgba(var(--vd-rgb),0.45); background: rgba(var(--vd-rgb),0.1); }
       .des-req-check .dq-muted { color: var(--text3); font-size: 10px; font-weight: 400; }
+      .des-req-check .dq-unchecked { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid rgba(255,211,110,0.4); border-radius: 10px; background: rgba(255,211,110,0.08); font-size: 12px; }
+      .des-req-check .dq-unchecked > div { flex: 1; min-width: 0; }
+      .des-req-check .dq-unchecked b { display: block; color: #ffd36e; font-size: 13px; }
+      .des-req-check .dq-unchecked-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ffd36e; color: #241a03; font-weight: 800; }
+      .des-req-check .dq-unchecked a { flex: none; padding: 6px 12px; border: 1px solid rgba(255,211,110,0.5); border-radius: 8px; color: #ffd36e; text-decoration: none; font-weight: 700; }
+      .des-req-check .dq-unchecked a:hover, .des-req-check .dq-unchecked a:focus-visible { background: rgba(255,211,110,0.16); }
       .des-req-check .dq-warn { color: #ffd36e; margin-bottom: 8px; font-size: 10px; }
       .des-req-check .dq-summary { display: grid; grid-template-columns: minmax(230px,0.8fr) minmax(0,1.3fr) minmax(0,1.3fr); gap: 12px; margin-bottom: 12px; }
       @media (max-width: 1100px) { .des-req-check .dq-summary { grid-template-columns: 1fr; } }
@@ -4483,10 +4489,10 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const dqDiagram = { slug: null, model: null };
       const DQ_NO_VIS = { visible: new Set(), hits: new Set(), narrowing: false, dim: () => false };
       async function dqLoadModel(slug, checkReqs) {
-        let model = null;
+        let model = null, own = false;
         for (const candidate of [...new Set([slug, REFERENCE_SCENARIO])]) {
           const json = await readScenarioJson(candidate);
-          if (Array.isArray(json?.requirements) && json.requirements.length) { model = json; break; }
+          if (Array.isArray(json?.requirements) && json.requirements.length) { model = json; own = candidate === slug; break; }
         }
         if (!model) return null;
         const reqs = model.requirements;
@@ -4499,7 +4505,27 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           const st = dqStatus(r);
           if (st) verdicts.set(r.id || r.name, { status: st, branch: r.status === 'no_criterion' });
         });
-        return { ...base, scores, verdicts, diagramOpen: new Set(['@pkg:all', '@l1:all']), selected: null };
+        return { ...base, own, scores, verdicts, diagramOpen: new Set(['@pkg:all', '@l1:all']), selected: null };
+      }
+      // Requirements of the model the last check has not seen as they are now: added or changed since.
+      function dqUnchecked(model, checkReqs) {
+        if (!model?.own) return { added: [], changed: [] };
+        const signature = r => JSON.stringify([r.text || '', (r.constraints || []).map(c => c.expression || '')]);
+        const checked = new Map(checkReqs.map(r => [r.id || r.name, signature(r)]));
+        return {
+          added: model.reqs.filter(r => !checked.has(keyOf(r))).map(keyOf),
+          changed: model.reqs.filter(r => checked.has(keyOf(r)) && checked.get(keyOf(r)) !== signature(r)).map(keyOf)
+        };
+      }
+      function dqUncheckedHtml({ added, changed }) {
+        const total = added.length + changed.length;
+        if (!total) return '';
+        const count = [added.length && `${added.length} requirement${added.length > 1 ? 's' : ''} added`,
+          changed.length && `${changed.length}${added.length ? '' : ` requirement${changed.length > 1 ? 's' : ''}`} changed`].filter(Boolean).join(' and ');
+        const ids = [...added, ...changed];
+        return `<div class="dq-unchecked" role="status"><span class="dq-unchecked-mark" aria-hidden="true">!</span>
+          <div><b>${count} since the last run</b><span>${ids.slice(0, 6).map(esc).join(', ')}${ids.length > 6 ? ` and ${ids.length - 6} more` : ''}: not checked yet. Run the DES again to get ${total > 1 ? 'their verdicts' : 'its verdict'}.</span></div>
+          <a href="#des">Go to the DES</a></div>`;
       }
       function dqRenderDiagram(view) {
         const m = dqDiagram.model;
@@ -4542,9 +4568,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <td class="dq-muted">${esc(sources[c.source] || '—')}${c.evidence && (c.value !== null && c.value !== undefined) ? `<div>${esc(c.evidence)}</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table>`;
       }
+      let dqLastData = null;
       window.renderDesRequirementsCheck = async function (data) {
         const host = document.getElementById('desReqCheck');
         if (!host) return;
+        dqLastData = data;
         const slug = data?.scenario_slug || (typeof currentScenarioSlug !== 'undefined' ? currentScenarioSlug : null);
         const empty = document.getElementById('rsComplianceEmpty');
         if (!data || data.status === 'error' || !slug) {
@@ -4571,8 +4599,14 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         window.setResultsChip?.('rsChipCompliance',
           `<b class="vd-pass">✓ ${s.pass || 0}</b><b class="vd-fail">✗ ${s.fail || 0}</b><b class="vd-inconclusive">? ${s.inconclusive || 0}</b>`,
           (s.fail || 0) ? 'fail' : 'pass');
-        if (dqDiagram.slug !== slug || !dqDiagram.model) { dqDiagram.model = await dqLoadModel(slug, reqs); dqDiagram.slug = slug; }
-        else dqDiagram.model.verdicts = (await dqLoadModel(slug, reqs))?.verdicts || dqDiagram.model.verdicts;
+        // Always the current requirements; the folds of the diagram are kept for the same scenario.
+        const model = await dqLoadModel(slug, reqs);
+        if (model && dqDiagram.slug === slug && dqDiagram.model) model.diagramOpen = dqDiagram.model.diagramOpen;
+        if (model || dqDiagram.slug !== slug) dqDiagram.model = model;
+        dqDiagram.slug = slug;
+        const unchecked = dqUnchecked(model, reqs);
+        const uncheckedCount = unchecked.added.length + unchecked.changed.length;
+        if (uncheckedCount) window.setResultsChip?.('rsChipCompliance', `${uncheckedCount} not checked yet: run the DES again`);
 
         const renderView = () => {
           const view = host.querySelector('.dq-view');
@@ -4593,6 +4627,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               <div class="dq-muted">Every requirement of ${esc(slug)} checked against this DES run${when ? ` · ${esc(when)}` : ''}. Hover an item for its value.</div></div>
             <div class="dq-counts">${DQ_ORDER.map(st => `<span class="dq-count vd-${st}">${VERDICTS[st].icon} ${s[st] || 0} ${VERDICTS[st].label.toLowerCase()}</span>`).join('')}</div>
           </div>
+          ${dqUncheckedHtml(unchecked)}
           ${(check.schema_version || 1) < 2 ? '<div class="dq-warn">This check was made with the old method, before the DES published its values under SysML names. Run the DES again to update it.</div>' : ''}
           ${stale ? '<div class="dq-warn">This check comes from another DES run than the results on screen.</div>' : ''}
           <div class="dq-summary">
@@ -5167,6 +5202,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           }
           entry.status = 'added';
           await loadRequirementsTree();
+          if (dqLastData) window.renderDesRequirementsCheck(dqLastData); // the results now miss this requirement: say so
           const added = state.reqs.find(r => normaliseStatement(r.text) === normaliseStatement(entry.d.text));
           if (added) {
             entry.id = added.id || entry.id;
