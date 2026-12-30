@@ -8,6 +8,12 @@ class CommunicationModule:
     """
     Communication module with constant and spike power consumption.
     """
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "constantPowerRate": ("constantPowerRate", "kW", "design"),
+        "totalEnergyConsumed": ("totalEnergyConsumed", "kW*h", "total"),
+    }
+
     def __init__(self, system, name, attributeDict):
         """
         Args:

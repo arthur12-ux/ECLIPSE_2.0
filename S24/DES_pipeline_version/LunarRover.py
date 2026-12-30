@@ -10,6 +10,18 @@ class LunarRover:
     """
     Lunar rover with cargo/crew capacity and energy consumption.
     """
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "maxCapacity": ("maxCapacity", "kg", "design"),
+        "batteryCapacity": ("batteryCapacity", "kW*h", "design"),
+        "energyPerKmPerKg": ("energyPerKmPerKg", "kW*h/(km*kg)", "design"),
+        "hoursPerKm": ("hoursPerKm", "h/km", "design"),
+        "batteryCharge": ("batteryCharge", "kW*h", "state"),
+        "totalDistanceTraveled": ("totalDistanceTraveled", "km", "total"),
+        "totalEnergyConsumed": ("totalEnergyConsumed", "kW*h", "total"),
+        "loadPerDelivery": (None, "kg", "trip"),
+    }
+
     def __init__(self, system, name, roverType, attributeDict, equations=None):
         """
         Args:
@@ -37,6 +49,19 @@ class LunarRover:
         self.sourceAttributes = dict(attributeDict)
         self.scenarioEquations = equations or ""
         self.lastEquationOutputs = {}
+        self.tripRecords = []  # One record per completed round trip, by SysML attribute name
+
+    def startTrip(self):
+        """Totals before a round trip, to give back to endTrip."""
+        return self.totalDistanceTraveled, self.totalEnergyConsumed
+
+    def endTrip(self, start, delivered):
+        """Record a completed round trip (loaded outbound leg + empty return)."""
+        self.tripRecords.append({
+            "totalDistanceTraveled": self.totalDistanceTraveled - start[0],
+            "totalEnergyConsumed": self.totalEnergyConsumed - start[1],
+            "loadPerDelivery": delivered,
+        })
 
     def evaluateTransport(self, resource, cargo_mass, distance, slope_deg=0.0):
         resource = str(resource)

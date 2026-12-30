@@ -2,20 +2,28 @@
 
 Inputs
   * clean_database/json/<slug>/<slug>.json  ->  "requirements" (written by the SysML parser)
-  * outputs/scenarios/<slug>/des_results.json  (written by run_des.yml)
+  * outputs/scenarios/<slug>/des_results.json  ->  results.SysML_Values: the values of the run under
+    their SysML names, published by the DES (S24/DES_pipeline_version/sysml_results.py)
 Output
   * outputs/scenarios/<slug>/requirements_check.json
 
-For each constraint of a requirement (`attribute <op> value [unit]`), EVIDENCE says where its value
-is found: the configuration the DES actually ran with ("config"), a simulation result ("des"), or,
-when the DES has neither, the value written in the SysML model ("model"). Rules:
-  * subject = a module: every simulated copy of the module must meet the constraint, the verdict is
-    the worst copy; subject = LSP1 (the system): one value for the whole system;
+A constraint `module.attribute <op> value [unit]` is compared with the value the DES published for that
+same attribute. There is no other source: when the DES gives no value, the verdict is "inconclusive" with
+the reason. The value written in the SysML model is never used as a result (it is often an initial value).
+Rules:
+  * subject = a module: every simulated copy must meet the constraint, the verdict is the worst copy;
+    subject = LSP1 (the system): one value for the whole system;
   * a module that is not active in the scenario makes its requirements "not_applicable";
-  * units are converted when needed (e.g. hours -> days);
-  * time base: a "per trip" limit checked against a total over the run passes when the total itself
-    is under the limit (each trip is then under it too), otherwise it is "inconclusive"; a limit
-    "during an N hour period" is compared to the average energy per N hours.
+  * units are converted when needed (e.g. hours -> days), and an unknown conversion is "inconclusive";
+  * time base, from the statement (docs/REQUIREMENTS_CONVENTION.md):
+      "per trip / per delivery mission"  worst completed round trip,
+      "per cycle / per batch"            worst processing cycle,
+      "during an N hour period"          worst window of N hours,
+      otherwise                          the total over the run;
+  * a level that goes up and down (battery charge, stored LOX): "maintain / keep / at all times" looks at
+    its worst value, "during a mission simulation" at its value at the end of the run. When the statement
+    says neither and the verdict depends on it, it is "inconclusive";
+  * a run shorter than the required mission duration proves nothing: "inconclusive", not "fail".
 Verdicts: pass / fail / inconclusive / not_applicable (no_criterion for a requirement without a
 constraint). "status" is the verdict of the requirement's own criterion; "rollup" adds the
 verdicts of its detailed requirements (nesting) and of the requirements derived from it
@@ -35,16 +43,13 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 SYSTEM = "LSP1"
 PASS, FAIL, INCONCLUSIVE, NOT_APPLICABLE, NO_CRITERION = "pass", "fail", "inconclusive", "not_applicable", "no_criterion"
 
-Instances = List[Tuple[str, Any]]
+RERUN = "These DES results were written before the DES published its values under SysML names: run the DES again."
 
-
-# ---------------------------------------------------------------------------------------
-# Reading the DES results
 
 def _dig(data: Any, path: str) -> Any:
     for key in path.split("."):
@@ -54,115 +59,20 @@ def _dig(data: Any, path: str) -> Any:
     return data
 
 
-def _copies(results: Dict[str, Any], section: str, path: str) -> Instances:
-    """One value per simulated copy of a module (fleet totals left out)."""
-    block = results.get(section) or {}
-    return [(name, _dig(entry, path)) for name, entry in block.items()
-            if name != "Fleet_Totals" and isinstance(entry, dict)]
-
-
-def _one(results: Dict[str, Any], path: str, name: str = "") -> Instances:
-    return [(name or path.split(".")[0], _dig(results, path))]
-
-
-def _delivery_rate(results: Dict[str, Any]) -> Instances:
-    delivered = _dig(results, "MoEs.Total_LOX_Delivered_kg")
-    hours = _dig(results, "Sim_Metrics.Simulation_Duration_hr")
-    value = delivered / hours if isinstance(delivered, (int, float)) and hours else None
-    return [("LSP1", value)]
-
-
-class Evidence:
-    def __init__(self, source: str, label: str, path: str, unit: Optional[str],
-                 read: Optional[Callable[[Dict[str, Any]], Instances]], basis: str = "run", note: str = ""):
-        self.source, self.label, self.path, self.unit = source, label, path, unit
-        self.read, self.basis, self.note = read, basis, note
-
-
-CFG = "Scenario_Config."
-
-# Module.attribute -> where its value comes from. "basis": what the value covers
-# (run = the whole simulated run, cycle = one processing cycle, design = a fixed value).
-EVIDENCE: Dict[str, Evidence] = {
-    # System (LSP1)
-    "LSP1.missionDuration": Evidence("des", "Simulated duration", "Sim_Metrics.Simulation_Duration_hr", "h",
-                                     lambda r: _one(r, "Sim_Metrics.Simulation_Duration_hr", "LSP1"), "design"),
-    "LSP1.loxDeliveryRate": Evidence("des", "LOX delivered / simulated hours",
-                                     "MoEs.Total_LOX_Delivered_kg / Sim_Metrics.Simulation_Duration_hr",
-                                     "kg/h", _delivery_rate, "design"),
-    "LSP1.landingLatitude": Evidence("none", "Landing site latitude", "", None, None,
-                                     note="The landing site is chosen in Urban Planning: it is not in the DES results."),
-    "LSP1.landingLongitude": Evidence("none", "Landing site longitude", "", None, None,
-                                      note="The landing site is chosen in Urban Planning: it is not in the DES results."),
-    # ISRU plant (one entry per plant in ISRU_Plants)
-    "ISRUPlant.processingRate": Evidence("config", "Processing rate the DES ran with", CFG + "isru.processing_rate_kg_hr",
-                                         "kg/h", lambda r: _one(r, CFG + "isru.processing_rate_kg_hr", "ISRUPlant"), "design"),
-    "ISRUPlant.regolithReceived": Evidence("des", "Regolith received", "ISRU_Plants.<plant>.Regolith_Received_kg", "kg",
-                                           lambda r: _copies(r, "ISRU_Plants", "Regolith_Received_kg")),
-    "ISRUPlant.LOXStored": Evidence("des", "LOX produced", "ISRU_Plants.<plant>.Total_LOX_Production_kg", "kg",
-                                    lambda r: _copies(r, "ISRU_Plants", "Total_LOX_Production_kg")),
-    "ISRUPlant.totalEnergyConsumed": Evidence("des", "Energy per processing cycle",
-                                              "ISRU_Plants.<plant>.Equation_Outputs.EnergyConsumed", "kW*h",
-                                              lambda r: _copies(r, "ISRU_Plants", "Equation_Outputs.EnergyConsumed"), "cycle"),
-    "ISRUPlant.processingUptime": Evidence("des", "Operational hours", "ISRU_Plants.<plant>.Total_Operational_Hours", "h",
-                                           lambda r: _copies(r, "ISRU_Plants", "Total_Operational_Hours")),
-    # Regolith rover (one entry per rover in Regolith_Cargo_Rovers)
-    "RegolithRover.maxCapacity": Evidence("config", "Cargo capacity the DES ran with", CFG + "rovers.regolith.max_capacity_kg",
-                                          "kg", lambda r: _one(r, CFG + "rovers.regolith.max_capacity_kg", "RegolithRover"), "design"),
-    "RegolithRover.loadPerDelivery": Evidence("config", "Load per trip the DES ran with", CFG + "regolith.rover_load_kg",
-                                              "kg", lambda r: _one(r, CFG + "regolith.rover_load_kg", "RegolithRover"), "design"),
-    "RegolithRover.totalEnergyConsumed": Evidence("des", "Energy consumed over the run",
-                                                  "Regolith_Cargo_Rovers.<rover>.Energy_Consumed_kWh", "kW*h",
-                                                  lambda r: _copies(r, "Regolith_Cargo_Rovers", "Energy_Consumed_kWh")),
-    "RegolithRover.batteryCapacity": Evidence("des", "Battery capacity", "Regolith_Cargo_Rovers.<rover>.Battery_Capacity_kWh",
-                                              "kW*h", lambda r: _copies(r, "Regolith_Cargo_Rovers", "Battery_Capacity_kWh"), "design"),
-    "RegolithRover.totalDistanceTraveled": Evidence("des", "Distance travelled", "Regolith_Cargo_Rovers.<rover>.Total_Distance_km",
-                                                    "km", lambda r: _copies(r, "Regolith_Cargo_Rovers", "Total_Distance_km")),
-    # LOX rover (one entry per rover in LOX_Cargo_Rovers)
-    "LOXRover.maxCapacity": Evidence("config", "Cargo capacity the DES ran with", CFG + "rovers.lox.max_capacity_kg",
-                                     "kg", lambda r: _one(r, CFG + "rovers.lox.max_capacity_kg", "LOXRover"), "design"),
-    "LOXRover.batteryCapacity": Evidence("des", "Battery capacity", "LOX_Cargo_Rovers.<rover>.Battery_Capacity_kWh",
-                                         "kW*h", lambda r: _copies(r, "LOX_Cargo_Rovers", "Battery_Capacity_kWh"), "design"),
-    "LOXRover.totalEnergyConsumed": Evidence("des", "Energy consumed over the run", "LOX_Cargo_Rovers.<rover>.Energy_Consumed_kWh",
-                                             "kW*h", lambda r: _copies(r, "LOX_Cargo_Rovers", "Energy_Consumed_kWh")),
-    "LOXRover.hoursPerKm": Evidence("config", "Travel time per km the DES ran with", CFG + "rovers.travel_time_hr_per_km",
-                                    "h/km", lambda r: _one(r, CFG + "rovers.travel_time_hr_per_km", "LOXRover"), "design"),
-    # Propellant depot
-    "PropellantDepot.loxStored": Evidence("des", "LOX stored in the depot", "Propellant_Depots.<depot>.LOX_Stored_kg", "kg",
-                                          lambda r: _copies(r, "Propellant_Depots", "LOX_Stored_kg")),
-    "PropellantDepot.loxStorageCapacity": Evidence("none", "LOX storage capacity", "", None, None,
-                                                   note="Design value not modelled in the DES: needs a review."),
-    # ISRU excavation
-    "ISRUExcavation.regolithDelivered": Evidence("des", "Regolith delivered to the plants", "MoEs.Total_Regolith_Received_kg",
-                                                 "kg", lambda r: _one(r, "MoEs.Total_Regolith_Received_kg", "ISRUExcavation")),
-    # Solar power system
-    "SolarPowerSystem.powerOutput": Evidence("config", "Power output the DES ran with", CFG + "power.supply.power_output_kw",
-                                             "kW", lambda r: _one(r, CFG + "power.supply.power_output_kw", "SolarPowerSystem"), "design"),
-    "SolarPowerSystem.batteryCapacity": Evidence("des", "Battery capacity", "Solar_Power_System.Battery_Capacity_kWh", "kW*h",
-                                                 lambda r: _one(r, "Solar_Power_System.Battery_Capacity_kWh", "SolarPowerSystem"), "design"),
-    "SolarPowerSystem.totalEnergyGenerated": Evidence("des", "Energy generated", "Solar_Power_System.Total_Generated_kWh", "kW*h",
-                                                      lambda r: _one(r, "Solar_Power_System.Total_Generated_kWh", "SolarPowerSystem")),
-    # Launch and landing site, habitat
-    "LaunchLandingZone.utilitiesPowerRate": Evidence("config", "Utility power the DES ran with",
-                                                     CFG + "power.module_models.LaunchLandingZone.average_kw", "kW",
-                                                     lambda r: _one(r, CFG + "power.module_models.LaunchLandingZone.average_kw",
-                                                                    "LaunchLandingZone"), "design"),
-    "HabitationModule.constantPowerRate": Evidence("config", "Continuous power the DES ran with",
-                                                   CFG + "power.module_models.HabitationModule.average_kw", "kW",
-                                                   lambda r: _one(r, CFG + "power.module_models.HabitationModule.average_kw",
-                                                                  "HabitationModule"), "design"),
-    "HabitationModule.totalEnergyConsumed": Evidence("des", "Energy consumed over the run", "Habitat.Energy_Consumed_kWh",
-                                                     "kW*h", lambda r: _one(r, "Habitat.Energy_Consumed_kWh", "HabitationModule")),
-}
-
 # Unit conversions: (from, to) -> factor. kWh and kW*h are the same unit.
 _UNIT_ALIASES = {"kWh": "kW*h", "hr": "h", "day": "d", "days": "d", "°": "°", "deg": "°"}
 _CONVERSIONS = {("h", "d"): 1 / 24, ("d", "h"): 24.0, ("min", "h"): 1 / 60, ("h", "min"): 60.0,
-                ("W*h", "kW*h"): 1e-3, ("kW*h", "W*h"): 1e3, ("t", "kg"): 1e3, ("kg", "t"): 1e-3}
+                ("W*h", "kW*h"): 1e-3, ("kW*h", "W*h"): 1e3, ("t", "kg"): 1e3, ("kg", "t"): 1e-3,
+                ("W", "kW"): 1e-3, ("kW", "W"): 1e3, ("m", "km"): 1e-3, ("km", "m"): 1e3,
+                ("kW*h", "MW*h"): 1e-3, ("kW", "MW"): 1e-3, ("kg/h", "t/h"): 1e-3, ("kg/h", "kg/d"): 24.0}
 
 _PER_TRIP = re.compile(r"\bper\s+(?:transport\s+mission|delivery(?:\s+mission|\s+trip)?|trip)\b", re.I)
 _PER_CYCLE = re.compile(r"\b(?:per|during a single)\b[^.]*\b(?:cycle|batch)\b", re.I)
-_PERIOD = re.compile(r"\bduring an?\s+(\d+(?:\.\d+)?)\s*-?\s*hours?\b", re.I)
+_PERIOD = re.compile(r"\b(?:during|per|(?:in|over|within)\s+any)\s+(?:an?\s+|any\s+)?(\d+(?:\.\d+)?)\s*-?\s*h(?:ours?|r)?\b", re.I)
+_PER_TIME = re.compile(r"\b(?:per|each|every)\s+(day|hour)\b", re.I)
+_PER_OTHER = re.compile(r"\bper\s+(?!cent\b)([a-z]+)", re.I)
+_ALWAYS = re.compile(r"\b(?:maintain|keep|remain|stay|at all times|always|never|continuous(?:ly)?|throughout)\b", re.I)
+_OVER_RUN = re.compile(r"\b(?:during|over|by the end of|at the end of)\s+(?:a|an|the)\s+(?:\w+\s+)?(?:mission|simulation|run)\b", re.I)
 
 
 def _unit(unit: Optional[str]) -> Optional[str]:
@@ -174,8 +84,10 @@ def _unit(unit: Optional[str]) -> Optional[str]:
 
 def _convert(value: float, src: Optional[str], dst: Optional[str]) -> Optional[float]:
     src, dst = _unit(src), _unit(dst)
-    if not src or not dst or src == dst:
+    if src == dst or not dst:
         return value
+    if not src:
+        return None
     factor = _CONVERSIONS.get((src, dst))
     return value * factor if factor is not None else None
 
@@ -205,7 +117,77 @@ def _module_of(constraint: Dict[str, Any], req: Dict[str, Any]) -> str:
     return parts[1] if len(parts) > 1 else SYSTEM
 
 
-def check_constraint(constraint: Dict[str, Any], req: Dict[str, Any], results: Dict[str, Any],
+def _worst(low: float, high: float, operator: str, target: float) -> float:
+    """The value between low and high that is the hardest on the constraint."""
+    if operator in (">=", ">"):
+        return low
+    if operator in ("<=", "<"):
+        return high
+    return max((low, high), key=lambda v: abs(v - target))
+
+
+def _window_extremes(hourly: List[float], hours: float) -> Optional[Tuple[float, float]]:
+    """Lowest and highest amount accumulated in any window of `hours` hours."""
+    n = int(hours)
+    if n != hours or n < 1 or len(hourly) <= n:
+        return None
+    amounts = [b - a for a, b in zip(hourly, hourly[n:])]
+    return min(amounts), max(amounts)
+
+
+def _measure(entry: Dict[str, Any], text: str, operator: str, target: float,
+             scale: float) -> Tuple[Optional[float], str, str]:
+    """(value the statement is about, what it is, note). `scale` converts to the unit of the target.
+    The value is None when the run or the statement does not say which value counts."""
+    kind = entry.get("kind")
+
+    def worst(low: float, high: float) -> float:
+        return _worst(low * scale, high * scale, operator, target)
+
+    if kind in ("total", "trip"):
+        for pattern, basis, what in ((_PER_TRIP, "per_trip", "trip"), (_PER_CYCLE, "per_cycle", "processing cycle")):
+            if kind == "trip" and basis == "per_trip" or pattern.search(text):
+                stats = entry.get(basis)
+                if not stats:
+                    return None, f"per {what}", f"The DES has no completed {what} to check for this quantity."
+                return worst(stats["min"], stats["max"]), f"Worst {what}", f"{stats['count']} completed {what}s checked."
+        period, per_time = _PERIOD.search(text), _PER_TIME.search(text)
+        if period or per_time:
+            hours = float(period.group(1)) if period else 24.0 if per_time.group(1).lower() == "day" else 1.0
+            extremes = _window_extremes(entry.get("hourly") or [], hours)
+            if extremes is None:
+                return None, f"per {hours:g} h", f"The run is too short to hold a full period of {hours:g} h."
+            return worst(*extremes), f"Worst {hours:g} h period", ""
+        other = _PER_OTHER.search(text)
+        if other:
+            return None, "Total over the run", (f"The DES gives a total over the run, the statement asks for a value "
+                                                f"per {other.group(1)}: not a time base the check knows.")
+        return entry["value"] * scale, "Total over the run", ""
+    if kind == "rate":
+        return entry["value"] * scale, "Average over the run", ""
+    if kind == "run":
+        value = entry["value"] * scale
+        if operator in (">=", ">") and not _compare(value, operator, target):
+            return None, "Simulated duration", (f"The run only covers {entry['value']:g} {entry['unit']}: it cannot "
+                                                "show the required duration. Simulate at least that long to conclude.")
+        return value, "Simulated duration", ""
+
+    # design or state: the value may have changed during the run
+    low, high, end = entry["min"], entry["max"], entry["value"]
+    if low == high:
+        return end * scale, "Value the DES ran with" if kind == "design" else "Value during the run", ""
+    if _ALWAYS.search(text):
+        return worst(low, high), "Worst value of the run", ""
+    if _OVER_RUN.search(text):
+        return end * scale, "Value at the end of the run", ""
+    if len({_compare(v * scale, operator, target) for v in (low, high, end)}) == 1:
+        return worst(low, high), "Worst value of the run", ""
+    return None, "Value during the run", (
+        f"The value goes from {low * scale:g} to {high * scale:g} during the run and ends at {end * scale:g}: the "
+        "statement must say which one counts (“maintain” = at all times, “during a mission simulation” = at the end).")
+
+
+def check_constraint(constraint: Dict[str, Any], req: Dict[str, Any], published: Optional[Dict[str, Any]],
                      active: List[str]) -> Dict[str, Any]:
     module = _module_of(constraint, req)
     attribute = constraint.get("attribute") or constraint.get("variable")
@@ -224,72 +206,58 @@ def check_constraint(constraint: Dict[str, Any], req: Dict[str, Any], results: D
     if module != SYSTEM and active and module not in active:
         out.update(status=NOT_APPLICABLE, note=f"{module} is not active in this scenario.")
         return out
-    if not isinstance(target, (int, float)) or operator not in (">=", ">", "<=", "<", "==", "!="):
+    if isinstance(target, bool) or not isinstance(target, (int, float)) or operator not in (">=", ">", "<=", "<", "==", "!="):
         out["note"] = "The target is not a number: nothing to compare."
         return out
+    if not published:
+        out["note"] = RERUN
+        return out
 
-    evidence = EVIDENCE.get(f"{module}.{attribute}")
-    values: Instances = []
-    if evidence is not None and evidence.read is not None:
-        values = [(name, v) for name, v in evidence.read(results) if isinstance(v, (int, float))]
-        out.update(source=evidence.source, evidence=evidence.label, evidence_path=evidence.path, basis=evidence.basis)
-        src_unit = evidence.unit
-    if not values:
-        # No value in the DES: fall back on the value written in the SysML model, if any.
-        model_value = constraint.get("model_value")
-        if isinstance(model_value, (int, float)) and not (evidence is not None and evidence.basis == "run"):
-            values = [(module, model_value)]
-            out.update(source="model", evidence="Value in the SysML model", evidence_path=f"{module}.{attribute}",
-                       basis="design")
-            src_unit = unit
-        else:
-            ignored = _dig(results, "Scenario_Config.power.ignore_power")
-            if ignored and module == "SolarPowerSystem":
-                out["note"] = "Power was not simulated in this run (Ignore power constraints was on)."
-            else:
-                out["note"] = (evidence.note if evidence is not None and evidence.note
-                               else f"No value for {module}.{attribute} in the DES results.")
-            return out
+    copies = {name: values[attribute] for name, values in (_dig(published, f"modules.{module}") or {}).items()
+              if attribute in values}
+    if not copies:
+        reasons = _dig(published, f"not_simulated.{module}") or {}
+        out["note"] = reasons.get(attribute) or reasons.get("*") or (
+            f"The DES gives no value for {module}.{attribute}: verify this requirement another way "
+            "(analysis, inspection or test), or add the quantity to the DES.")
+        return out
 
     text = req.get("text") or ""
-    per_trip = bool(_PER_TRIP.search(text))
-    per_cycle = bool(_PER_CYCLE.search(text))
-    period = _PERIOD.search(text)
-    hours = _dig(results, "Sim_Metrics.Simulation_Duration_hr")
-    notes = []
-
+    notes: List[str] = []
     checked = []
-    for name, raw in values:
-        value = _convert(float(raw), src_unit, unit)
-        if value is None:
-            out["note"] = f"Cannot convert {src_unit} to {unit}."
+    for name, entry in copies.items():
+        out.update(source="config" if entry["kind"] == "design" else "des", basis=entry["kind"],
+                   evidence_path=f"SysML_Values.modules.{module}.<copy>.{attribute}")
+        scale = _convert(1.0, entry.get("unit"), unit)
+        if scale is None:
+            out["note"] = f"Cannot compare {entry.get('unit') or 'a number without unit'} (DES) with {unit} (requirement)."
             return out
-        if period and out["basis"] == "run" and isinstance(hours, (int, float)) and hours > 0:
-            window = float(period.group(1))
-            value = value * window / hours
-            if not notes:
-                notes.append(f"Average per {period.group(1)} h over the {hours:g} h run.")
-        ok = _compare(value, operator, float(target))
-        status = PASS if ok else FAIL
-        if per_trip and out["basis"] == "run":
-            # A total under a per-trip limit means every trip is under it; above it, the run cannot tell.
-            if not ok or operator not in ("<=", "<"):
-                status = INCONCLUSIVE
-            if not notes:
-                notes.append("The requirement is per trip; the DES gives a total over the run.")
-        if per_cycle and out["basis"] not in ("cycle", "design") and not ok:
-            status = INCONCLUSIVE
-        checked.append({"name": name, "value": round(value, 6), "status": status,
-                        "margin": round(_margin(value, operator, float(target)) or 0.0, 6)})
+        if not unit and entry.get("unit"):
+            notes.append(f"The requirement gives no unit: compared in {entry['unit']}, the unit of the DES.")
+        value, what, note = _measure(entry, text, operator, float(target), scale)
+        out["evidence"] = what
+        if note:
+            notes.append(f"{name}: {note}" if len(copies) > 1 else note)
+        if value is None:
+            checked.append({"name": name, "value": None, "status": INCONCLUSIVE, "margin": None})
+            continue
+        checked.append({"name": name, "value": float(f"{value:.10g}"),
+                        "status": PASS if _compare(value, operator, float(target)) else FAIL,
+                        "margin": float(f"{_margin(value, operator, float(target)) or 0.0:.10g}")})
+
+    # A parameter the DES ran with that is not the one of the SysML model
+    model_value = constraint.get("model_value")
+    if out["source"] == "config" and isinstance(model_value, (int, float)) and checked[0]["value"] is not None \
+            and abs(model_value - checked[0]["value"]) > 1e-9 * max(1.0, abs(model_value)):
+        notes.append(f"The SysML model says {model_value:g}; the DES ran with {checked[0]['value']:g}.")
 
     out["instances"] = checked
-    statuses = [c["status"] for c in checked]
-    worst = min(checked, key=lambda c: (c["status"] != FAIL, c["status"] != INCONCLUSIVE, c["margin"]))
+    worst = min(checked, key=lambda c: (c["status"] != FAIL, c["status"] != INCONCLUSIVE, c["margin"] or 0.0))
     out["value"], out["margin"] = worst["value"], worst["margin"]
-    if target:
+    if target and worst["margin"] is not None:
         out["margin_pct"] = round(100 * worst["margin"] / abs(float(target)), 2)
-    out["status"] = FAIL if FAIL in statuses else INCONCLUSIVE if INCONCLUSIVE in statuses else PASS
-    out["note"] = " ".join(notes)
+    out["status"] = worst["status"]
+    out["note"] = " ".join(dict.fromkeys(notes))
     return out
 
 
@@ -326,13 +294,13 @@ def _active_modules(des: Dict[str, Any]) -> List[str]:
 
 
 def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, Any]:
-    results = des.get("results") or {}
+    published = _dig(des, "results.SysML_Values")
     active = _active_modules(des)
     entries: Dict[str, Dict[str, Any]] = {}
     order: List[str] = []
     for req in requirements:
         key = req.get("id") or req.get("name")
-        constraints = [check_constraint(c, req, results, active) for c in req.get("constraints") or []]
+        constraints = [check_constraint(c, req, published, active) for c in req.get("constraints") or []]
         status = _combine([c["status"] for c in constraints]) if constraints else NO_CRITERION
         entries[key] = {"id": req.get("id"), "name": req.get("name"), "level": _level(req),
                         "text": req.get("text") or "",
@@ -388,7 +356,7 @@ def run(slug: str, root: Path = Path("."), des_path: Optional[Path] = None,
     out_path = out_path or out_dir / "requirements_check.json"
     des = json.loads(des_path.read_text(encoding="utf-8"))
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "scenario": slug,
         "checked_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
         "des_results": str(des_path.relative_to(root)) if des_path.is_relative_to(root) else str(des_path),

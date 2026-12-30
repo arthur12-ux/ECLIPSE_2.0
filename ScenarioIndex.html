@@ -3172,7 +3172,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqd-leaf .rqd-name { font-size: 11px; font-weight: 600; }
 
       /* ---------- View: traceability (requirements ↔ modules) ---------- */
-      #MBSE .rqt { position: relative; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(90px,0.7fr) minmax(170px,0.55fr); }
+      #MBSE .rqt { position: relative; display: grid; grid-template-columns: minmax(0,1.55fr) minmax(90px,0.4fr) minmax(170px,0.55fr); }
       #MBSE .rqt-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
       #MBSE .rqt-reqs { grid-column: 1; display: grid; gap: 2px; align-content: start; }
       #MBSE .rqt-group { margin: 10px 0 3px; padding-left: 2px; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--lvl); }
@@ -3187,7 +3187,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rqt-req.is-sel { border-color: var(--lvl); }
       #MBSE .rqt-req.is-hit { box-shadow: inset 3px 0 0 var(--accent); }
       #MBSE .rqt-req .rq-name { font-size: 12px; }
-      #MBSE .rqt-con { font: 10px var(--mono); color: rgba(207,233,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+      #MBSE .rqt-con { font: 10px var(--mono); color: rgba(207,233,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
       #MBSE .rqt-anchor { position: absolute; right: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--lvl); box-shadow: 0 0 0 2px #0c1424; }
       #MBSE .rqt-req.is-unlinked .rqt-anchor { background: transparent; border: 1.5px dashed var(--warn); box-shadow: none; }
       #MBSE .rqt-mods { grid-column: 3; position: relative; }
@@ -3535,7 +3535,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       function constraintLabel(c) {
         if (!c.operator) return c.expression;
         const rhs = 'value' in c ? formatNumber(c.value) : c.rhs;
-        return `${c.attribute} ${OPS[c.operator] || c.operator} ${rhs}`;
+        return `${c.attribute} ${OPS[c.operator] || c.operator} ${rhs}${c.unit ? ' ' + c.unit : ''}`;
       }
       // Mission requirements are level 1; subsystem ones start at level 2 and nest below.
       function levelOf(req) {
@@ -4348,7 +4348,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       const DQ_ORDER = ['pass', 'fail', 'inconclusive', 'not_applicable'];
       // A requirement is met only when its own criterion and every requirement below it are met.
       const dqStatus = r => r.rollup || r.status;
-      const dqFmt = v => (v === null || v === undefined ? '—' : formatNumber(Math.abs(v) >= 1000 || Number.isInteger(v) ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000));
+      const dqFmt = v => (v === null || v === undefined ? '—' : v !== 0 && Math.abs(v) < 0.001 ? String(Number(v.toPrecision(3))) : formatNumber(Math.abs(v) >= 1000 || Number.isInteger(v) ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000));
       function dqTipHtml(r) {
         const st = dqStatus(r);
         const d = VERDICTS[st] || { icon: '·', label: 'No criterion' };
@@ -4539,7 +4539,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <td>${c.value === null || c.value === undefined ? '<span class="dq-muted">—</span>' : `<code>${esc(dqFmt(c.value))}${c.unit ? ' ' + esc(c.unit) : ''}</code>`}</td>
             <td><code>${esc(c.expression || '')}</code>${c.note ? `<div class="dq-muted">${esc(c.note)}</div>` : ''}</td>
             <td>${typeof c.margin_pct === 'number' && c.status !== 'not_applicable' && c.status !== 'inconclusive' ? `${c.margin_pct > 0 ? '+' : ''}${esc(dqFmt(c.margin_pct))} %` : '<span class="dq-muted">—</span>'}</td>
-            <td class="dq-muted">${esc(sources[c.source] || '—')}</td></tr>`;
+            <td class="dq-muted">${esc(sources[c.source] || '—')}${c.evidence && (c.value !== null && c.value !== undefined) ? `<div>${esc(c.evidence)}</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table>`;
       }
       window.renderDesRequirementsCheck = async function (data) {
@@ -4593,6 +4593,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
               <div class="dq-muted">Every requirement of ${esc(slug)} checked against this DES run${when ? ` · ${esc(when)}` : ''}. Hover an item for its value.</div></div>
             <div class="dq-counts">${DQ_ORDER.map(st => `<span class="dq-count vd-${st}">${VERDICTS[st].icon} ${s[st] || 0} ${VERDICTS[st].label.toLowerCase()}</span>`).join('')}</div>
           </div>
+          ${(check.schema_version || 1) < 2 ? '<div class="dq-warn">This check was made with the old method, before the DES published its values under SysML names. Run the DES again to update it.</div>' : ''}
           ${stale ? '<div class="dq-warn">This check comes from another DES run than the results on screen.</div>' : ''}
           <div class="dq-summary">
             <section class="dq-panel dq-panel-donut"><div class="dq-title">Checked requirements</div>${dqDonut(s)}
@@ -4934,15 +4935,57 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         return out;
       }
 
+      // What the DES publishes under SysML names (S24/DES_pipeline_version/sysml_attributes.json): tells, while
+      // writing a requirement, whether the check after the DES will be able to give it a verdict.
+      const desCatalogue = { data: null, loading: null };
+      function loadDesCatalogue() {
+        desCatalogue.loading ||= readRepoJson('S24/DES_pipeline_version/sysml_attributes.json').then(data => {
+          desCatalogue.data = data?.modules ? data : null;
+          if (!desCatalogue.data) { desCatalogue.loading = null; return; }
+          updateAttrList();
+          updateDraft();
+        });
+        return desCatalogue.loading;
+      }
+      const desAttribute = (module, attribute) => desCatalogue.data?.modules?.[module]?.[attribute] || null;
+      // Same time bases as S24/sysml/requirements_check.py.
+      function desVerification(d) {
+        if (!desCatalogue.data) return null;
+        const c = d.constraint, text = d.text || '';
+        const entry = desAttribute(d.module, c.attribute);
+        const given = entry?.unit ? ` The DES gives it in ${entry.unit}.` : '';
+        if (!entry) {
+          const reason = desCatalogue.data.not_simulated?.[d.module]?.[c.attribute];
+          return { ok: false, text: `${reason || 'The DES does not simulate this attribute.'} The requirement will stay “not verified” after the DES: it needs an analysis, an inspection or a test.` };
+        }
+        if (entry.kind === 'design') return { ok: true, text: `Checked after the DES: value the DES runs with (a design value, not a simulated result).${given}` };
+        if (entry.kind === 'state') {
+          const always = /\b(maintain|keep|remain|stay|at all times|always|never|throughout)\b/i.test(text);
+          const end = /\b(during|over|by the end of|at the end of)\s+(a|an|the)\s+(\w+\s+)?(mission|simulation|run)\b/i.test(text);
+          if (always) return { ok: true, text: `Checked after the DES: worst value of the run.${given}` };
+          if (end) return { ok: true, text: `Checked after the DES: value at the end of the run.${given}` };
+          return { ok: false, text: `This value changes during the run: write “maintain…” (true at all times) or “…during a mission simulation” (at the end), or the check may not conclude.${given}` };
+        }
+        if (entry.kind === 'total') {
+          const basis = /\bper\s+(transport\s+mission|delivery|trip)\b/i.test(text) ? 'worst trip'
+            : /\b(per|during a single)\b[^.]*\b(cycle|batch)\b/i.test(text) ? 'worst processing cycle'
+            : /\b(during|per)\s+(an?\s+|any\s+)?\d+(\.\d+)?\s*-?\s*h(ours?|r)?\b|\b(per|each|every)\s+(day|hour)\b/i.test(text) ? 'worst period of that length'
+            : 'total over the run, so it depends on the simulated duration (write “per trip”, “per cycle” or “per day” for another time base)';
+          return { ok: true, text: `Checked after the DES: ${basis}.${given}` };
+        }
+        return { ok: true, text: `Checked after the DES: ${{ trip: 'worst trip', rate: 'average over the run', run: 'simulated duration' }[entry.kind] || 'simulated value'}.${given}` };
+      }
+
       function updateAttrNote(d) {
         const note = $('rqfAttrNote');
         if (!note) return;
         const c = d.constraint;
         const known = c ? (state.partAttrs.get(d.module) || []).find(([name]) => name === c.attribute) : null;
-        note.classList.toggle('is-warn', !d.module || !c);
+        const check = d.module && c ? desVerification(d) : null;
+        note.classList.toggle('is-warn', !d.module || !c || check?.ok === false);
         note.textContent = !d.module ? 'Choose the module responsible to list its attributes.'
           : !c ? 'No criterion: the requirement cannot be checked. Pick an attribute to add one.'
-          : `In the ${state.source?.slug || ''} SysML: ${d.module}.${c.attribute} = ${known ? known[1] : '?'}`;
+          : `${check ? check.text + ' ' : ''}In the ${state.source?.slug || ''} SysML: ${d.module}.${c.attribute} = ${known ? known[1] : '?'}`;
         ['rqfOp', 'rqfValue', 'rqfUnit'].forEach(id => { const el = $(id); if (el) el.disabled = !c; });
       }
 
@@ -4965,6 +5008,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         return { d, id, blocked };
       }
 
+      const desHint = (module, attribute) => !desCatalogue.data ? ''
+        : ({ design: 'design value · ' }[desAttribute(module, attribute)?.kind] || (desAttribute(module, attribute) ? 'simulated · ' : 'not simulated · '));
       // The criterion can only use an attribute of the module responsible, as written in the SysML.
       function updateAttrList() {
         const sel = $('rqfAttr');
@@ -4976,7 +5021,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           : !attrs.length ? `<option value="" data-placeholder="1">${esc(module)} has no attribute in the SysML</option>`
           : '<option value="" data-placeholder="1" data-hint="cannot be checked">No criterion</option>'
             + `<optgroup label="Attributes of ${esc(module)}">${attrs.map(([name, value]) =>
-              `<option value="${esc(name)}" data-hint="now ${esc(value)}">${esc(name)}</option>`).join('')}</optgroup>`;
+              `<option value="${esc(name)}" data-hint="${desHint(module, name)}now ${esc(value)}">${esc(name)}</option>`).join('')}</optgroup>`;
         sel.disabled = !module || !attrs.length;
         sel.value = attrs.some(([name]) => name === keep) ? keep : '';
       }
@@ -4996,6 +5041,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         const parentSel = $('rqfParent');
         const modSel = $('rqfModule');
         if (!parentSel || !modSel) return;
+        loadDesCatalogue();
         const keepParent = parentSel.value, keepModule = modSel.value;
         const subs = subsystemRoots();
         parentSel.innerHTML = '<option value="" data-placeholder="1">Choose where it goes…</option>'
@@ -5515,6 +5561,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         enhanceSelect($('rqfParent'), { search: true });
         enhanceSelect($('rqfModule'), { search: true });
         enhanceSelect($('rqfAttr'), { search: true });
+        $('rqfAttr').addEventListener('change', () => {
+          // The unit of the DES, so that the requirement and the result compare directly.
+          const unit = desAttribute($('rqfModule').value, $('rqfAttr').value)?.unit;
+          if (unit && !$('rqfUnit').value) { $('rqfUnit').value = unit; updateDraft(); }
+        });
         enhanceSelect($('rqfOp'), { compact: true });
         enhanceSelect($('rqSourceSel'), { wrapClass: 'rq-select-wrap' });
         enhanceCombo($('rqfSource'), $('rqSourceList'));

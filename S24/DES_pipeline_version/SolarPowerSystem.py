@@ -9,6 +9,17 @@ class SolarPowerSystem:
     Solar panel system with battery storage and degradation capabilities.
     Manages power generation, battery charging, and power distribution.
     """
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "powerOutput": ("currentPowerOutput", "kW", "design"),
+        "powerDegradationFactor": ("powerDegradationFactor", None, "design"),
+        "batteryCapacity": ("batteryCapacity", "kW*h", "design"),
+        "batteryDegradationFactor": ("batteryDegradationFactor", None, "design"),
+        "batteryCharge": ("batteryCharge", "kW*h", "state"),
+        "totalEnergyGenerated": ("totalEnergyGenerated", "kW*h", "total"),
+        "totalEnergyFromBattery": ("totalEnergyFromBattery", "kW*h", "total"),
+    }
+
     def __init__(self, system, name, attributeDict):
         """
         Args:

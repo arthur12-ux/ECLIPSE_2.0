@@ -59,20 +59,28 @@ Each part of a requirement has its place in the model:
 
 ## 3. Making it checkable after the DES
 
-**The verification method tells the checker where to find the evidence:**
+After each run, the DES publishes its values **under the names of the SysML model** (`RegolithRover.batteryCharge`). The checker compares `module.attribute <op> value` with the published value of the same name, and with nothing else. It never uses the value written in the SysML, which is often an initial value.
 
-| Method | Evidence | Example |
+**The statement tells the checker which value counts:**
+
+| The quantity is… | Write | Value checked |
 |---|---|---|
-| Inspection / analysis of a design value | the value the DES ran with | `batteryCapacity >= 100 [kW*h]` |
-| Analysis or test by simulation | a DES result | energy per trip, distance, LOX produced |
-| Demonstration / review | a person's signed-off review | landing site location |
+| a total (energy, distance, mass) | *per trip*, *per delivery mission* | worst completed round trip |
+| | *per cycle*, *per batch* | worst processing cycle |
+| | *during a 10 hour period*, *per day* | worst period of that length |
+| | *during a mission simulation* | total over the run |
+| a level (battery charge, stored LOX) | *maintain*, *keep*, *at all times* | worst value of the run |
+| | *during a mission simulation* | value at the end of the run |
+| a design value (capacity, rate) | nothing special | the value the DES ran with |
 
-The subject sets how the checker handles several copies of a module:
+If a total has no time base, the total over the run is used. If a level has none and the verdict depends on it, the verdict is *inconclusive*.
 
-- **Subject is a module:** every copy must meet the requirement. The verdict is the worst copy (for example, 2 regolith rovers give 2 checks).
-- **Subject is the system (LSP1):** the checker uses the total over all copies.
+The subject sets how several copies of a module are handled:
 
-**A performance requirement can only be checked if the DES produces its attribute, with the same time base.** If no output of the simulation exists yet (for example `energyPerTrip`), the verdict is *inconclusive*. In that case, add the output to the DES before relying on the requirement.
+- **Subject is a module:** every copy must meet the requirement. The verdict is the worst copy.
+- **Subject is the system (LSP1):** one value for the whole system.
+
+**A quantity the DES does not simulate is never passed.** The verdict is *inconclusive*, with the reason: verify it by analysis, inspection or test. The add form tells you before you submit. To make a new quantity checkable, declare it in `SYSML_ATTRIBUTES` in its DES class, then run `python -m S24.DES_pipeline_version.sysml_results --write`.
 
 ## 4. Checklist
 

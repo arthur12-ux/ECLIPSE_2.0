@@ -38,6 +38,7 @@ from S24.DES_pipeline_version.ImportUtility import data_from_json
 from S24.DES_pipeline_version.LoggingManager import LoggingManager
 from S24.DES_pipeline_version.scenario_config import load_scenario_config
 from S24.DES_pipeline_version.scenario_equations import evaluate_equations
+from S24.DES_pipeline_version.sysml_results import SYSTEM, SYSTEM_ATTRIBUTES, SysmlPublisher
 import json
 import time
 import re
@@ -73,6 +74,13 @@ def _least_filled_regolith_target(targets, rover_load):
 
 
 class RegolithSourceRuntime:
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "excavationEnergyCoeff": ("excavationEnergyCoeff", "kW*h/kg", "design"),
+        "regolithDelivered": ("regolithDelivered", "kg", "total"),
+        "totalEnergyConsumed": ("totalEnergyConsumed", "kW*h", "total"),
+    }
+
     def __init__(self, system, name, attributes, equations):
         self.system = system
         self.name = name
@@ -82,6 +90,8 @@ class RegolithSourceRuntime:
         self.pendingPowerDemand = 0.0
         self.lastEquationOutputs = {}
         self.lastRequestedRegolith = 0.0
+        self.regolithDelivered = 0.0  # Regolith from this source put in the plants' input storage
+        self.excavationEnergyCoeff = self.attributes.get("excavationEnergyCoeff")
 
     def produce(self, requested_kg, simulation_time):
         self.lastRequestedRegolith = float(requested_kg)
@@ -146,6 +156,12 @@ class RegolithSourceRuntime:
 
 
 class PropellantDepotRuntime:
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "loxStored": ("loxStored", "kg", "state"),
+        "totalEnergyConsumed": ("totalEnergyConsumed", "kW*h", "total"),
+    }
+
     def __init__(self, system, name, attributes, equations):
         self.system = system
         self.name = name
@@ -242,6 +258,7 @@ def regolithRoverController(system, plant_targets, rover_load, rover: LunarRover
         target["reserved_inbound_kg"] += source_output
         reservation_active = True
         try:
+            trip = rover.startTrip()
             rover.loadCargo(source_output)
             outbound_outputs = rover.evaluateTransport(
                 "Regolith",
@@ -257,6 +274,7 @@ def regolithRoverController(system, plant_targets, rover_load, rover: LunarRover
                     f"{rover.name}: RegolithOut must be between 0 and RegolithIn"
                 )
             yield target["buffer"].put(delivered)
+            source.regolithDelivered += delivered
             target["reserved_inbound_kg"] -= source_output
             reservation_active = False
             print(
@@ -270,6 +288,7 @@ def regolithRoverController(system, plant_targets, rover_load, rover: LunarRover
                 slope_deg=target.get("mean_slope_deg", 0.0),
             )
             yield system.process(rover.travel(target["distance_km"], return_outputs))
+            rover.endTrip(trip, delivered)
             print(
                 f"[{system.now:.2f} hr] {rover.name} returned empty from "
                 f"{target['instance_id']} to its regolith loading point"
@@ -412,6 +431,7 @@ def LOXDeliveryController(system, plant: ISRUPlant, roverStore: simpy.Store,
                 plant.LOXStored -= LOXToTransport
                 print(f"[{system.now:.2f} hr] {plant.name} acquired {rover.name}, "
                       f"beginning delivery of {LOXToTransport:.2f} kg.")
+                trip = rover.startTrip()
                 rover.loadCargo(LOXToTransport)
                 outbound_outputs = rover.evaluateTransport(
                     "LOX", LOXToTransport, distance, slope_deg=mean_slope_deg
@@ -431,9 +451,74 @@ def LOXDeliveryController(system, plant: ISRUPlant, roverStore: simpy.Store,
                     "LOX", 0.0, distance, slope_deg=mean_slope_deg
                 )
                 yield system.process(rover.travel(distance, return_outputs))
+                rover.endTrip(trip, delivered)
                 print(f"[{system.now:.2f} hr] {rover.name} returned empty to {plant.name}.")
             finally:
                 yield roverStore.put(rover)
+
+# -------------------------------------------------
+# Values published under their SysML names
+# -------------------------------------------------
+def _power_rate_reader(component, variable, model):
+    """Continuous power of a module: its own rate plus the user's power model (None = not a constant)."""
+    if not model:
+        return None
+    mode = str(model.get("mode", "average")).lower()
+    if mode == "equation":
+        return None
+    if mode == "profile":
+        profile = PowerModelConsumer(component, model)
+        return lambda: getattr(component, variable) + profile._profile_power(float(component.system.now))
+    average = float(model.get("average_kw", 0.0))
+    return lambda: getattr(component, variable) + average
+
+
+def _sysml_publisher(system, scenario_config, power_ignored, power_manager, *, plants, sources, rovers,
+                     depots, solar, habitat, comms, landing):
+    publisher = SysmlPublisher()
+    no_grid = ("Power was not simulated in this run (Ignore power constraints was on)." if power_ignored
+               else None if power_manager else "Power was not simulated in this run (no active solar power system).")
+    grid_only = {"totalEnergyConsumed": no_grid} if no_grid else {}
+
+    for plant in plants:
+        publisher.register("ISRUPlant", plant.instanceId, plant)
+    for source in sources:
+        reasons = dict(grid_only)
+        if source.excavationEnergyCoeff is None:
+            reasons["excavationEnergyCoeff"] = "The DES ran without an excavation energy coefficient."
+        publisher.register("ISRUExcavation", source.name, source, not_simulated=reasons)
+    for rover in rovers:
+        # Without power constraints the rovers run with a zero energy coefficient.
+        reasons = dict.fromkeys(("energyPerKmPerKg", "batteryCharge", "totalEnergyConsumed"), no_grid)
+        if not power_ignored:
+            reasons = {}
+        publisher.register(_base_instance_type(rover.instanceId), rover.instanceId, rover, not_simulated=reasons)
+    for depot_id, depot in depots.items():
+        publisher.register("PropellantDepot", depot_id, depot, not_simulated=grid_only)
+    for module, component, variable in (
+        ("HabitationModule", habitat, "constantPowerRate"),
+        ("CommunicationModule", comms, "constantPowerRate"),
+        ("LaunchLandingZone", landing, "utilitiesPowerRate"),
+    ):
+        if component is None:
+            continue
+        reasons, readers = dict(grid_only), {}
+        model = _module_power_model(scenario_config, module, module)
+        if model:
+            reader = _power_rate_reader(component, variable, model)
+            if reader:
+                readers[variable] = reader
+            else:
+                reasons[variable] = "The power of this module follows an equation, not a constant rate."
+            if module == "LaunchLandingZone":
+                reasons["chillingPowerPerKgLox"] = "Replaced by the power model of the module in this run."
+        publisher.register(module, module, component, readers=readers, not_simulated=reasons)
+    if solar:
+        publisher.register("SolarPowerSystem", "SolarPowerSystem", solar)
+    elif no_grid:
+        publisher.not_simulated("SolarPowerSystem", "*", no_grid)
+    return publisher
+
 
 # -------------------------------------------------
 # Check Scenario Validity
@@ -1086,7 +1171,12 @@ def run_scenario(optionsDict):
     print("="*70)
     print(experiment)
     print("="*70)
-    system.run(until=simDuration)
+    publisher = _sysml_publisher(
+        system, scenario_config, power_ignored, powerManager,
+        plants=plants, sources=regolith_sources.values(), rovers=regolithCargoRovers + LOXCargoRovers,
+        depots=propellant_depots, solar=solarSystem, habitat=habitat, comms=comms, landing=landingZone,
+    )
+    publisher.run(system, until=simDuration)
 
     # =========================================================
     # Analysis / Results printing
@@ -1308,6 +1398,15 @@ def run_scenario(optionsDict):
             }
             for depot in propellant_depots.values()
         }
+
+    # Same values under the names of the SysML model, for the requirements check.
+    publisher.publish(SYSTEM, SYSTEM, "missionDuration", simDuration, *SYSTEM_ATTRIBUTES["missionDuration"])
+    if landingZone or propellant_depots:
+        publisher.publish(SYSTEM, SYSTEM, "loxDeliveryRate", total_lox_delivered / simDuration,
+                          *SYSTEM_ATTRIBUTES["loxDeliveryRate"])
+    else:
+        publisher.not_simulated(SYSTEM, "loxDeliveryRate", "No LOX destination is active in this run.")
+    final_results["SysML_Values"] = publisher.results()
 
     if len(LOXCargoRovers) == 1:
         only_rover = LOXCargoRovers[0]

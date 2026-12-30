@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "modules": {
+    "LSP1": {
+      "missionDuration": {
+        "unit": "h",
+        "kind": "run"
+      },
+      "loxDeliveryRate": {
+        "unit": "kg/h",
+        "kind": "rate"
+      }
+    },
+    "HabitationModule": {
+      "constantPowerRate": {
+        "unit": "kW",
+        "kind": "design"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    },
+    "ISRUPlant": {
+      "processingRate": {
+        "unit": "kg/h",
+        "kind": "design"
+      },
+      "conversionEfficiency": {
+        "unit": null,
+        "kind": "design"
+      },
+      "regHeadGrade": {
+        "unit": null,
+        "kind": "design"
+      },
+      "ilmeniteRecoveryFraction": {
+        "unit": null,
+        "kind": "design"
+      },
+      "beneficiationRegolithMultiplier": {
+        "unit": null,
+        "kind": "design"
+      },
+      "waterRecoveryFraction": {
+        "unit": null,
+        "kind": "design"
+      },
+      "waterMolarMass": {
+        "unit": "g/mol",
+        "kind": "design"
+      },
+      "ilmeniteMolarMass": {
+        "unit": "g/mol",
+        "kind": "design"
+      },
+      "oxygenMolarMass": {
+        "unit": "g/mol",
+        "kind": "design"
+      },
+      "joulesPerKWh": {
+        "unit": "J/(kW*h)",
+        "kind": "design"
+      },
+      "lunarGravity": {
+        "unit": "m/s^2",
+        "kind": "design"
+      },
+      "excavationEnergyCoeff": {
+        "unit": "kW*h/kg",
+        "kind": "design"
+      },
+      "transportEnergyCoeff": {
+        "unit": "kW*h/(km*kg)",
+        "kind": "design"
+      },
+      "gangueTransportEnergyCoeff": {
+        "unit": "kW*h/(km*kg)",
+        "kind": "design"
+      },
+      "liftHeight": {
+        "unit": "m",
+        "kind": "design"
+      },
+      "gangueTransportDist": {
+        "unit": "km",
+        "kind": "design"
+      },
+      "reactorEnergyCoeff": {
+        "unit": "kW*h/kg",
+        "kind": "design"
+      },
+      "electrolysisEnergyCoeff": {
+        "unit": "kW*h/kg",
+        "kind": "design"
+      },
+      "liquefactionEnergyCoeff": {
+        "unit": "kW*h/kg",
+        "kind": "design"
+      },
+      "LOXStored": {
+        "unit": "kg",
+        "kind": "state"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      },
+      "regolithReceived": {
+        "unit": "kg",
+        "kind": "total"
+      },
+      "processingUptime": {
+        "unit": "h",
+        "kind": "total"
+      },
+      "totalLOXProduction": {
+        "unit": "kg",
+        "kind": "total"
+      }
+    },
+    "LaunchLandingZone": {
+      "loxCapacity": {
+        "unit": "kg",
+        "kind": "design"
+      },
+      "utilitiesPowerRate": {
+        "unit": "kW",
+        "kind": "design"
+      },
+      "chillingPowerPerKgLox": {
+        "unit": "kW/kg",
+        "kind": "design"
+      },
+      "loxStored": {
+        "unit": "kg",
+        "kind": "state"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    },
+    "PropellantDepot": {
+      "loxStored": {
+        "unit": "kg",
+        "kind": "state"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    },
+    "LOXRover": {
+      "maxCapacity": {
+        "unit": "kg",
+        "kind": "design"
+      },
+      "batteryCapacity": {
+        "unit": "kW*h",
+        "kind": "design"
+      },
+      "energyPerKmPerKg": {
+        "unit": "kW*h/(km*kg)",
+        "kind": "design"
+      },
+      "hoursPerKm": {
+        "unit": "h/km",
+        "kind": "design"
+      },
+      "batteryCharge": {
+        "unit": "kW*h",
+        "kind": "state"
+      },
+      "totalDistanceTraveled": {
+        "unit": "km",
+        "kind": "total"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      },
+      "loadPerDelivery": {
+        "unit": "kg",
+        "kind": "trip"
+      }
+    },
+    "RegolithRover": {
+      "maxCapacity": {
+        "unit": "kg",
+        "kind": "design"
+      },
+      "batteryCapacity": {
+        "unit": "kW*h",
+        "kind": "design"
+      },
+      "energyPerKmPerKg": {
+        "unit": "kW*h/(km*kg)",
+        "kind": "design"
+      },
+      "hoursPerKm": {
+        "unit": "h/km",
+        "kind": "design"
+      },
+      "batteryCharge": {
+        "unit": "kW*h",
+        "kind": "state"
+      },
+      "totalDistanceTraveled": {
+        "unit": "km",
+        "kind": "total"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      },
+      "loadPerDelivery": {
+        "unit": "kg",
+        "kind": "trip"
+      }
+    },
+    "SolarPowerSystem": {
+      "powerOutput": {
+        "unit": "kW",
+        "kind": "design"
+      },
+      "powerDegradationFactor": {
+        "unit": null,
+        "kind": "design"
+      },
+      "batteryCapacity": {
+        "unit": "kW*h",
+        "kind": "design"
+      },
+      "batteryDegradationFactor": {
+        "unit": null,
+        "kind": "design"
+      },
+      "batteryCharge": {
+        "unit": "kW*h",
+        "kind": "state"
+      },
+      "totalEnergyGenerated": {
+        "unit": "kW*h",
+        "kind": "total"
+      },
+      "totalEnergyFromBattery": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    },
+    "ISRUExcavation": {
+      "excavationEnergyCoeff": {
+        "unit": "kW*h/kg",
+        "kind": "design"
+      },
+      "regolithDelivered": {
+        "unit": "kg",
+        "kind": "total"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    },
+    "CommunicationModule": {
+      "constantPowerRate": {
+        "unit": "kW",
+        "kind": "design"
+      },
+      "totalEnergyConsumed": {
+        "unit": "kW*h",
+        "kind": "total"
+      }
+    }
+  },
+  "not_simulated": {
+    "LSP1": {
+      "landingLatitude": "The landing site is chosen in Urban Planning, not simulated by the DES.",
+      "landingLongitude": "The landing site is chosen in Urban Planning, not simulated by the DES."
+    },
+    "PropellantDepot": {
+      "loxStorageCapacity": "The DES gives the propellant depot no storage limit."
+    }
+  }
+}

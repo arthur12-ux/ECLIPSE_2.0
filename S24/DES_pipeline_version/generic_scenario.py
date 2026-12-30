@@ -13,6 +13,7 @@ from pathlib import Path
 import simpy
 
 from S24.DES_pipeline_version.scenario_config import load_scenario_config
+from S24.DES_pipeline_version.sysml_results import SYSTEM, SYSTEM_ATTRIBUTES, SysmlPublisher
 from S24.DES_pipeline_version.scenario_equations import (
     ScenarioEquationError,
     evaluate_selected_equations,
@@ -459,6 +460,12 @@ def validate_generic_scenario(options, raise_error=True, asset_root=ASSET_ROOT):
 
 
 class GenericModuleRuntime:
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "totalEnergyConsumed": ("total_energy_kwh", "kW*h", "total"),
+        "processingUptime": ("processing_time_hr", "h", "total"),
+    }
+
     def __init__(self, env, spec, event_log):
         self.env = env
         self.spec = spec
@@ -646,6 +653,13 @@ class GenericModuleRuntime:
 
 
 class GenericRoverRuntime:
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "totalDistanceTraveled": ("distance_km", "km", "total"),
+        "totalEnergyConsumed": ("energy_kwh", "kW*h", "total"),
+        "loadPerDelivery": (None, "kg", "trip"),
+    }
+
     def __init__(self, env, rover_id, rover_type, equations, attributes, blueprint, event_log):
         self.env = env
         self.rover_id = rover_id
@@ -659,6 +673,7 @@ class GenericRoverRuntime:
         self.delivered = defaultdict(float)
         self.delivered_by_route = defaultdict(float)
         self.trips = 0
+        self.tripRecords = []  # One record per completed round trip, by SysML attribute name
         self.pending_energy_kwh = 0.0
 
     def capacity_for_flow(self, flow):
@@ -742,6 +757,11 @@ class GenericRoverRuntime:
                 self.delivered[route.flow] += delivered
                 self.delivered_by_route[route.route_id] += delivered
                 self.trips += 1
+                self.tripRecords.append({
+                    "totalDistanceTraveled": 2.0 * route.distance_km,
+                    "totalEnergyConsumed": trip_energy,
+                    "loadPerDelivery": delivered,
+                })
                 made_trip = True
                 self.event_log.append({
                     "time_hr": self.env.now,
@@ -981,7 +1001,18 @@ def run_generic_scenario(
             yield env.timeout(1.0)
 
     env.process(snapshot_logger())
-    env.run(until=blueprint.duration_hr)
+    publisher = SysmlPublisher()
+    no_power = {"totalEnergyConsumed": "Power was not simulated in this run (Ignore power constraints was on)."
+                } if power_ignored else {}
+    for module_id, module in modules.items():
+        reasons = dict(no_power)
+        if module.spec.role != "processor":
+            reasons["processingUptime"] = "This module does not process anything in this run."
+        publisher.register(module.spec.module_type, module_id, module, not_simulated=reasons)
+    for rover_id, rover in rovers.items():
+        publisher.register(rover.rover_type, rover_id, rover, not_simulated=no_power)
+    publisher.run(env, until=blueprint.duration_hr)
+    publisher.publish(SYSTEM, SYSTEM, "missionDuration", blueprint.duration_hr, *SYSTEM_ATTRIBUTES["missionDuration"])
     log[str(round(blueprint.duration_hr, 6))] = {
         **{module_id: module.snapshot() for module_id, module in modules.items()},
         **{rover_id: rover.snapshot() for rover_id, rover in rovers.items()},
@@ -1037,6 +1068,7 @@ def run_generic_scenario(
             ),
         },
         "Events": events,
+        "SysML_Values": publisher.results(),
     }
     results_path = Path(results_path)
     log_path = Path(log_path)

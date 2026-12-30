@@ -7,6 +7,15 @@ class LandingLaunchZone:
     """
     Landing and launch facility with LOX storage and power consumption.
     """
+    # SysML attribute -> (variable of this class, unit, kind), see sysml_results.py
+    SYSML_ATTRIBUTES = {
+        "loxCapacity": ("loxCapacity", "kg", "design"),
+        "utilitiesPowerRate": ("utilitiesPowerRate", "kW", "design"),
+        "chillingPowerPerKgLox": ("chillingPowerPerKgLOX", "kW/kg", "design"),
+        "loxStored": ("loxStored", "kg", "state"),
+        "totalEnergyConsumed": ("totalEnergyConsumed", "kW*h", "total"),
+    }
+
     def __init__(self, system, name, attributeDict):
         """
         Args:
