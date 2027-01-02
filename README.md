@@ -24,6 +24,10 @@ S24/
   sysml/                     SysML parsing/evaluation utilities
   usd/                       CAD/USD scene generation utilities
 
+tools/
+  excel_requirements_to_json.py  Converts stakeholder Excel rows to a reviewable import batch
+  excel_requirements_local_server.py  Local UI server for Excel upload and preview
+
 clean_database/
   sysml/ECLIPSE_Project.sysml
   json/ECLIPSE_Project/      Current system JSON and active asset metadata

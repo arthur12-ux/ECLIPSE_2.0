@@ -2573,6 +2573,11 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
         <div class="mini-note rq-intro">Every requirement of the mission, read from the scenario's SysML model and organised by level. Pick a view to read them as a list, a foldable requirement diagram or a traceability map to the modules.</div>
         </div>
         <div class="rq-head-actions">
+          <button type="button" class="rq-add-open rq-excel-open" id="rqExcelOpen" aria-controls="rqExcelPanel">
+            <span class="rq-add-open-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2"/></svg></span>
+            <span class="rq-add-open-text"><b>Import requirements</b><small>Review Excel locally</small></span>
+          </button>
+          <input id="rqExcelFile" type="file" accept=".xlsx,.xlsm" hidden>
           <button type="button" class="rq-add-open" id="rqAddOpen" aria-expanded="false" aria-controls="rqAdd">
             <span class="rq-add-open-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span>
             <span class="rq-add-open-text"><b>Add a requirement</b><small>Checked, then written into the SysML</small></span>
@@ -2581,6 +2586,26 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             title="Build requirements and define interfaces in MSOSA (instructions TBD)">Open MSOSA&nbsp;&#8599;</a>
         </div>
       </div>
+
+      <section class="rq-add rq-excel-panel" id="rqExcelPanel" aria-label="Import requirements from Excel" hidden>
+        <div class="rq-add-head">
+          <span class="rq-add-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 2.5h8l4 4V17H4z"/><path d="M12 2.5V7h4M7 10l6 4M13 10l-6 4"/></svg></span>
+          <div class="rq-add-headtext">
+            <div class="rq-add-title">Import an Excel requirements workbook</div>
+            <div class="rq-add-lead">The workbook is checked on this computer. Review the batch, then download its JSON. This panel does not submit requirements to GitHub.</div>
+          </div>
+          <button type="button" class="rq-add-x" id="rqExcelClose" aria-label="Close Excel import">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+        </div>
+        <div class="rq-excel-controls">
+          <label>Header row <input id="rqExcelHeaderRow" type="number" min="1" step="1" value="1"></label>
+          <label>Default system <input id="rqExcelSystem" type="text" maxlength="60" value="LSP1"></label>
+          <span>Choose a visible worksheet’s header row. The first version uses the importer’s built-in column aliases.</span>
+        </div>
+        <div id="rqExcelStatus" class="rq-excel-status" role="status" aria-live="polite">Choose a .xlsx or .xlsm workbook with the button above.</div>
+        <div id="rqExcelResult" class="rq-excel-result" hidden></div>
+        <button type="button" class="rq-add-submit rq-excel-download" id="rqExcelDownload" hidden>Download batch JSON</button>
+      </section>
 
       <div class="rq-add" id="rqAdd" hidden>
         <div class="rq-add-head">
@@ -2823,6 +2848,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       .des-req-check .vd-pass, #MBSE .vd-pass { --vd: #7ee0b1; --vd-rgb: 126,224,177; }
       #MBSE .vd-fail, .des-req-check .vd-fail { --vd: #ff7a8a; --vd-rgb: 255,122,138; }
       #MBSE .vd-inconclusive, .des-req-check .vd-inconclusive { --vd: #a9b8d4; --vd-rgb: 169,184,212; }
+      #MBSE .vd-not_ready, .des-req-check .vd-not_ready { --vd: #d7a45b; --vd-rgb: 215,164,91; }
       #MBSE .vd-not_applicable, .des-req-check .vd-not_applicable { --vd: #6f7d95; --vd-rgb: 111,125,149; }
       .des-req-check { position: relative; padding: 2px 0 0; font-size: 11px; color: var(--text2); }
       /* Section 6: three foldable parts */
@@ -2977,6 +3003,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       .des-req-check .dq-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
       .des-req-check .dq-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 3px; border-radius: 999px; font: 600 10px var(--mono, monospace); color: var(--vd); border: 1px solid rgba(var(--vd-rgb),0.45); background: rgba(var(--vd-rgb),0.08); cursor: default; }
       .des-req-check .dq-empty { color: var(--text3); font-size: 10px; margin-top: 6px; }
+      .des-req-check .dq-history { margin: 12px 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
+      .des-req-check .dq-history summary { cursor: pointer; color: var(--text2); font-size: 11px; }
       .des-req-check .dq-details summary { cursor: pointer; font-weight: 700; color: #cfe9ff; margin-bottom: 8px; }
       .des-req-check .dq-table { width: 100%; border-collapse: collapse; }
       .des-req-check .dq-table th { text-align: left; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -3390,6 +3418,24 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       #MBSE .rq-add-submit svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
       #MBSE .rq-add-submit:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 10px 26px rgba(0,212,255,0.35); }
       #MBSE .rq-add-submit:disabled { cursor: not-allowed; color: var(--text3); background: rgba(255,255,255,0.06); box-shadow: none; }
+      #MBSE .rq-excel-open .rq-add-open-icon { color: #ffd166; box-shadow: inset 0 0 0 1px rgba(255,209,102,0.35), 0 4px 10px rgba(0,0,0,0.25); }
+      #MBSE .rq-excel-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin-bottom: 12px; }
+      #MBSE .rq-excel-controls label { display: grid; gap: 4px; color: var(--text2); font-size: 10px; }
+      #MBSE .rq-excel-controls input { width: 150px; padding: 7px 9px; color: var(--text); background: #07101a; border: 1px solid var(--border2); border-radius: 7px; }
+      #MBSE .rq-excel-controls span { color: var(--text3); font-size: 10px; }
+      #MBSE .rq-excel-status { margin: 8px 0; color: var(--text2); font-size: 11px; line-height: 1.5; }
+      #MBSE .rq-excel-status.is-error { color: #ff7a8a; }
+      #MBSE .rq-excel-status.is-ok { color: #7ee0b1; }
+      #MBSE .rq-excel-result { max-height: 360px; overflow: auto; margin: 10px 0; border: 1px solid var(--border2); border-radius: 9px; }
+      #MBSE .rq-excel-result[hidden], #MBSE .rq-excel-download[hidden] { display: none; }
+      #MBSE .rq-excel-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      #MBSE .rq-excel-table th, #MBSE .rq-excel-table td { padding: 8px; border-bottom: 1px solid var(--border2); text-align: left; vertical-align: top; }
+      #MBSE .rq-excel-table th { position: sticky; top: 0; color: var(--text2); background: #0b1422; }
+      #MBSE .rq-excel-table td { color: var(--text3); }
+      #MBSE .rq-excel-table td b { color: var(--text); }
+      #MBSE .rq-excel-table .is-ready { color: #7ee0b1; font-weight: 800; }
+      #MBSE .rq-excel-table .needs-review { color: #ffd166; font-weight: 800; }
+      #MBSE .rq-excel-download { width: auto; min-width: 230px; padding: 0 18px; }
       #MBSE .rq-add-status { font-size: 11px; line-height: 1.5; color: var(--text2); min-width: 0; text-align: center; }
       #MBSE .rq-add-status:empty { display: none; }
       #MBSE .rq-add-status.is-ok { color: #7ee0b1; }
@@ -3523,7 +3569,8 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // ---------- requirements check (verdicts of the last DES run) ----------
       const VERDICTS = {
         pass: { icon: '✓', label: 'Pass' }, fail: { icon: '✗', label: 'Fail' },
-        inconclusive: { icon: '?', label: 'Inconclusive' }, not_applicable: { icon: '–', label: 'Not applicable' },
+        inconclusive: { icon: '?', label: 'Inconclusive' }, not_ready: { icon: '…', label: 'Not ready' },
+        not_applicable: { icon: '–', label: 'Not applicable' },
       };
       function checkValueHtml(c) {
         if (c.value === null || c.value === undefined) return '<span class="rq-muted">no value</span>';
@@ -4351,7 +4398,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
       // outputs/scenarios/<slug>/requirements_check.json (S24/sysml/requirements_check.py).
       // Views: verdicts per level, the requirement tree (mission → subsystem → detailed),
       // the distance of each checked value to its target, and the full table.
-      const DQ_ORDER = ['pass', 'fail', 'inconclusive', 'not_applicable'];
+      const DQ_ORDER = ['pass', 'fail', 'inconclusive', 'not_ready', 'not_applicable'];
       // A requirement is met only when its own criterion and every requirement below it are met.
       const dqStatus = r => r.rollup || r.status;
       const dqFmt = v => (v === null || v === undefined ? '—' : v !== 0 && Math.abs(v) < 0.001 ? String(Number(v.toPrecision(3))) : formatNumber(Math.abs(v) >= 1000 || Number.isInteger(v) ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000));
@@ -4367,7 +4414,9 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
             <div>Obtained <b>${esc(dqFmt(c.value))}${c.unit && c.value !== null ? ' ' + esc(c.unit) : ''}</b>${c.margin_pct !== null && c.margin_pct !== undefined && c.status !== 'not_applicable' ? ` · margin ${c.margin_pct > 0 ? '+' : ''}${esc(dqFmt(c.margin_pct))} %` : ''}</div>
             ${copies}${c.evidence ? `<div class="dq-tip-muted">${esc(c.evidence)}</div>` : ''}${c.note ? `<div class="dq-tip-muted">${esc(c.note)}</div>` : ''}</div>`;
         }).join('');
-        return `<div class="dq-tip-head vd-${st}"><b>${esc(r.id || '')}</b> ${esc(r.name || '')}</div><div class="dq-tip-verdict vd-${st}">${d.icon} ${d.label}</div>${own}${cons}`;
+        const review = r.manual_review;
+        const manual = review ? `<div class="dq-tip-muted">Manual review: ${esc(review.message || `${review.status || ''}${review.note ? ` — ${review.note}` : ''}`)}${review.reviewer ? ` · ${esc(review.reviewer)}` : ''}${Array.isArray(review.evidence) && review.evidence.length ? `<div>Evidence: ${review.evidence.map(esc).join(', ')}</div>` : ''}</div>` : '';
+        return `<div class="dq-tip-head vd-${st}"><b>${esc(r.id || '')}</b> ${esc(r.name || '')}</div><div class="dq-tip-verdict vd-${st}">${d.icon} ${d.label}</div>${own}${manual}${cons}`;
       }
       function dqLevelBars(reqs) {
         const rows = [
@@ -4527,6 +4576,14 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           <div><b>${count} since the last run</b><span>${ids.slice(0, 6).map(esc).join(', ')}${ids.length > 6 ? ` and ${ids.length - 6} more` : ''}: not checked yet. Run the DES again to get ${total > 1 ? 'their verdicts' : 'its verdict'}.</span></div>
           <a href="#des">Go to the DES</a></div>`;
       }
+      function dqHistoryHtml(history) {
+        if (!Array.isArray(history) || history.length < 2) return '';
+        const rows = history.slice().sort((a, b) => String(b.checked_at || '').localeCompare(String(a.checked_at || ''))).map(item => {
+          const s = item.summary || {};
+          return `<tr><td>${esc(item.checked_at || item.des_written_at || 'Unknown time')}</td><td><code>${esc(String(item.run_id || '').slice(0, 24))}</code></td><td>${s.pass || 0} pass · ${s.fail || 0} fail · ${s.inconclusive || 0} inconclusive · ${s.not_ready || 0} not ready</td><td><code>${esc(String(item.requirements_hash || '').slice(0, 12))}</code></td></tr>`;
+        }).join('');
+        return `<details class="dq-history"><summary>Verification history · ${history.length} runs</summary><table class="dq-table"><thead><tr><th>Checked</th><th>Run ID</th><th>Verdicts</th><th>Requirements hash</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+      }
       function dqRenderDiagram(view) {
         const m = dqDiagram.model;
         if (!m) { view.innerHTML = '<div class="dq-muted">Could not read the requirements of this scenario.</div>'; return; }
@@ -4592,6 +4649,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           return;
         }
         const reqs = check.requirements;
+        const history = await readRepoJson(`outputs/scenarios/${encodeURIComponent(slug)}/requirements_check_history.json`);
         const byKey = new Map(reqs.map(r => [r.id || r.name, r]));
         const s = check.summary || {};
         const stale = data.written_at && check.des_written_at && data.written_at !== check.des_written_at;
@@ -4630,6 +4688,7 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           ${dqUncheckedHtml(unchecked)}
           ${(check.schema_version || 1) < 2 ? '<div class="dq-warn">This check was made with the old method, before the DES published its values under SysML names. Run the DES again to update it.</div>' : ''}
           ${stale ? '<div class="dq-warn">This check comes from another DES run than the results on screen.</div>' : ''}
+          ${dqHistoryHtml(history)}
           <div class="dq-summary">
             <section class="dq-panel dq-panel-donut"><div class="dq-title">Checked requirements</div>${dqDonut(s)}
               <div class="dq-legend">${DQ_ORDER.map(st => `<span class="vd-${st}"><i></i>${VERDICTS[st].icon} ${VERDICTS[st].label} <b>${s[st] || 0}</b></span>`).join('')}</div></section>
@@ -5634,6 +5693,93 @@ body > header.topbar .nav::-webkit-scrollbar { display: none; }
           if (chip) { event.preventDefault(); revealRequirement(chip.dataset.reveal); }
           const restore = event.target.closest('[data-restore]');
           if (restore) { event.preventDefault(); restoreDraft(restore.dataset.restore); }
+        });
+
+        // Excel import is a local preview/export path; it never dispatches add_requirement.yml.
+        const excelInput = $('rqExcelFile');
+        const excelPanel = $('rqExcelPanel');
+        const excelStatus = $('rqExcelStatus');
+        const excelResult = $('rqExcelResult');
+        const excelDownload = $('rqExcelDownload');
+        let excelBatch = null;
+        let excelFilename = 'requirements';
+        const setExcelStatus = (message, kind = '') => {
+          excelStatus.textContent = message;
+          excelStatus.className = `rq-excel-status${kind ? ` is-${kind}` : ''}`;
+        };
+        const renderExcelBatch = batch => {
+          const rows = (batch.requirements || []).map(entry => {
+            const source = entry.source_record || {};
+            const input = entry.workflow_input || {};
+            const issues = (entry.review_issues || []).map(esc).join('<br>') || '—';
+            const constraint = input.constraint
+              ? `${esc(input.constraint.attribute)} ${esc(input.constraint.operator)} ${esc(input.constraint.value)}${input.constraint.unit ? ` ${esc(input.constraint.unit)}` : ''}`
+              : '—';
+            const ready = entry.ready_for_workflow;
+            return `<tr><td>${esc(source.sheet || '')} · ${esc(source.row || '')}<br><code>${esc(source.stakeholder_id || '')}</code></td>
+              <td><b>${esc(input.name || '(no name)')}</b><div>${esc(input.text || '')}</div></td>
+              <td>${esc(input.parent || '')}</td><td>${esc(input.module || '')}</td><td>${constraint}</td>
+              <td class="${ready ? 'is-ready' : 'needs-review'}">${ready ? 'Ready' : 'Review'}${ready ? '' : `<div>${issues}</div>`}</td></tr>`;
+          }).join('');
+          const globalIssues = (batch.issues || []).filter(issue => issue.severity === 'error' || issue.severity === 'warning');
+          const issueHtml = globalIssues.length
+            ? `<div class="rq-muted" style="padding:8px">${globalIssues.map(issue => `${esc(issue.sheet || '')} row ${esc(issue.row || '')}: ${esc(issue.message)}`).join('<br>')}</div>` : '';
+          excelResult.innerHTML = `<table class="rq-excel-table"><thead><tr><th>Excel row</th><th>Requirement</th><th>Parent</th><th>Module</th><th>Criterion</th><th>Import check</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No requirement rows found.</td></tr>'}</tbody></table>${issueHtml}`;
+          excelResult.hidden = false;
+          excelDownload.hidden = !batch.requirements?.length;
+        };
+        $('rqExcelOpen')?.addEventListener('click', () => {
+          excelPanel.hidden = false;
+          excelInput.click();
+        });
+        $('rqExcelClose')?.addEventListener('click', () => { excelPanel.hidden = true; });
+        excelInput?.addEventListener('change', async () => {
+          const file = excelInput.files?.[0];
+          if (!file) return;
+          excelPanel.hidden = false;
+          excelBatch = null;
+          excelResult.hidden = true;
+          excelDownload.hidden = true;
+          excelFilename = file.name.replace(/\.(xlsx|xlsm)$/i, '').replace(/[^A-Za-z0-9._-]+/g, '_') || 'requirements';
+          if (file.size > 50 * 1024 * 1024) {
+            setExcelStatus('Choose a workbook smaller than 50 MB.', 'error');
+            return;
+          }
+          const headerRow = Number($('rqExcelHeaderRow').value);
+          const system = $('rqExcelSystem').value.trim() || 'LSP1';
+          if (!Number.isInteger(headerRow) || headerRow < 1) {
+            setExcelStatus('Header row must be a positive whole number.', 'error');
+            return;
+          }
+          setExcelStatus(`Checking ${file.name} on this computer…`);
+          try {
+            const response = await fetch('/api/excel-requirements/preview', {
+              method: 'POST',
+              headers: { 'Content-Type': file.type || 'application/octet-stream',
+                'X-Workbook-Name': encodeURIComponent(file.name), 'X-Header-Row': String(headerRow), 'X-System': system },
+              body: file,
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Import failed (${response.status}).`);
+            excelBatch = result;
+            renderExcelBatch(result);
+            setExcelStatus(`${result.requirement_count} row(s): ${result.ready_count} ready, ${result.review_count} need review. Review flagged rows before using the batch.`, result.review_count ? '' : 'ok');
+          } catch (error) {
+            const detail = error?.message || String(error);
+            setExcelStatus(`Could not reach the local importer. Start it with: python tools/excel_requirements_local_server.py. ${detail}`, 'error');
+          } finally {
+            excelInput.value = '';
+          }
+        });
+        excelDownload?.addEventListener('click', () => {
+          if (!excelBatch) return;
+          const blob = new Blob([JSON.stringify(excelBatch, null, 2) + '\n'], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${excelFilename}-requirements-batch.json`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
 
         // Redraw the traceability links when the column widths change.

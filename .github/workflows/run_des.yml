@@ -837,6 +837,7 @@ jobs:
           git add outputs/des_results.json
           git add "outputs/scenarios/${SCENARIO_SLUG}/des_results.json"
           git add "outputs/scenarios/${SCENARIO_SLUG}/requirements_check.json" || true
+          git add "outputs/scenarios/${SCENARIO_SLUG}/requirements_check_history.json" || true
           git add "${SYSML_FILE}" || true
           git add "clean_database/json/${SCENARIO_SLUG}/${SCENARIO_SLUG}.json"
           git add "clean_database/json/${SCENARIO_SLUG}/assets/"*.json || true

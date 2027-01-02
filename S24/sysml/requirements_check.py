@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import hashlib
 import json
 import math
 import os
@@ -46,7 +47,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 SYSTEM = "LSP1"
-PASS, FAIL, INCONCLUSIVE, NOT_APPLICABLE, NO_CRITERION = "pass", "fail", "inconclusive", "not_applicable", "no_criterion"
+PASS, FAIL, INCONCLUSIVE, NOT_APPLICABLE, NO_CRITERION, NOT_READY = (
+    "pass", "fail", "inconclusive", "not_applicable", "no_criterion", "not_ready")
 
 RERUN = "These DES results were written before the DES published its values under SysML names: run the DES again."
 
@@ -266,6 +268,8 @@ def _combine(statuses: List[str]) -> str:
         return FAIL
     if INCONCLUSIVE in statuses:
         return INCONCLUSIVE
+    if NOT_READY in statuses:
+        return NOT_READY
     if PASS in statuses:
         return PASS
     if NOT_APPLICABLE in statuses:
@@ -293,7 +297,29 @@ def _active_modules(des: Dict[str, Any]) -> List[str]:
     return sorted(active)
 
 
-def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, Any]:
+def _manual_review(requirement: Dict[str, Any], reviews: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    review = reviews.get(requirement.get("id"))
+    if review is None:
+        return None
+    if not isinstance(review, dict):
+        return {"status": NOT_READY, "message": "Manual review must be an object."}
+    outcome, reviewer = review.get("outcome"), review.get("reviewer")
+    evidence, note = review.get("evidence"), review.get("note")
+    if outcome not in (PASS, FAIL):
+        return {"status": NOT_READY, "message": "Manual review outcome must be pass or fail."}
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        return {"status": NOT_READY, "message": "Manual review must identify the reviewer."}
+    if (not isinstance(evidence, list) or not evidence
+            or not all(isinstance(item, str) and item.strip() for item in evidence)):
+        return {"status": NOT_READY, "message": "Manual review must include at least one evidence reference."}
+    if not isinstance(note, str) or not note.strip():
+        return {"status": NOT_READY, "message": "Manual review must include a rationale."}
+    return {"status": outcome, "reviewer": reviewer.strip(), "evidence": evidence, "note": note.strip()}
+
+
+def check(requirements: List[Dict[str, Any]], des: Dict[str, Any],
+          reviews: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    reviews = reviews or {}
     published = _dig(des, "results.SysML_Values")
     active = _active_modules(des)
     entries: Dict[str, Dict[str, Any]] = {}
@@ -301,12 +327,26 @@ def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, 
     for req in requirements:
         key = req.get("id") or req.get("name")
         constraints = [check_constraint(c, req, published, active) for c in req.get("constraints") or []]
-        status = _combine([c["status"] for c in constraints]) if constraints else NO_CRITERION
+        review = _manual_review(req, reviews)
+        declared_method = req.get("verified_by") or []
+        if constraints:
+            status = _combine([c["status"] for c in constraints])
+        elif review and review.get("status") in (PASS, FAIL):
+            status = review["status"]
+        elif review:
+            status = NOT_READY
+        elif declared_method:
+            status = NOT_READY
+            review = {"status": NOT_READY,
+                      "message": "A verification method is declared, but no manual evidence review is recorded."}
+        else:
+            status = NO_CRITERION
         entries[key] = {"id": req.get("id"), "name": req.get("name"), "level": _level(req),
                         "text": req.get("text") or "",
                         "parent": req.get("parent"), "children": list(req.get("children") or []),
                         "derived_from": list(req.get("derived_from") or []), "derives": list(req.get("derives") or []),
                         "status": status, "rollup": None, "constraints": constraints,
+                        "verified_by": declared_method, "manual_review": review,
                         "_kids": list(req.get("children") or []) + list(req.get("derives") or [])}
         order.append(key)
 
@@ -326,7 +366,7 @@ def check(requirements: List[Dict[str, Any]], des: Dict[str, Any]) -> Dict[str, 
         entry.pop("_kids")
         reqs.append(entry)
 
-    summary = {s: 0 for s in (PASS, FAIL, INCONCLUSIVE, NOT_APPLICABLE, NO_CRITERION)}
+    summary = {s: 0 for s in (PASS, FAIL, INCONCLUSIVE, NOT_READY, NOT_APPLICABLE, NO_CRITERION)}
     for entry in reqs:
         # Requirements with a criterion of their own, counted with the verdict of their branch.
         summary[entry["rollup"] if entry["status"] != NO_CRITERION else NO_CRITERION] += 1
@@ -349,23 +389,58 @@ def load_requirements(slug: str, root: Path) -> List[Dict[str, Any]]:
                                      namespace="S24_PIPELINE").get("requirements") or []
 
 
+def _stable_hash(value: Any) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _write_history(path: Path, report: Dict[str, Any]) -> None:
+    history = []
+    if path.exists():
+        existing = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(existing, list):
+            raise ValueError(f"Verification history is not a JSON list: {path}")
+        history = existing
+    run_id = report["run_id"]
+    history = [item for item in history if item.get("run_id") != run_id]
+    history.append(report)
+    path.write_text(json.dumps(history, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def run(slug: str, root: Path = Path("."), des_path: Optional[Path] = None,
-        out_path: Optional[Path] = None) -> Dict[str, Any]:
+        out_path: Optional[Path] = None, reviews_path: Optional[Path] = None) -> Dict[str, Any]:
     out_dir = root / "outputs" / "scenarios" / slug
     des_path = des_path or out_dir / "des_results.json"
     out_path = out_path or out_dir / "requirements_check.json"
     des = json.loads(des_path.read_text(encoding="utf-8"))
+    requirements = load_requirements(slug, root)
+    reviews = json.loads(reviews_path.read_text(encoding="utf-8")) if reviews_path else {}
+    if not isinstance(reviews, dict):
+        raise ValueError("Manual reviews must be a JSON object keyed by requirement ID.")
+    known_ids = {req.get("id") for req in requirements}
+    unknown_reviews = set(reviews) - known_ids
+    if unknown_reviews:
+        raise ValueError("Manual reviews contain unknown requirement IDs: " + ", ".join(sorted(unknown_reviews)))
+    configuration = des.get("inputs") or _dig(des, "results.Scenario_Config") or {}
+    request_id = des.get("request_id")
+    run_id = des.get("written_at") or (request_id if str(request_id).lower() != "manual" else None) or _stable_hash(des)[:16]
     report = {
-        "schema_version": 2,
+        "schema_version": 3,
         "scenario": slug,
+        "run_id": str(run_id),
+        "request_id": request_id,
         "checked_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
         "des_results": str(des_path.relative_to(root)) if des_path.is_relative_to(root) else str(des_path),
         "des_written_at": des.get("written_at"),
         "des_status": des.get("status"),
+        "configuration_hash": _stable_hash(configuration),
+        "requirements_hash": _stable_hash(requirements),
+        "reviews_file": reviews_path.name if reviews_path else None,
     }
-    report.update(check(load_requirements(slug, root), des))
+    report.update(check(requirements, des, reviews))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_history(out_dir / "requirements_check_history.json", report)
     return report
 
 
@@ -375,6 +450,7 @@ def _markdown(report: Dict[str, Any]) -> str:
     lines = [f"### Requirements check — {report['scenario']}",
              f"{s[PASS]} pass · {s[FAIL]} fail · {s[INCONCLUSIVE]} inconclusive · {s[NOT_APPLICABLE]} not applicable", "",
              "| Requirement | Verdict | Value | Criterion |", "|---|---|---|---|"]
+    lines.insert(1, f"{s[NOT_READY]} not ready")
     for r in report["requirements"]:
         for c in r["constraints"]:
             value = "—" if c["value"] is None else f"{c['value']:g} {c['unit'] or ''}".strip()
@@ -388,13 +464,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--root", default=".", help="repository root")
     parser.add_argument("--des", help="DES results file (default: outputs/scenarios/<slug>/des_results.json)")
     parser.add_argument("--out", help="report file (default: outputs/scenarios/<slug>/requirements_check.json)")
+    parser.add_argument("--reviews", help="Optional JSON file of manual reviews keyed by requirement ID")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     report = run(args.scenario, root, Path(args.des).resolve() if args.des else None,
-                 Path(args.out).resolve() if args.out else None)
+                 Path(args.out).resolve() if args.out else None,
+                 Path(args.reviews).resolve() if args.reviews else None)
     s = report["summary"]
     print(f"[requirements_check] {args.scenario}: {s[PASS]} pass, {s[FAIL]} fail, "
-          f"{s[INCONCLUSIVE]} inconclusive, {s[NOT_APPLICABLE]} not applicable")
+          f"{s[INCONCLUSIVE]} inconclusive, {s[NOT_READY]} not ready, {s[NOT_APPLICABLE]} not applicable")
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_file:
         with open(summary_file, "a", encoding="utf-8") as fh:
